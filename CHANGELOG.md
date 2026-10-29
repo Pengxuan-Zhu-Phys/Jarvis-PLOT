@@ -4,8 +4,7 @@ Release history of the `JarvisPLOT` distribution (import package `jarvisplot`,
 CLI `jplot`). User guides and reference documentation are available in
 [Jarvis-Books `Docs/Jarvis-PLOT/`](https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/README.md).
 
-## Unreleased
-
+## 2.1.13 — 2026-10-29
 ### Fixed
 
 - Branch flowchart connections from a module to its output files, and give each
