@@ -2,8 +2,83 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from jarvisplot import render_flowchart
-from jarvisplot.flowchart import _ClassicGraph, render_flowchart_file
+from jarvisplot.flowchart import FlowchartRenderer, _ClassicGraph, render_flowchart_file
+
+
+def test_multiple_output_files_branch_from_the_module():
+    import matplotlib.pyplot as plt
+
+    file_ids = ["file::Calc::output::first", "file::Calc::output::second"]
+    single_id = "file::Other::output::only"
+    scene = {
+        "layers": [{"id": "layer", "nodes": ["Calc", *file_ids, "Other", single_id]}],
+        "nodes": [
+            {"id": "Calc", "kind": "module", "layer": "layer"},
+            {"id": "Other", "kind": "module", "layer": "layer"},
+            *({"id": file_id, "kind": "file", "role": "output_file", "layer": "layer"}
+              for file_id in [*file_ids, single_id]),
+        ],
+        "edges": [
+            *({"source": {"node": "Calc"}, "target": {"node": file_id}, "role": "fileflow"}
+              for file_id in file_ids),
+            {"source": {"node": "Other"}, "target": {"node": single_id}, "role": "fileflow"},
+        ],
+    }
+    graph = _ClassicGraph(scene, {"classic": {}})
+    graph.layout()
+    fig, ax = plt.subplots()
+    try:
+        FlowchartRenderer(scene, {})._draw_classic_edges(ax, graph)
+        for line, file_id in zip(ax.lines[:2], file_ids):
+            module_x, module_y = graph.mains["Calc"]["pos"]
+            assert (line.get_xdata()[0], line.get_ydata()[0]) == (module_x, module_y - 0.18)
+            assert (line.get_xdata()[-1], line.get_ydata()[-1]) == graph.files[file_id]["pos"]
+            assert line.get_ydata()[0] != line.get_ydata()[-1]
+        assert len(set(ax.lines[2].get_ydata())) == 1
+        assert ax.lines[2].get_ydata()[0] == graph.files[single_id]["pos"][1]
+    finally:
+        plt.close(fig)
+
+
+@pytest.mark.parametrize("counts", [(18, 4), (1, 1), (9, 0, 3)])
+def test_output_file_variable_groups_have_separate_space(counts):
+    file_ids = [f"file::Calc::output::file{i}" for i in range(len(counts))]
+    variables = [[f"var::file{i}_{j}" for j in range(count)] for i, count in enumerate(counts)]
+    scene = {
+        "layers": [{"id": "layer", "nodes": ["Calc", *file_ids, "Next"]}],
+        "nodes": [
+            {"id": "Calc", "kind": "module", "layer": "layer"},
+            {"id": "Next", "kind": "module", "layer": "layer"},
+            *({"id": file_id, "kind": "file", "layer": "layer"} for file_id in file_ids),
+            *({"id": var_id, "kind": "variable", "layer": "layer"}
+              for group in variables for var_id in group),
+        ],
+        "edges": [
+            *({"source": {"node": "Calc"}, "target": {"node": file_id}, "role": "fileflow"}
+              for file_id in file_ids),
+            *({"source": {"node": file_id}, "target": {"node": var_id}, "role": "fileflow"}
+              for file_id, group in zip(file_ids, variables) for var_id in group),
+        ],
+    }
+    graph = _ClassicGraph(scene, {"classic": {"group_gap": 0.1}})
+    graph.layout()
+
+    previous_y = None
+    for file_id, group in zip(file_ids, variables):
+        file_y = graph.files[file_id]["pos"][1]
+        ys = [graph.variables[var_id]["pos"][1] for var_id in group]
+        if ys:
+            assert file_y == pytest.approx((ys[0] + ys[-1]) / 2)
+            if previous_y is not None:
+                assert previous_y - ys[0] >= graph.var_gap + 0.22 - 1e-9
+            previous_y = ys[-1]
+    file_ys = [graph.files[file_id]["pos"][1] for file_id in file_ids]
+    assert all(a - b >= 0.65 - 1e-9 for a, b in zip(file_ys, file_ys[1:]))
+    next_group_top = graph.mains["Next"]["pos"][1] + graph.mains["Next"]["height"] / 2
+    assert min(file_ys + [graph.variables[v]["pos"][1] for group in variables for v in group]) > next_group_top
 
 
 def test_render_flowchart_scene_with_selectionflow(tmp_path):

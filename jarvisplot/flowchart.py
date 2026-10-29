@@ -12,6 +12,8 @@ from .utils.pathing import resolve_project_path
 
 
 DEFAULT_FLOWCHART_CARD = "&JP/jarvisplot/cards/flowchart/default.json"
+_OUTPUT_FILE_Y_OFFSET = -0.18
+_OUTPUT_FILE_GROUP_GAP = 0.22
 
 
 def _deep_merge(base: dict, override: Mapping | None) -> dict:
@@ -314,6 +316,14 @@ class FlowchartRenderer:
         ax.text(x+0.12, y-0.01, "SEL", ha="center", va="center", fontsize=5, fontweight="extra bold", color="#008A34", zorder=121, path_effects=[pe.withStroke(linewidth=0.2, foreground="white")])
 
     def _draw_classic_edges(self, ax, graph) -> None:
+        output_files: dict[str, set[str]] = {}
+        for edge in graph.edges:
+            source_id = str(edge.get("source", {}).get("node", ""))
+            target_id = str(edge.get("target", {}).get("node", ""))
+            if (str(edge.get("role", "dataflow")).lower() == "fileflow"
+                    and source_id in graph.mains and target_id in graph.files):
+                output_files.setdefault(source_id, set()).add(target_id)
+
         for edge in graph.edges:
             role = str(edge.get("role", "dataflow")).lower()
             source_id = str(edge.get("source", {}).get("node", ""))
@@ -336,7 +346,10 @@ class FlowchartRenderer:
                 ax.plot(start[0] + 0.03, start[1], "s", color="gray", markersize=2.0, zorder=79)  
                 self._classic_curve(ax, start, end, color="#D45040", lw=2.2, alpha=0.95)
             elif role == "fileflow" and graph.is_main(source_id) and graph.is_file(target_id):
-                start = (start[0], end[1])
+                if len(output_files.get(source_id, ())) <= 1:
+                    start = (start[0], end[1])
+                else:
+                    start = (start[0], start[1] + _OUTPUT_FILE_Y_OFFSET)
                 self._classic_curve(ax, start, end, color="#3B4DC0", lw=2.2, alpha=0.95)
             elif role == "fileflow" and graph.is_file(source_id) and graph.is_var(target_id):
                 self._classic_curve(ax, start, end, color="#3B4DC0", lw=0.75, alpha=0.7)
@@ -660,14 +673,35 @@ class _ClassicGraph:
         counts = []
         for file_id in self._files_for_main(main_id, "input"):
             counts.append(len(self._incoming_variables(file_id)))
-        for file_id in self._files_for_main(main_id, "output"):
+        output_files = self._files_for_main(main_id, "output")
+        for file_id in output_files:
             counts.append(len(self._outgoing_variables(file_id)))
         counts.append(len(self._direct_input_variables(main_id)))
         counts.append(len(self._direct_output_variables(main_id)))
         if self.nodes[main_id].get("kind") == "source":
             counts.append(len(self._outgoing_variables(main_id)))
         max_count = max(counts or [1])
-        return max(1.25, max_count * self.var_gap + 0.45)
+        height = max(1.25, max_count * self.var_gap + 0.45)
+        if len(output_files) > 1:
+            output_height = sum(self._output_file_band_height(file_id) for file_id in output_files)
+            output_height += (len(output_files) - 1) * _OUTPUT_FILE_GROUP_GAP
+            height = max(height, output_height + 2 * abs(_OUTPUT_FILE_Y_OFFSET) + 0.45)
+        return height
+
+    def _output_file_band_height(self, file_id: str) -> float:
+        return max(0.65, len(self._outgoing_variables(file_id)) * self.var_gap)
+
+    def _output_file_centers(self, file_ids: list[str], center_y: float) -> list[float]:
+        if len(file_ids) <= 1:
+            return self._spread_y(center_y, len(file_ids), 0.65)
+        heights = [self._output_file_band_height(file_id) for file_id in file_ids]
+        total_height = sum(heights) + (len(file_ids) - 1) * _OUTPUT_FILE_GROUP_GAP
+        top = center_y + total_height / 2.0
+        centers = []
+        for height in heights:
+            centers.append(top - height / 2.0)
+            top -= height + _OUTPUT_FILE_GROUP_GAP
+        return centers
 
     def _place_main_group(self, main_id: str, x: float, y: float, height: float) -> None:
         node = self.nodes[main_id]
@@ -688,14 +722,14 @@ class _ClassicGraph:
         input_files = self._files_for_main(main_id, "input")
         output_files = self._files_for_main(main_id, "output")
         input_anchor_y = y + 0.18
-        output_anchor_y = y - 0.18
+        output_anchor_y = y + _OUTPUT_FILE_Y_OFFSET
         for file_id, fy in zip(input_files, self._spread_y(input_anchor_y, len(input_files), 0.65)):
             self._place_file(file_id, x - self.input_file_dx, fy, "input")
             incoming = self._incoming_variables(file_id)
             for var_id in incoming:
                 if var_id not in self.variables and var_id not in self.bridges:
                     self._place_variable(var_id, x - self.input_variable_dx, fy, align="right")
-        for file_id, fy in zip(output_files, self._spread_y(output_anchor_y, len(output_files), 0.65)):
+        for file_id, fy in zip(output_files, self._output_file_centers(output_files, output_anchor_y)):
             self._place_file(file_id, x + self.output_file_dx, fy, "output")
             self._place_variables(self._outgoing_variables(file_id), x + self.output_variable_dx, fy, align="right")
 
