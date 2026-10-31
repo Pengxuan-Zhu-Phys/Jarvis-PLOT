@@ -419,6 +419,8 @@ def _apply_dataset_transform_polars(
                     lf = lf.with_columns(key.alias(skey)).sort(skey).drop(skey)
             elif "add_column" in trans:
                 adds = trans.get("add_column", {})
+                if isinstance(adds, dict) and adds.get("fillna") is not None:
+                    raise TypeError("add_column.fillna requires the shared pandas evaluator")
                 if not isinstance(adds, dict):
                     raise TypeError("add_column step must be dict")
                 problem = add_column_spec_problem(adds)

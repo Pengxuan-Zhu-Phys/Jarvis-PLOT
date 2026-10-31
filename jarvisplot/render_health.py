@@ -267,9 +267,12 @@ def observe_layer_dataframe(
 
 
 def _eval_axis_expr(df, coordinates: Mapping[str, Any], name: str, eval_fn) -> Any:
+    import numpy as np
     if name not in coordinates:
         return None
     spec = coordinates[name]
+    if isinstance(spec, (list, tuple, np.ndarray)):
+        return np.asarray(spec)
     expr = spec.get("expr") if isinstance(spec, Mapping) else spec
     if expr is None and isinstance(spec, Mapping):
         expr = spec.get("name")

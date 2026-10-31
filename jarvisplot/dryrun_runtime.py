@@ -152,6 +152,11 @@ def _dryrun_config(
             "type_expanded": [],
         }, bag
 
+    from .core_assets import load_interpolators
+    try:
+        load_interpolators(work, yaml_dir=base_dir)
+    except Exception as exc:
+        bag.error("JP-VIZ-003", "$.Functions", f"could not load Functions: {exc}")
     datasets_meta, frames = _load_datasets(work, base_dir=base_dir, bag=bag)
     forest_layouts = []
     observations: list[LayerObservation] = []
@@ -356,29 +361,34 @@ def _load_datasets(
             meta[name] = {"path": None, "rows": 0, "in_memory": True}
             continue
         raw_path = entry.get("path")
-        if not isinstance(raw_path, str):
-            bag.warning(
-                "JP-DAT-004",
-                f"$.DataSet[{index}].path",
-                f"dataset {name!r} has no single string path; dryrun skips it",
-            )
+        paths = raw_path if isinstance(raw_path, list) else [raw_path]
+        if not paths or not all(isinstance(path, str) for path in paths):
+            bag.error("JP-DAT-004", f"$.DataSet[{index}].path", f"dataset {name!r} needs a path or path list")
             continue
-        resolved = resolve_project_path(raw_path, base_dir)
-        if not Path(resolved).exists():
-            bag.error(
-                "JP-DAT-004",
-                f"$.DataSet[{index}].path",
-                f"data file not found: {resolved}",
-            )
-            meta[name] = {"path": str(resolved), "rows": None, "error": "missing"}
+        resolved = [resolve_project_path(path, base_dir) for path in paths]
+        missing = [path for path in resolved if not path.exists()]
+        if missing:
+            bag.error("JP-DAT-004", f"$.DataSet[{index}].path", f"data file not found: {missing[0]}")
+            meta[name] = {"path": str(missing[0]), "rows": None, "error": "missing"}
             continue
-        kind = str(entry.get("type") or detect_type(str(resolved), "auto"))
+        kind = str(entry.get("type") or detect_type(str(resolved[0]), "auto"))
+        display_path = str(resolved[0]) if len(resolved) == 1 else [str(path) for path in resolved]
+        if len(resolved) > 1 and kind != "csv":
+            bag.error("JP-DAT-006", f"$.DataSet[{index}].path", "DataSet.path lists currently require type: csv")
+            continue
         try:
-            df = load_dataframe(
-                str(resolved),
-                kind=kind if kind in {"csv", "parquet", "hdf5"} else "csv",
-                group=entry.get("dataset") if isinstance(entry.get("dataset"), str) else None,
-            )
+            if kind == "hdf5":
+                import logging
+                from .data_loader import DataSet
+                loader = DataSet()
+                loader.logger = logging.getLogger("jarvisplot.dryrun.data")
+                spec = dict(entry)
+                spec.pop("transform", None)
+                loader.setinfo(spec, rootpath=base_dir, eager=True)
+                df = loader.get_data()
+            else:
+                tables = [load_dataframe(str(path), kind=kind) for path in resolved]
+                df = pd.concat(tables, ignore_index=True, sort=False) if len(tables) > 1 else tables[0]
             # dataset-level transform (simple steps only)
             _heavy = []
             ds_transform = entry.get("transform")
@@ -387,7 +397,7 @@ def _load_datasets(
             rows = int(len(df))
             frames[name] = df
             meta[name] = {
-                "path": str(resolved),
+                "path": display_path,
                 "type": kind,
                 "rows": rows,
                 "columns": [str(c) for c in df.columns],
@@ -399,7 +409,7 @@ def _load_datasets(
                 f"$.DataSet[{index}]",
                 f"could not load dataset {name!r}: {exc}",
             )
-            meta[name] = {"path": str(resolved), "rows": None, "error": str(exc)}
+            meta[name] = {"path": display_path, "rows": None, "error": str(exc)}
     return meta, frames
 
 
@@ -598,6 +608,11 @@ def _observe_layer(
     incomplete_sources = incomplete_sources or set()
     data_blocks = layer.get("data") or []
     if not isinstance(data_blocks, list) or not data_blocks:
+        if layer.get("coordinates"):
+            import pandas as pd
+            obs = observe_layer_dataframe(figure=figure_name, layer=layer, df=pd.DataFrame(),
+                                          frame_cfg=frame_cfg, source="<literal>")
+            return obs, None, []
         return (
             LayerObservation(
                 figure=figure_name,
@@ -690,7 +705,7 @@ def _observe_layer(
                 source=", ".join(source_labels),
                 n_points=0,
                 notes=notes or ["no loadable data blocks"],
-                incomplete=incomplete_source_seen,
+                incomplete=incomplete_source_seen or bool(heavy_skipped),
             ),
             None,
             heavy_skipped,

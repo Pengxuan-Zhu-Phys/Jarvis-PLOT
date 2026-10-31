@@ -201,7 +201,15 @@ def _expression_locals(df: pd.DataFrame, names) -> dict[str, Any]:
     """Only the columns the expression reads, as Series."""
     if not df.columns.is_unique:
         return df.to_dict("series")
-    return {name: df[name] for name in names if name in df.columns}
+    values = {name: df[name] for name in names if name in df.columns}
+    # HDF5 paths remain usable verbatim; an unambiguous leaf also works in arithmetic.
+    for name in names:
+        if name in values:
+            continue
+        matches = [column for column in df.columns if str(column).rsplit("/", 1)[-1].rsplit(":", 1)[-1] == name]
+        if len(matches) == 1:
+            values[name] = df[matches[0]]
+    return values
 
 
 def build_eval_globals(extra: Optional[Mapping[str, Any]] = None) -> dict[str, Any]:

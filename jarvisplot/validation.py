@@ -132,12 +132,13 @@ def validate_config(
     _check_layer_sources(config, set(resolved_paths) | _collect_shared_names(config), bag)
     _check_layer_keys(config, bag)
     _check_method_contracts(config, bag)
+    _check_style_axes(config, bag)
     _check_corrplot_contracts(config, bag)
     _check_forest_contracts(config, bag, base_dir=base_dir)
     _check_legend_contracts(config, bag, base_dir=base_dir)
     _check_ignored_keys(config, bag)
     if check_columns:
-        _check_columns_exist(config, resolved_paths, bag)
+        _check_columns_exist(config, resolved_paths, bag, base_dir)
     return bag
 
 
@@ -276,7 +277,7 @@ def _check_dataset_files(
                 f"data file not found: {resolved}",
                 suggestion=(
                     "Paths resolve relative to the config file's directory "
-                    "(or use the &JP/ prefix for repo-relative paths)."
+                    "(or use the &JP/ prefix for bundled resource paths)."
                 ),
                 context={"declared": source, "resolved": str(resolved)},
             )
@@ -286,6 +287,31 @@ def _check_dataset_files(
 # --------------------------------------------------------------------------- #
 # Name uniqueness
 # --------------------------------------------------------------------------- #
+
+
+def _check_style_axes(config: dict[str, Any], bag: DiagnosticBag) -> None:
+    from .core_assets import load_styles
+    from .utils.pathing import resolve_project_path
+    from .Figure.style_runtime import resolve_style_bundle_payload
+
+    styles = load_styles(lambda path: str(resolve_project_path(path)))
+    for index, figure in enumerate(config.get("Figures") or ()):
+        if not isinstance(figure, dict) or figure.get("enable", True) is False or figure.get("type"):
+            continue
+        tokens = figure.get("style", ["a4paper_2x1", "rect"])
+        try:
+            _, _, bundle = resolve_style_bundle_payload(styles, tokens)
+            frame = bundle.get("Frame") or {}
+            custom = figure.get("frame") or {}
+            axes = set(frame) | set(custom)
+            if not axes:
+                raise ValueError("style card defines no axes")
+            for layer in figure.get("layers") or ():
+                if isinstance(layer, dict) and layer.get("axes") and layer["axes"] not in axes:
+                    raise ValueError(f"layer {layer.get('name')!r} requests missing axes {layer['axes']!r}")
+        except (KeyError, TypeError, ValueError) as exc:
+            bag.error("JP-VIZ-000", f"$.Figures[{index}].style", f"invalid style/axes: {exc}",
+                      suggestion="Choose a style card with the layer's axes; see jplot cap styles --json.")
 
 
 def _check_unique_names(config: dict[str, Any], bag: DiagnosticBag) -> None:
@@ -431,6 +457,7 @@ def _check_columns_exist(
     config: dict[str, Any],
     resolved_paths: dict[str, str],
     bag: DiagnosticBag,
+    base_dir: str | None = None,
 ) -> None:
     """Answer "does column 'aa' exist?" before the renderer raises `name 'aa' is not defined`.
 
@@ -469,6 +496,10 @@ def _check_columns_exist(
             continue
 
         probe = probe_dataset_columns(entry, path)
+        if isinstance(entry.get("path"), list):
+            for raw in entry["path"]:
+                extra = probe_dataset_columns(entry, str(resolve_project_path(raw, base_dir)))
+                probe.names.update(extra.names)
         if probe.error:
             bag.warning(
                 "JP-COL-900",

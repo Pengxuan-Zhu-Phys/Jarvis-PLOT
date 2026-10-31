@@ -4,6 +4,18 @@ Release history of the `JarvisPLOT` distribution (import package `jarvisplot`,
 CLI `jplot`). User guides and reference documentation are available in
 [Jarvis-Books `Docs/Jarvis-PLOT/`](https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/README.md).
 
+## 2.1.14
+
+### Fixed
+
+- Render `pcolor` from named coordinates and keep Voronoi boundary fills from
+  acquiring Matplotlib's default cycle colour.
+- Load CSV path lists and apply `add_column.fillna` consistently across backends.
+- Allow unambiguous HDF5 leaf names in expressions while retaining full paths.
+- Make doctor honor HDF5 renaming and validity masks, load Functions, count literal
+  coordinates, detect missing style axes and avoid duplicate path diagnostics.
+- Advertise only supported `make_interp_2d` methods in capability metadata.
+
 ## 2.1.13 — 2026-10-29
 ### Fixed
 

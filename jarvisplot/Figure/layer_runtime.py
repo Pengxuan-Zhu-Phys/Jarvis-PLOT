@@ -32,7 +32,7 @@ _MISSING_CLIP_PATH = object()
 #: coordinates: the grid methods read the ``__grid_*`` metadata off it, and
 #: corrplot reads the whole correlation table -- var names, indices, rho and
 #: the per-pair row count that significance is computed from.
-_GRID_TABLE_METHODS = frozenset({"pcolormesh", "imshow", "corrplot"})
+_GRID_TABLE_METHODS = frozenset({"pcolor", "pcolormesh", "imshow", "corrplot"})
 
 def _normalize_layer_combine(value) -> str:
     """Return the canonical combine spelling while keeping v1 YAML usable."""

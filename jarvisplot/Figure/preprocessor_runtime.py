@@ -280,7 +280,7 @@ def add_column(df, adds, logger):
             return df
         name = str(adds.get("name")).strip()
         expr = adds.get("expr")
-        value = eval_dataframe_expression(df, expr, logger=logger, allow_column=True)
+        value = eval_dataframe_expression(df, expr, logger=logger, allow_column=True, fillna=adds.get("fillna"))
         # The frame may be a table other blocks still read (a preprofile pass
         # works on the source itself); add to a copy, never into the caller's.
         df = df.copy(deep=False)

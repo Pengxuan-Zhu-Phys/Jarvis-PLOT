@@ -918,11 +918,8 @@ TRANSFORM_CONTRACTS: dict[str, dict[str, Any]] = {
         enums={
             "method": [
                 "natural_neighbor",
-                "linear",
-                "cubic",
-                "nearest",
+                "triangulation",
                 "griddata",
-                "rbf",
             ],
             "nan_policy": ["strict", "ignore", "fill"],
             "backend_options.boundary": ["nan", "clamp", "nearest"],

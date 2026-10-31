@@ -63,8 +63,10 @@ def run(argv: Sequence[str], *, prog: str = "jplot doctor") -> int:
     merged = DiagnosticBag()
     for d in vbag:
         merged.add(d)
+    seen = {(d.code, str(d.path)) for d in vbag}
     for d in dbag:
-        merged.add(d)
+        if (d.code, str(d.path)) not in seen:
+            merged.add(d)
 
     dryrun_verdict = report.get("ok")
     coverage = str(report.get("coverage") or ("full" if dbag.ok else "failed"))

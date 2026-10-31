@@ -25,6 +25,7 @@ JP_ROW_IDX = "__jp_row_idx__"
 
 class DataSet():
     def __init__(self):
+        self.paths: list[str] = []
         self._file: Optional[str]   = None
         self.path:  Optional[str]   = None 
         self.rootpath: Optional[str] = None
@@ -62,9 +63,14 @@ class DataSet():
             # transforms (see the ``to_df`` / ``to_ds`` steps).
             self.file = None
         else:
-            raw_path = str(dtinfo['path'])
-            resolved = resolve_project_path(raw_path, base_dir=rootpath or ".")
-            self.file = str(resolved)
+            raw_paths = dtinfo['path'] if isinstance(dtinfo['path'], list) else [dtinfo['path']]
+            paths = [str(resolve_project_path(path, base_dir=rootpath or ".")) for path in raw_paths]
+            if not paths:
+                raise ValueError("DataSet.path must contain at least one file")
+            if len(paths) > 1 and declared_type != "csv":
+                raise ValueError("DataSet.path lists currently require type: csv")
+            self.file = paths[0]
+            self.paths = paths
         self.name = dtinfo['name']
         self.type = declared_type
         self.transform = dtinfo.get("transform", None)
@@ -118,7 +124,8 @@ class DataSet():
         if not wanted:
             return None
         names = [str(c) for c in available]
-        keep = [c for c in names if c in wanted]
+        keep = [c for c in names if c in wanted or
+                (self.type == "hdf5" and c.rsplit("/", 1)[-1].rsplit(":", 1)[-1] in wanted)]
         if not any(c != JP_ROW_IDX for c in keep) or len(keep) == len(names):
             return None
         return keep
@@ -134,8 +141,8 @@ class DataSet():
         """Fetch cheap metadata only; avoid full table load."""
         if self.type == "csv":
             try:
-                head = pd.read_csv(self.path, nrows=0)
-                self.keys = list(head.columns)
+                self.keys = list(dict.fromkeys(column for path in (self.paths or [self.path])
+                                               for column in pd.read_csv(path, nrows=0).columns))
                 if self.logger:
                     self.logger.debug(
                         f"Dataset '{self.name}' registered in lazy mode (csv columns={len(self.keys)})."
@@ -182,6 +189,8 @@ class DataSet():
             "transform": self.transform,
             "columns": self.columns,
             "full_load": bool(getattr(self, "full_load", False)),
+            "sources": [(path, os.stat(path).st_size, os.stat(path).st_mtime_ns)
+                        for path in self.paths if os.path.isfile(path)],
         }
         from .distribution_1d_config import distribution_kind
 
@@ -396,13 +405,15 @@ class DataSet():
     
     @file.setter 
     def file(self, value: Optional[str]) -> None: 
-        if value is None: 
+        if value is None:
+            self.paths = []
             self._file  = None
             self.path   = None
             self.base   = None
             return
             
         p = Path(value).expanduser().resolve()
+        self.paths = [str(p)]
         self._file  = str(p)
         self.path   = os.path.abspath(p)
         self.base   = os.path.basename(p)
@@ -426,21 +437,23 @@ class DataSet():
             # of the table: dropping them here would silently apply a policy
             # across every column before an explicit transform can decide how
             # required and optional fields should be handled.
-            usecols = None
+            selected = None
             if self.required_columns:
-                header = list(pd.read_csv(self.path, nrows=0).columns)
+                header = list(dict.fromkeys(column for path in (self.paths or [self.path])
+                                            for column in pd.read_csv(path, nrows=0).columns))
                 planned = self.planned_columns(header)
                 if planned is not None:
-                    # By position: the names above are pandas' own (duplicated
-                    # headers already read as x, x.1), not the raw header text.
-                    wanted = set(planned)
-                    usecols = [i for i, name in enumerate(header) if str(name) in wanted]
-                    self._log_column_plan(len(usecols), len(header))
-            self.data = pd.read_csv(
-                self.path, low_memory=False, usecols=usecols,
+                    # Union headers allow each input to omit columns supplied
+                    # by another file; pandas keeps its duplicate-name handling.
+                    selected = set(planned)
+                    self._log_column_plan(len(selected), len(header))
+            frames = [pd.read_csv(
+                path, low_memory=False,
+                usecols=(lambda name: name in selected) if selected is not None else None,
                 dtype={name: str for name in self.literal_columns},
                 keep_default_na=not self.preserve_empty_strings,
-            )
+            ) for path in (self.paths or [self.path])]
+            self.data = pd.concat(frames, ignore_index=True, sort=False) if len(frames) > 1 else frames[0]
             self.keys = list(self.data.columns)
             runtime.apply_dataset_transform(self, stage="csv")
 

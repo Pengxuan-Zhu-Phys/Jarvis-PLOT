@@ -379,18 +379,24 @@ class StdAxesAdapter:
         artists = self.ax.scatter(x, y, **kw)
         return _auto_clip(artists, self.ax, self._clip_path)
 
+    def pcolor(self, *args, **kwargs):
+        return self._quadmesh("pcolor", args, kwargs)
+
     def pcolormesh(self, *args, **kwargs):
-        """Render regular-grid fields, including compact tables with __grid_* metadata."""
+        return self._quadmesh("pcolormesh", args, kwargs)
+
+    def _quadmesh(self, method, args, kwargs):
+        """Render either quad-mesh method from coordinates or a compact grid table."""
         if args:
-            kw = self._merge("pcolormesh", kwargs)
-            artist = self.ax.pcolormesh(*args, **kw)
+            kw = self._merge(method, kwargs)
+            artist = getattr(self.ax, method)(*args, **kw)
             return _auto_clip(artist, self.ax, self._clip_path)
 
         x = np.asarray(kwargs.pop("x"), dtype=float)
         y = np.asarray(kwargs.pop("y"), dtype=float)
         z = np.asarray(kwargs.pop("z", np.zeros_like(x)), dtype=float)
         df = kwargs.pop("__df__", None)
-        kw = self._merge("pcolormesh", kwargs)
+        kw = self._merge(method, kwargs)
 
         # Strip kwargs that are not used by pcolormesh rendering.
         for k in ("shading", "levels", "extend", "space", "marker", "s", "c"):
@@ -451,7 +457,7 @@ class StdAxesAdapter:
             kw.setdefault("zorder", zorder)
 
         if norm is not None:
-            artist = self.ax.pcolormesh(
+            artist = getattr(self.ax, method)(
                 x_edges,
                 y_edges,
                 grid,
@@ -460,7 +466,7 @@ class StdAxesAdapter:
                 **kw,
             )
         else:
-            artist = self.ax.pcolormesh(
+            artist = getattr(self.ax, method)(
                 x_edges,
                 y_edges,
                 grid,
@@ -1251,6 +1257,11 @@ class StdAxesAdapter:
         kw_edge, kw_face, kw_rest = split_fill_kwargs(kw_all)
         kw_edge.update(kw_rest)
         kw_face.update(kw_rest)
+        if "color" in kw_all:
+            kw_edge.setdefault("facecolor", kw_all["color"])
+            kw_face.setdefault("facecolor", kw_all["color"])
+        elif "facecolor" not in kw_edge and "fc" not in kw_edge:
+            kw_edge["facecolor"] = kw_all.get("edgecolor", kw_all.get("ec", "none"))
         # ---- inputs ----
         x = _np.asarray(x)
         y = _np.asarray(y)

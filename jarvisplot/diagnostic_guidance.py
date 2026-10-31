@@ -103,7 +103,7 @@ _GUIDANCE_BY_CODE: dict[str, tuple[str, Optional[str]]] = {
     # Data / figures / refs
     "JP-DAT-004": (
         "Paths resolve relative to the config file's directory "
-        "(or use the &JP/ prefix for package-relative paths).",
+        "(or use the &JP/ prefix for bundled resource paths).",
         "path: ./DATABASE/samples.csv",
     ),
     "JP-DAT-005": (
