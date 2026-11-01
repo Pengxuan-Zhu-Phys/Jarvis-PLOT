@@ -14,7 +14,7 @@ def main(argv=None, *, prog="jplot"):
     from jarvisplot.verbs import route
 
     tokens = list(sys.argv[1:] if argv is None else argv)
-    if {"-v", "--version"}.intersection(tokens) and set(tokens) <= {"-v", "--version", "--json"}:
+    if {"-v", "-V", "--version"}.intersection(tokens) and set(tokens) <= {"-v", "-V", "--version", "--json"}:
         from jarvisplot.version import get_version
 
         version = get_version()

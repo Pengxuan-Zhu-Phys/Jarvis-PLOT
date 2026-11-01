@@ -9,7 +9,7 @@ import pytest
 from jarvisplot import version
 
 
-@pytest.mark.parametrize("tokens", [["-v"], ["--version"], ["-v", "--json"], ["--json", "--version"]])
+@pytest.mark.parametrize("tokens", [["-v"], ["-V"], ["--version"], ["-v", "--json"], ["-V", "--json"], ["--json", "-V"], ["--json", "--version"]])
 def test_cli_version_without_render_runtime(tokens, monkeypatch, capsys):
     from jarvisplot.client import main
 
