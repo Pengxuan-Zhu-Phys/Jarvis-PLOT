@@ -112,6 +112,30 @@ def hide_log_minor_tick_labels(ax_obj, which: str) -> None:
         )
 
 
+def apply_tick_zorder(ax_obj, ticks_cfg: Mapping) -> None:
+    """Honor explicit tick zorders on the Axis artist that draws the ticks.
+
+    Matplotlib sorts each Axis as one artist, so changing only its tick lines
+    cannot raise them above data collections. Keep the default order when no
+    tick zorder is authored; an explicit grid.axisbelow may override this later.
+    """
+    target = ax_obj.ax if hasattr(ax_obj, "ax") else ax_obj
+    for direction in ("x", "y"):
+        configured = any(
+            isinstance(block, Mapping) and "zorder" in block
+            and block.get("axis", "both") in ("both", direction)
+            for block in (ticks_cfg.get(key) for key in ("both", "major", "minor"))
+        )
+        if not configured:
+            continue
+        axis = getattr(target, f"{direction}axis")
+        ticks = [*axis.get_major_ticks(), *axis.get_minor_ticks()]
+        orders = [line.get_zorder() for tick in ticks
+                  for line in (tick.tick1line, tick.tick2line) if line.get_visible()]
+        if orders:
+            axis.set_zorder(max(orders))
+
+
 def apply_grid(fig, ax_obj, ax_name: str) -> None:
     """Draw the configured major / minor grid on a rectangular axes.
 
@@ -234,6 +258,7 @@ def ensure_rect_axes(fig, ax_name: str, kwgs: dict):
     apply_tick_label_props(fig, ax_obj, "x", ticks_cfg.get("x", {}) or {})
     apply_tick_label_props(fig, ax_obj, "y", ticks_cfg.get("y", {}) or {})
 
+    apply_tick_zorder(ax_obj, ticks_cfg)
     apply_grid(fig, ax_obj, ax_name)
 
     apply_axis_endpoints(fig, ax_obj, fig.frame.get(ax_name, {}).get("xaxis", {}), "x")
@@ -340,6 +365,7 @@ def ensure_corr_axes(fig, kwgs: dict):
     apply_tick_label_props(fig, ax_obj, "x", ticks_cfg.get("x", {}) or {})
     apply_tick_label_props(fig, ax_obj, "y", ticks_cfg.get("y", {}) or {})
 
+    apply_tick_zorder(ax_obj, ticks_cfg)
     apply_grid(fig, ax_obj, name)
 
     if getattr(ax_obj, "needs_finalize", True) and hasattr(ax_obj, "finalize"):

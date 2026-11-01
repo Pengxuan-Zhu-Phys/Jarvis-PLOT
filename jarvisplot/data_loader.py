@@ -234,6 +234,22 @@ class DataSet():
         self._loaded = True
         return self.data
 
+    def summary_fingerprint(self):
+        """Scope display text to the dataset's load and retention plan.
+
+        The source fingerprint stays independent of projection so compact
+        pipeline caches remain reusable. Summary text describes the loaded
+        columns, so it cannot share that source-only identity.
+        """
+        return {
+            "schema": "jp-dataset-summary-v2",
+            "source": self.fingerprint(),
+            "required_columns": sorted(self.required_columns) if self.required_columns is not None else None,
+            "retained_columns": sorted(self.retained_columns) if self.retained_columns is not None else None,
+            "literal_columns": sorted(self.literal_columns),
+            "preserve_empty_strings": self.preserve_empty_strings,
+        }
+
     def load_in_memory(self):
         """Materialise the empty table declared by a pathless dataset entry."""
         if self.type == "pd.series":
@@ -347,7 +363,7 @@ class DataSet():
         if self._summary_emitted:
             return True
 
-        source_fp = self.fingerprint()
+        source_fp = self.summary_fingerprint()
         if self.cache is not None:
             cached = self.cache.get_summary(source_fp)
             if cached is not None:
@@ -460,7 +476,7 @@ class DataSet():
             # Emit the same pretty summary used for HDF5 datasets
             summary_name = self._summary_name()
             summary_msg = None
-            source_fp = self.fingerprint()
+            source_fp = self.summary_fingerprint()
             if self.cache is not None:
                 summary_msg = self.cache.get_summary(source_fp)
 

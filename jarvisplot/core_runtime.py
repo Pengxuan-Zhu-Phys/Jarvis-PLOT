@@ -19,6 +19,7 @@ from .column_demand import (
 from .data_loader import JP_ROW_IDX
 from .data_loader_hdf5 import scan_hdf5_leaf_metadata
 from .Figure.figure_types import expand_figure_types_in_config
+from .Figure.style_runtime import resolve_style_bundle_payload
 from .utils.pathing import resolve_project_path
 
 
@@ -164,7 +165,22 @@ def plan_dataset_required_columns(core) -> None:
             continue
         if fig.get("enable", True) is False:
             continue
-        layers = fig.get("layers", [])
+        if "layers" in fig:
+            # An explicit list, including [], replaces all card layers.
+            layers = fig["layers"]
+        else:
+            try:
+                _, _, bundle = resolve_style_bundle_payload(
+                    getattr(core, "style", {}), fig.get("style", ["a4paper_2x1"])
+                )
+            except (KeyError, TypeError, ValueError) as exc:
+                # Figure setup will report the invalid card. Until then no
+                # column subset is safe for its unresolved default layers.
+                prune_nothing = "default layers could not be resolved for figure '{}'".format(fig.get("name", ""))
+                if core.logger:
+                    core.logger.warning(f"{prune_nothing}: {exc}; loading all dataset columns.")
+                continue
+            layers = bundle.get("Layers", [])
         if not isinstance(layers, list):
             continue
         for layer in layers:
@@ -181,7 +197,8 @@ def plan_dataset_required_columns(core) -> None:
                     continue
                 cols = set(layer_cols)
                 cols.update(_transform_columns(entry.get("transform", None)))
-                cols.update(_block_runtime_projection(preprocessor, layer, entry))
+                if not by_name:
+                    cols.update(_block_runtime_projection(preprocessor, layer, entry))
                 global_layer_cols.update(cols)
                 open_ended = by_name or _transform_needs_all_columns(entry.get("transform", None))
                 for item in _source_names(entry.get("source")):

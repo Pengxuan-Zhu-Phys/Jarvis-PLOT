@@ -511,6 +511,10 @@ class DataPreprocessor:
         out.update(self._layer_expr_columns(layer.get("coordinates", {})))
         out.update(self._layer_expr_columns(layer.get("style", {})))
         method = str(layer.get("method", "")).strip().lower()
+        if method == "dynesty_runplot":
+            from .dynesty_runtime import runplot_column_names
+
+            out.update(runplot_column_names(layer.get("style", {})))
         if method in {"contour", "contourf"}:
             out.update(
                 {

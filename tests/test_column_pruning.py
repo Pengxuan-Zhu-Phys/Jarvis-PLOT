@@ -18,9 +18,11 @@ from loguru import logger
 
 from jarvisplot.cache_store import ProjectCache
 from jarvisplot.core import JarvisPLOT
+from jarvisplot.core_assets import load_styles
 from jarvisplot.core_runtime import COLUMN_PRUNE_ENV, plan_dataset_required_columns
 from jarvisplot.data_loader import JP_ROW_IDX, DataSet
 from jarvisplot.Figure.preprocessor import DataPreprocessor
+from jarvisplot.utils.pathing import resolve_project_path
 
 pl = pytest.importorskip("polars")
 
@@ -95,6 +97,38 @@ def test_sources_whose_needs_are_not_names_load_whole(layer, transform):
     ds = _dataset("scan", transform=transform)
     _plan([layer], [ds])
     assert ds.required_columns is None and ds.retained_columns is None
+
+
+@pytest.mark.parametrize("override", [None, [], [_scatter("scan")]], ids=["card-layers", "empty-override", "layer-override"])
+def test_style_default_layers_participate_in_column_planning(override):
+    scan, dynesty = _dataset("scan"), _dataset("dynesty")
+    core = _plan([_scatter("scan")], [scan, dynesty])
+    core.style = load_styles(resolve_project_path)
+    figure = {"name": "runplot", "style": ["a4paper_2x1", "dynesty_runplot"]}
+    if override is not None:
+        figure["layers"] = override
+    core.yaml.config["Figures"].append(figure)
+
+    plan_dataset_required_columns(core)
+
+    if override is None:
+        assert dynesty.required_columns is None and dynesty.retained_columns is None
+        assert "layers" not in figure  # Planning does not rewrite the user's figure.
+    else:
+        assert dynesty.required_columns == {"x", "y", JP_ROW_IDX}
+    assert scan.required_columns == {"x", "y", JP_ROW_IDX}
+
+
+def test_unresolved_card_does_not_prune_columns_before_figure_setup_reports_it():
+    scan = _dataset("scan")
+    core = _plan([_scatter("scan")], [scan])
+    core.style = load_styles(resolve_project_path)
+    core.yaml.config["Figures"].append({"name": "bad", "style": ["missing-card"]})
+
+    plan_dataset_required_columns(core)
+
+    assert scan.required_columns is None
+    assert any("loading all dataset columns" in message for message in core.logger.messages)
 
 
 def test_by_name_method_on_an_untracked_table_disables_pruning_everywhere():
@@ -208,6 +242,46 @@ def test_unprojected_pipeline_key_follows_the_column_plan():
 
     assert pre._pipeline_key("scan", published, projection=None) != key_x
     assert pre._pipeline_key("scan", None, projection=["x"]) == projected_x
+
+
+@pytest.mark.parametrize("custom_columns", [False, True], ids=["default-names", "custom-names"])
+def test_dynesty_diagnostic_demand_bypasses_old_parameter_only_cache(tmp_path, custom_columns):
+    columns = {"logvol": "volume", "logl": "likelihood"} if custom_columns else {}
+    diagnostics = {
+        columns.get("logvol", "logvol"): [-1.0, -2.0],
+        columns.get("logl", "logl"): [-2.0, -1.0],
+        "logwt": [-3.0, -2.0],
+        "logz": [-3.0, -1.7],
+    }
+    pd.DataFrame({"x": [0.1, 0.2], "y": [0.3, 0.4], **diagnostics}).to_csv(tmp_path / "dynesty.csv", index=False)
+    cache = ProjectCache(str(tmp_path))
+    ds = DataSet()
+    ds.logger = _Log()
+    ds.setinfo({"name": "dynesty", "type": "csv", "path": "dynesty.csv"}, rootpath=str(tmp_path), cache=cache)
+    pre = DataPreprocessor(
+        context=SimpleNamespace(get=lambda name: ds.get_data()),
+        dataset_registry={"dynesty": ds}, cache=cache, logger=_Log(),
+    )
+    try:
+        # Reproduce the old failed auto-plot's cache: no expressions on the
+        # card layer, and the dataset was narrowed to parameter columns.
+        ds.set_required_columns({"x", "y"})
+        old, old_key, _ = pre.run_pipeline("dynesty", None, demand_columns=[])
+        assert set(old.columns) == {"x", "y"}
+
+        ds.release()
+        ds.set_required_columns(None)
+        layer = {"method": "dynesty_runplot", "style": {"columns": columns}}
+        demand = pre.layer_demand_columns(layer)
+        fresh, new_key, hit = pre.run_pipeline("dynesty", None, demand_columns=demand)
+
+        assert not hit and new_key != old_key
+        assert set(fresh.columns) == set(diagnostics)
+        cached, _, hit = pre.run_pipeline("dynesty", None, demand_columns=demand)
+        assert hit
+        pd.testing.assert_frame_equal(fresh, cached)
+    finally:
+        cache.close()
 
 
 @pytest.fixture

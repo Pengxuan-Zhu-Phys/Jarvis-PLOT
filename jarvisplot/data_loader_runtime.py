@@ -897,7 +897,7 @@ def load_parquet(dataset):
 
     summary_name = dataset._summary_name()
     summary_msg = None
-    source_fp = dataset.fingerprint()
+    source_fp = dataset.summary_fingerprint()
     if dataset.cache is not None:
         summary_msg = dataset.cache.get_summary(source_fp)
 
@@ -916,7 +916,7 @@ def load_hdf5(dataset):
 
     def _emit_loaded_summary():
         summary_msg = None
-        source_fp = dataset.fingerprint()
+        source_fp = dataset.summary_fingerprint()
         if dataset.cache is not None:
             summary_msg = dataset.cache.get_summary(source_fp)
         if summary_msg is None:

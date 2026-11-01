@@ -4,6 +4,28 @@ Release history of the `JarvisPLOT` distribution (import package `jarvisplot`,
 CLI `jplot`). User guides and reference documentation are available in
 [Jarvis-Books `Docs/Jarvis-PLOT/`](https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/README.md).
 
+## Unreleased
+
+### Fixed
+
+- Preserve style-card fonts and weights when filling packaged font defaults;
+  explicit user role settings and local YAML retain their higher priority.
+  Adjust the GAMBIT colorbar label to clear ticks with its intended fonts.
+- Honor configured tick zorders on their owning axes so dense scatter layers
+  cannot cover inward ticks; explicit grid axis ordering retains precedence.
+- Report recovered macOS TTC timestamp and one-byte glyph-name padding quirks
+  at debug level during font extraction, preserving other font diagnostics.
+- Keep dataset summaries consistent with the active column selection instead
+  of replaying text cached for an earlier projection.
+- Terminate console log records with a newline so external font diagnostics
+  and shell prompts do not attach to the final summary line.
+- Preserve diagnostic columns for style-provided default layers, including
+  Dynesty runplots rendered alongside parameter scatter plots, and bypass
+  incomplete caches created by earlier runplot attempts.
+- Reuse identical registered colormaps when initializing another plot in the
+  same process, avoiding redundant overwrite warnings. Changed definitions and
+  exceptional colors still follow the existing replacement policy.
+
 ## 2.1.14
 
 ### Fixed

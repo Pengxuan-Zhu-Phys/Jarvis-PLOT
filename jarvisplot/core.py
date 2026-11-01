@@ -26,7 +26,7 @@ from .core_runtime import (
 def _format_console_record(record):
     module = record["extra"].get("module", "No module")
     message = str(record["message"]).replace("{", "{{").replace("}", "}}").replace("<", "\\<")
-    return f"\n\n<cyan>{module}</cyan> \n\t-> <green>{record['time']:MM-DD HH:mm:ss.SSS}</green> - [<level>{record['level']}</level>] >>> \n<level>{message}</level> "
+    return f"\n\n<cyan>{module}</cyan> \n\t-> <green>{record['time']:MM-DD HH:mm:ss.SSS}</green> - [<level>{record['level']}</level>] >>> \n<level>{message}</level>\n"
 
 
 class JarvisPLOT():
@@ -118,10 +118,10 @@ class JarvisPLOT():
                 logger=self.logger,
                 base_dir=self.workdir or self.yaml.dir,
             )
-            # Before anything loads: the plan decides which columns each
-            # dataset reads, and it uses the preprocessor's own projection.
-            runtime_plan_dataset_required_columns(self)
+            # Style cards can supply the render layers, so load them before
+            # planning columns, while every dataset is still lazy.
             self.style = load_styles(self.load_path, logger=self.logger)
+            runtime_plan_dataset_required_columns(self)
             self.prebuild_profile_pipelines()
             runtime_prebuild_correlations(self)
             runtime_prepare_usage_plan(self)

@@ -60,6 +60,20 @@ def merge_text_settings(base, override):
     return result
 
 
+def explicit_role_settings(role, card):
+    """Only persisted role fields are global overrides; family aliases are defaults."""
+    fields = getattr(card, 'overrides', {}).get('roles', {}).get(role, {})
+    settings = text_settings(role, card)
+    names = {'family': 'fontfamily', 'weight': 'fontweight', 'style': 'fontstyle', 'size_pt': 'fontsize'}
+    return {names[key]: settings[names[key]] for key, value in fields.items()
+            if key in names and value is not None and names[key] in settings}
+
+
+def styled_text_settings(node, role, card):
+    result = merge_text_settings(text_settings(role, card), node)
+    return merge_text_settings(result, explicit_role_settings(role, card))
+
+
 def prepare_frame_fonts(base, override, card):
     """Default new YAML axes and appended text, while local properties win."""
     result = deepcopy(override)
@@ -81,19 +95,14 @@ def prepare_frame_fonts(base, override, card):
 
 
 def apply_font_defaults(frame, style, card):
-    """Overlay font attributes on a copied style bundle before explicit YAML."""
+    """Fill style gaps, apply explicit user role fields, then allow YAML overrides."""
     for name in frame.get('axes', {}):
         if name != 'axlogo':
             frame.setdefault(name, {})
     def apply(node, role):
-        defaults = text_settings(role, card)
-        if 'fontproperties' in node:
-            from matplotlib.font_manager import FontProperties
-            prop = FontProperties._from_any(node.pop('fontproperties'))
-            if 'fontsize' not in defaults and not {'fontsize', 'size'} & node.keys():
-                defaults['fontsize'] = prop.get_size_in_points()
-        prepare_font_overrides(node, defaults)
-        node.update(defaults)
+        merged = styled_text_settings(node, role, card)
+        node.clear()
+        node.update(merged)
     for name, node in frame.items():
         if name in {'figure', 'axes'} or not isinstance(node, dict):
             continue
@@ -121,11 +130,24 @@ def apply_font_defaults(frame, style, card):
         else:
             from .fonts import match_font, resolve_role
             tick = resolve_role('tick', card=card)
-            ticks.setdefault('both', {})['labelfontfamily'] = match_font(tick['family'], tick['weight'], tick['style'])['family']
-            if tick['size_pt'] is not None:
-                # Existing major/minor values otherwise override the card.
+            explicit = getattr(card, 'overrides', {}).get('roles', {}).get('tick', {})
+            both = ticks.setdefault('both', {})
+            family = match_font(tick['family'], tick['weight'], tick['style'])['family']
+            if 'family' in explicit:
+                both['labelfontfamily'] = family
+                for key in ('major', 'minor'):
+                    if 'labelfontfamily' in ticks.get(key, {}):
+                        ticks[key]['labelfontfamily'] = family
+                for key in ('x', 'y'):
+                    if 'labelfamily' in ticks.get(key, {}):
+                        ticks[key]['labelfamily'] = family
+            else:
+                both.setdefault('labelfontfamily', family)
+            if explicit.get('size_pt') is not None:
                 for key in ('both', 'major', 'minor'):
                     ticks.setdefault(key, {})['labelsize'] = tick['size_pt']
+            elif tick['size_pt'] is not None:
+                both.setdefault('labelsize', tick['size_pt'])
         for entry in node.get('text', []):
             apply(entry, 'text')
         legend = None if name == 'axcorr' else node.setdefault('legend', {'enabled': False})
@@ -150,10 +172,16 @@ def legend_defaults(config, card):
         prop['size'] = role['size_pt']
     existing = config.get('prop') if isinstance(config, dict) else None
     if isinstance(existing, dict):
-        prop = {**existing, **prop}
-    elif existing is not None and role['size_pt'] is None:
+        prop = merge_text_settings(prop, existing)
+    elif existing is not None:
         from matplotlib.font_manager import FontProperties
-        prop['size'] = FontProperties._from_any(existing).get_size_in_points()
+        prop = FontProperties._from_any(existing).copy()
+        for key, value in explicit_role_settings('legend', card).items():
+            getattr(prop, 'set_' + key.replace('font', '', 1))(value)
+        return {'prop': prop}
+    explicit = explicit_role_settings('legend', card)
+    aliases = {'fontfamily': 'family', 'fontweight': 'weight', 'fontstyle': 'style', 'fontsize': 'size'}
+    prop = merge_text_settings(prop, {aliases[k]: v for k, v in explicit.items()})
     return {'prop': prop}
 
 
@@ -167,11 +195,15 @@ def pin_figure_fonts(figure, frame=None, card=None):
         for name, axes in ((name, axes) for name, axes in getattr(figure, '_jarvis_axes', {}).items()
                            if name != 'axlogo'):
             target = axes.ax if hasattr(axes, 'ax') else axes
-            for axis in (target.xaxis, target.yaxis):
+            for axis_name, axis in (('x', target.xaxis), ('y', target.yaxis)):
+                axis_config = ((frame.get(name) or {}).get('ticks') or {}).get(axis_name, {}) or {}
                 for label in [*axis.get_ticklabels(minor=False), *axis.get_ticklabels(minor=True)]:
-                    label.set_fontweight(tick['weight'])
-                    label.set_fontstyle(tick['style'])
-                    label.set_math_fontfamily(tick['math_fontfamily'])
+                    if not {'fontweight', 'weight'} & axis_config.keys():
+                        label.set_fontweight(tick['weight'])
+                    if not {'fontstyle', 'style'} & axis_config.keys():
+                        label.set_fontstyle(tick['style'])
+                    if 'math_fontfamily' not in axis_config:
+                        label.set_math_fontfamily(tick['math_fontfamily'])
                 offset_config = (frame.get(name) or {}).get('offset_text') or {}
                 offset = axis.offsetText
                 if not {'fontweight', 'weight', 'fontproperties'} & offset_config.keys():
@@ -200,10 +232,11 @@ def forest_typography_defaults(typography, override, card):
     from .fonts import match_font, resolve_role
     result = deepcopy(typography)
     text = resolve_role('text', card=card)
-    result['family'] = match_font(text['family'], text['weight'], text['style'])['family']
+    result.setdefault('family', match_font(text['family'], text['weight'], text['style'])['family'])
     for key, role in _FOREST_SIZES.items():
         size = resolve_role(role, card=card)['size_pt']
-        if size is not None:
+        explicit = getattr(card, 'overrides', {}).get('roles', {}).get(role, {})
+        if size is not None and ('size_pt' in explicit or key not in result):
             result[key] = size
     result.update(override)
     return result
@@ -212,11 +245,10 @@ def forest_typography_defaults(typography, override, card):
 def forest_role_data(typography, override, card):
     from .fonts import match_font, resolve_role
     roles = {role: resolve_role(role, card=card) for role in card['roles']}
-    if 'family' in override:
-        # Native forest has one explicit family selector for every text role.
-        for settings in roles.values():
-            settings['family'] = override['family']
-    for settings in roles.values():
+    for role, settings in roles.items():
+        explicit = getattr(card, 'overrides', {}).get('roles', {}).get(role, {})
+        if 'family' in override or 'family' not in explicit:
+            settings['family'] = typography['family']
         settings['family'] = match_font(settings['family'], settings['weight'], settings['style'])['family']
     return roles
 

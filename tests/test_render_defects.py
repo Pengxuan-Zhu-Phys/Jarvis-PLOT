@@ -64,6 +64,10 @@ def _write_data(tmp_path: Path) -> None:
     log_weight = log_like + log_volume + np.log(1.0 - np.exp(-1.0 / 100.0))
     pd.DataFrame(
         {
+            # HEP's nested CSV also carries parameter columns. A mixed scene
+            # must not prune its diagnostics to the scatter's x/y demand.
+            "x": np.linspace(0.0, 1.0, steps.size),
+            "y": np.linspace(1.0, 0.0, steps.size),
             "log_PriorVolume": log_volume,
             "log_Like": log_like,
             "log_weight": log_weight,
@@ -245,6 +249,52 @@ def test_layer_without_method_is_announced_when_it_is_drawn():
 # --------------------------------------------------------------------------- #
 
 
+@pytest.mark.parametrize(("axis_name", "card"), [("ax", "rectcmap"), ("ax0", "rect_5x1")])
+def test_inward_ticks_remain_visible_over_dense_scatter(tmp_path, figures, axis_name, card):
+    fig = _figure(
+        "ticks",
+        [_layer("scatter", {"x": "x", "y": "y"}, axes=axis_name,
+                style={"marker": "s", "s": 10000, "color": "#ff99cc", "linewidths": 0})],
+        style=("a4paper_2x1", card),
+        frame={axis_name: {
+            "xlim": [0, 2], "ylim": [0, 2],
+            "ticks": {
+                "both": {"zorder": 1000, "direction": "in", "top": True, "right": True},
+                "major": {"length": 10, "width": 2.4},
+                "minor": {"length": 5, "width": 1.6},
+                "x": {"positions": [0.5, 1.0, 1.5]},
+                "y": {"positions": [0.5, 1.0, 1.5]},
+            },
+        }},
+    )
+    assert _render(tmp_path, [fig]) == 0
+    figure = figures[0]
+    ax = figure.axes[axis_name].ax
+    _drawn(figure)
+    pixels = np.asarray(figure.fig.canvas.buffer_rgba())
+    middle = ax.transData.transform((1.0, 1.0))
+    inset = 5 * figure.fig.dpi / 72  # Halfway along a 10 pt inward major tick.
+    points = [(middle[0], ax.bbox.y0 + inset), (middle[0], ax.bbox.y1 - inset),
+              (ax.bbox.x0 + inset, middle[1]), (ax.bbox.x1 - inset, middle[1])]
+    for x, y in points:
+        col, row = int(round(x)), pixels.shape[0] - 1 - int(round(y))
+        patch = pixels[row - 1:row + 2, col - 1:col + 2, :3]
+        assert np.any(np.all(patch < 60, axis=-1)), "Scatter covered an inward tick"
+
+
+@pytest.mark.parametrize(("axisbelow", "expected"), [(True, 0.5), (False, 2.5), ("line", 1.5)])
+def test_explicit_grid_axisbelow_keeps_precedence_over_tick_zorder(tmp_path, figures, axisbelow, expected):
+    fig = _figure(
+        "grid-order", [_layer("scatter", {"x": "x", "y": "y"})],
+        frame={"ax": {"ticks": {"both": {"zorder": 1000}},
+                      "grid": {"major": {"visible": True}, "axisbelow": axisbelow}}},
+    )
+    assert _render(tmp_path, [fig]) == 0
+    ax = figures[0].axes["ax"].ax
+    assert ax.xaxis.get_zorder() == expected
+    assert ax.yaxis.get_zorder() == expected
+
+
 def _drawn(fig: Figure):
     """A renderer for ``fig`` after a fresh draw.
 
@@ -285,6 +335,23 @@ def test_gambit_rectcmap_colorbar_label_clears_the_ticks_and_the_page(tmp_path, 
     assert ticks
     assert label.x0 >= max(box.x1 for box in ticks)
     assert label.x1 <= fig.fig.bbox.x1
+
+
+def test_default_dynesty_runplot_renders_alongside_parameter_scatter(tmp_path, figures):
+    figs = [
+        _figure("samples", [_layer("scatter", {"x": "x", "y": "y", "c": "LogL"})],
+                style=("a4paper_2x1", "rectcmap")),
+        {"name": "runplot", "style": ["a4paper_2x1", "dynesty_runplot"]},
+    ]
+
+    assert _render(tmp_path, figs) == 0
+
+    assert [figure.name for figure in figures] == ["samples", "runplot"]
+    assert _png(tmp_path, "samples").is_file()
+    assert _png(tmp_path, "runplot").is_file()
+    runplot = figures[1]
+    assert len(runplot.axes["ax1"].lines) > 0
+    assert len(runplot.axes["ax3"].lines) > 0
 
 
 def test_dynesty_runplot_ylabels_stay_inside_the_page(tmp_path, figures):

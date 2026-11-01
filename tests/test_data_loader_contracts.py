@@ -8,6 +8,7 @@ import pandas as pd
 import pytest
 
 from jarvisplot.data_loader import DataSet
+from jarvisplot.cache_store import ProjectCache
 from jarvisplot import data_loader_summary
 from jarvisplot import data_loader_hdf5
 from jarvisplot import data_loader_runtime
@@ -234,6 +235,55 @@ def test_dataset_emit_summary_uses_summary_helper(monkeypatch):
     assert called["shape"] == (1, 1)
     assert emitted == ["summary!"]
     assert called["name"].startswith(" CSV loaded!")
+
+
+@pytest.mark.parametrize("file_type", ["csv", "parquet"])
+def test_summary_cache_distinguishes_column_plans_and_ignores_old_summaries(tmp_path, monkeypatch, file_type):
+    frame = pd.DataFrame({"x": [1.0, 2.0], "y": [3.0, 4.0], "z": [5.0, 6.0]})
+    path = tmp_path / f"data.{file_type}"
+    if file_type == "csv":
+        frame.to_csv(path, index=False)
+    else:
+        pytest.importorskip("polars").from_pandas(frame).write_parquet(path)
+    cache = ProjectCache(str(tmp_path))
+
+    def dataset(plan):
+        ds = DataSet()
+        ds.logger = _logger()
+        ds.setinfo({"path": str(path), "name": "data", "type": file_type}, rootpath=str(tmp_path), cache=cache)
+        ds.set_required_columns(plan)
+        return ds
+
+    try:
+        # Old releases keyed text only on the file, even if it described a
+        # different column selection. The unchanged source must not reuse it.
+        cache.put_summary(dataset(None).fingerprint(), "obsolete parameter-only summary")
+        for plan, count in (({"x"}, 1), ({"x", "y"}, 2), (None, 3)):
+            loaded = dataset(plan)
+            messages = []
+            monkeypatch.setattr(loaded, "_emit_summary_text", messages.append)
+            loaded.get_data()
+            assert len(messages) == 1
+            assert f"rows × {count}" in messages[0]
+            assert "obsolete" not in messages[0]
+
+            # A fresh instance on a pipeline-cache hit can reuse the matching
+            # text without reading the source just to print a summary.
+            repeated = dataset(plan)
+            repeated_messages = []
+            monkeypatch.setattr(repeated, "_emit_summary_text", repeated_messages.append)
+            monkeypatch.setattr(repeated, "load", lambda **kwargs: pytest.fail("summary cache must avoid reloading"))
+            assert repeated.emit_summary()
+            assert repeated_messages == messages
+
+        # Returning to an earlier projection must recover its own summary.
+        earlier = dataset({"x"})
+        messages = []
+        monkeypatch.setattr(earlier, "_emit_summary_text", messages.append)
+        assert earlier.emit_summary(force_load=False)
+        assert "rows × 1" in messages[0]
+    finally:
+        cache.close()
 
 
 def test_dataset_emit_summary_uses_warning_level(monkeypatch):

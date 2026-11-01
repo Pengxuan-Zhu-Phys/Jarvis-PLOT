@@ -1,10 +1,50 @@
 """Literal font metrics for forest's content-sized table columns."""
+from contextlib import contextmanager
 from functools import lru_cache
+import logging
 from pathlib import Path
 import re
 import tempfile
+from threading import get_ident
 
 _font_directory = None
+
+
+@contextmanager
+def _ttc_metadata_logs(path):
+    """Route fontTools' known, recovered TTC metadata quirks to debug."""
+    from loguru import logger
+
+    recovered = {
+        'fontTools.ttLib.tables._h_e_a_d': {
+            f"'{stamp}' timestamp seems very low; regarding as unix timestamp"
+            for stamp in ('created', 'modified')
+        },
+        'fontTools.ttLib.tables._p_o_s_t': {'1 extra bytes in post.stringData array'},
+    }
+    owner = get_ident()
+
+    def metadata_filter(record):
+        # Other threads, severities and unrecognized diagnostics retain their
+        # existing handlers and levels, even while this extraction is active.
+        if record.thread != owner or record.levelno != logging.WARNING:
+            return True
+        message = record.getMessage()
+        if message not in recovered.get(record.name, ()):
+            return True
+        logger.bind(module='JarvisPLOT.Fonts', to_console=True, JPlot=True).debug(
+            'fontTools recovered TTC metadata in {}: {}', path, message
+        )
+        return False
+
+    targets = [logging.getLogger(name) for name in recovered]
+    for target in targets:
+        target.addFilter(metadata_filter)
+    try:
+        yield
+    finally:
+        for target in targets:
+            target.removeFilter(metadata_filter)
 
 
 @lru_cache(maxsize=32)
@@ -25,37 +65,35 @@ def font_path(family, weight, style='normal'):
     if Path(path).suffix.lower() != '.ttc':
         return path
     from fontTools.ttLib import TTCollection
-    collection = TTCollection(path)
-    target = weight_dict.get(weight, weight)
-    requested_italic = style != 'normal'
-    candidates = []
-    for index, face in enumerate(collection.fonts):
-        names = {n.toUnicode().lower() for n in face['name'].names if n.nameID in (1, 16)}
-        if match['family'].lower() not in names:
-            continue
-        italic = bool(face['head'].macStyle & 2)
-        candidates.append((italic != requested_italic, abs(face['OS/2'].usWeightClass-target), index))
-    if not candidates:
-        collection.close()
-        raise ValueError(f'forest font {family!r}: no matching face in {path}')
-    index = min(candidates)[2]
-    global _font_directory
-    if _font_directory is None:
-        _font_directory = tempfile.TemporaryDirectory(prefix='jarvisplot-font-')
-    output = Path(_font_directory.name)/f'{len(list(Path(_font_directory.name).iterdir()))}-{weight}.ttf'
-    selected = collection.fonts[index]
-    # Some installed macOS Helvetica hint programs fail in FreeType at small
-    # sizes (including 4 pt logo text). The temporary standalone face retains
-    # its original outlines/advances but does not carry those native programs.
-    # This also keeps direct external canvas.draw safe without global rc state.
-    if 'glyf' in selected:
-        selected['glyf'].removeHinting()
-    for table in ('fpgm', 'prep', 'cvt ', 'hdmx', 'VDMX', 'LTSH', 'cvar'):
-        if table in selected:
-            del selected[table]
-    selected.save(output)
-    collection.close()
-    return str(output)
+    with _ttc_metadata_logs(path), TTCollection(path) as collection:
+        target = weight_dict.get(weight, weight)
+        requested_italic = style != 'normal'
+        candidates = []
+        for index, face in enumerate(collection.fonts):
+            names = {n.toUnicode().lower() for n in face['name'].names if n.nameID in (1, 16)}
+            if match['family'].lower() not in names:
+                continue
+            italic = bool(face['head'].macStyle & 2)
+            candidates.append((italic != requested_italic, abs(face['OS/2'].usWeightClass-target), index))
+        if not candidates:
+            raise ValueError(f'forest font {family!r}: no matching face in {path}')
+        index = min(candidates)[2]
+        global _font_directory
+        if _font_directory is None:
+            _font_directory = tempfile.TemporaryDirectory(prefix='jarvisplot-font-')
+        output = Path(_font_directory.name)/f'{len(list(Path(_font_directory.name).iterdir()))}-{weight}.ttf'
+        selected = collection.fonts[index]
+        # Some installed macOS Helvetica hint programs fail in FreeType at small
+        # sizes (including 4 pt logo text). The temporary standalone face retains
+        # its original outlines/advances but does not carry those native programs.
+        # This also keeps direct external canvas.draw safe without global rc state.
+        if 'glyf' in selected:
+            selected['glyf'].removeHinting()
+        for table in ('fpgm', 'prep', 'cvt ', 'hdmx', 'VDMX', 'LTSH', 'cvar'):
+            if table in selected:
+                del selected[table]
+        selected.save(output)
+        return str(output)
 
 
 def font_properties(size_pt, family, weight='normal', *, style='normal'):

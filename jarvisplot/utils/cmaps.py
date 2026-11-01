@@ -26,6 +26,11 @@ def _register(name: str, cmap: Colormap, force: bool) -> bool:
     Returns True on success.
     """
     name = str(name)
+    # Matplotlib returns a copy; equality compares the complete lookup table,
+    # including under/over/bad colours and colorbar extension semantics. Reusing
+    # an identical map avoids overwrite warnings on repeated plot initialization.
+    if force and name in mpl.colormaps and mpl.colormaps[name] == cmap:
+        return True
     # Path 1: modern registry
     try:
         reg = getattr(mpl.colormaps, "register", None)

@@ -137,12 +137,20 @@ def _read_overrides() -> dict:
     return overrides
 
 
+class FontCard(dict):
+    """Effective values with the sparse user intent kept separate."""
+
+
 def load_font_card(recommended: bool = False) -> dict:
     card = _packaged_card()
+    overrides = {}
     if not recommended:
-        card = _merge(card, _read_overrides())
+        overrides = _read_overrides()
+        card = _merge(card, overrides)
         _validate(card)
-    return card
+    result = FontCard(card)
+    result.overrides = overrides
+    return result
 
 
 def _family_name(family: str) -> str:
@@ -166,7 +174,7 @@ def font_card_payload(role: str | None = None, recommended: bool = False) -> dic
         'roles': {name: resolve_role(name, card) for name in ([role] if role else ROLES)},
         'source': 'recommended' if recommended else 'effective',
         'user_path': str(font_card_path()), 'has_overrides': bool(_read_overrides()) if not recommended else False,
-        'precedence': 'explicit YAML/layer > user font card > packaged font card > style card',
+        'precedence': 'explicit YAML/layer > explicit user role fields > style card > packaged font card',
         'size_policy': 'null preserves the plot style size; numeric size_pt overrides it; recommended_size_pt is drafting advice',
         'missing_font_policy': 'Helvetica uses the first installed similar sans family; other missing families are errors',
         'helvetica_fallbacks': list(HELVETICA_FALLBACKS),

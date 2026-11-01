@@ -66,7 +66,7 @@ human:
       title: Card, sizes and formulas
       items:
         - "User overrides persist at ${JARVIS_HOME:-~/.jarvis}/plot-fonts.json. Querying the card does not create this file. The bundled recommendation is read-only."
-        - "Priority: explicit YAML/layer typography > user card > bundled font card > style card. Geometry and non-font styling remain controlled by style cards."
+        - "Priority: explicit YAML/layer typography > explicit user role fields > style card > bundled font card. Family aliases define role defaults and do not override an explicit style-card family. Geometry and non-font styling remain controlled by style cards."
         - "size_pt: null preserves each style card's existing size. A numeric size_pt overrides it. recommended_size_pt is read-only drafting guidance, not an automatically applied size."
         - "Role family accepts sans, serif, or a literal installed font family. Changing families.sans/serif updates all roles that reference that family."
         - "MathText $...$ formulas use math.fontset (default stix). External LaTeX/usetex uses its own font configuration."

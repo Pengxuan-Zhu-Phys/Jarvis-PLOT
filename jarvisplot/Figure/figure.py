@@ -29,6 +29,7 @@ from .layout_runtime import (
     apply_grid,
     apply_manual_ticks,
     apply_tick_label_props,
+    apply_tick_zorder,
     CORR_AXES,
     ensure_corr_axes,
     is_colorbar_ax,
@@ -909,6 +910,7 @@ class Figure:
                 axc_obj.set_xlabel(label_text if label_text is not None else "", **label_kwargs)
             self._apply_manual_ticks(axc_obj, "x", ticks_cfg.get("x", {}))
 
+        apply_tick_zorder(axc_obj, ticks_cfg)
         self._apply_axc_offset_text(axc_obj, is_h, cb_frame, ticks_cfg)
 
     def _apply_axc_offset_text(self, axc_obj, is_h: bool, cb_frame, ticks_cfg: dict) -> None:
@@ -1194,6 +1196,7 @@ class Figure:
         apply_tick_label_props(self, self.ax, "x", ax_ticks_cfg.get('x', {}))
         apply_tick_label_props(self, self.ax, "y", ax_ticks_cfg.get('y', {}))
         
+        apply_tick_zorder(self.ax, ax_ticks_cfg)
         apply_grid(self, self.axes['ax'], 'ax')
 
         self._apply_axis_endpoints(self.axes['ax'], self.frame['ax'].get('xaxis', {}), "x")

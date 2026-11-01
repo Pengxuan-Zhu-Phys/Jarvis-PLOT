@@ -111,14 +111,21 @@ def _first_existing_column(df, names, logical_name):
     )
 
 
-def _column_array(df, columns, key, *, required=True, default=None):
+def _column_candidates(columns, key):
     raw = columns.get(key, None) if isinstance(columns, Mapping) else None
     if raw is None:
-        candidates = _DEFAULT_COLUMNS[key]
-    elif isinstance(raw, str):
-        candidates = (raw,)
-    else:
-        candidates = tuple(raw)
+        return _DEFAULT_COLUMNS[key]
+    return (raw,) if isinstance(raw, str) else tuple(raw)
+
+
+def runplot_column_names(style):
+    """Named reads shared by runplot rendering and runtime/cache projection."""
+    columns = style.get("columns", {}) if isinstance(style, Mapping) else {}
+    return sorted({name for key in _DEFAULT_COLUMNS for name in _column_candidates(columns, key)})
+
+
+def _column_array(df, columns, key, *, required=True, default=None):
+    candidates = _column_candidates(columns, key)
 
     try:
         name = _first_existing_column(df, candidates, key)

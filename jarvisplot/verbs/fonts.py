@@ -195,7 +195,7 @@ def _render_human(action: str, env: dict, *, prog: str = "jplot fonts") -> str:
         panel("Role defaults", table)
         notes = Text(f"MathText: {card['math']['fontset']} · Recommended: {recommended['math']['fontset']}\n")
         notes.append("Size inherit keeps the selected style card's size. Reference sizes help draft a new style.\n", style="dim")
-        notes.append("Priority: explicit YAML/layer → user card → recommended card → style card.\n")
+        notes.append("Priority: explicit YAML/layer → explicit user role fields → style card → recommended card.\n")
         notes.append("$…$ formulas use MathText; external LaTeX has its own font configuration.", style="dim")
         notes.append("\nHelvetica substitutes the first available: Arial → Liberation Sans → Nimbus Sans → DejaVu Sans.\n")
         notes.append("Use fonts check to inspect the actual fonts selected.", style="dim")
