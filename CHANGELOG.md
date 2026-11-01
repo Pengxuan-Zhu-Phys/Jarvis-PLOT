@@ -4,7 +4,11 @@ Release history of the `JarvisPLOT` distribution (import package `jarvisplot`,
 CLI `jplot`). User guides and reference documentation are available in
 [Jarvis-Books `Docs/Jarvis-PLOT/`](https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/README.md).
 
-## Unreleased
+## 2.1.15
+
+### Changed
+
+- Accept `-V` as an additional version-query alias.
 
 ### Fixed
 
