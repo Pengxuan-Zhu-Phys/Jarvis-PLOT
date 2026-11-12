@@ -1,0 +1,29 @@
+{
+  "Frame": {
+    "figure": {"facecolor": "white"},
+    "axes": {"ax": {"rect": [0, 0, 1, 1]}},
+    "ax": {
+      "title_params": {"fontsize": 9, "fontfamily": "Helvetica", "fontweight": "bold", "color": "black"},
+      "legend": {"enabled": true, "card": "compact", "fontsize": 5, "prop": {"family": "Helvetica"}}
+    }
+  },
+  "Debug": {"pie_grid": {"show": true}},
+  "Style": {},
+  "Geometry": {
+    "width_mm": 82.5,
+    "margin_mm": 2,
+    "grid_columns": 12,
+    "diameter_columns": 6,
+    "title_gap_mm": 2,
+    "legend_gap_mm": 3,
+    "separator_pt": 0.35,
+    "colors": ["#2F7FD8", "#D55E00", "#009E73", "#73B8F4", "#CC79A7", "#E69F00", "#0072B2", "#666666"]
+  },
+  "Contract": {
+    "axes": ["ax"],
+    "exclusive": true,
+    "geometry": "physical_mm",
+    "layout": "swiss_column",
+    "note": "Content-sized 82.5 mm canvas for one method: pie layer."
+  }
+}

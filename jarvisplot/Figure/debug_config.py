@@ -71,6 +71,14 @@ _LABEL_FONT = {
 
 
 DEFAULT_DEBUG = {
+    "pie_grid": {
+        "show": True,
+        "grid": {"plot": {"color": _MARGIN, "linewidth": 0.3, "linestyle": ":", "alpha": 0.55}},
+        "edge": {"Circle": {"edgecolor": _MARGIN, "linewidth": 0.4, "linestyle": "--", "fill": False}},
+        "measure": {"plot": {"color": "#A81767", "linewidth": 0.5}},
+        "labels": {"text": {"color": "#A81767", "family": "DejaVu Sans", "fontsize": 4.4,
+                            "bbox": {**_LABEL_BBOX, "alpha": 0.9}}},
+    },
     "forest_grid": {
         "show": True,
         "columns": {"show": True, "plot": {"color": "#DA291C", "linewidth": 0.3, "linestyle": ":", "alpha": 0.7}},
@@ -393,6 +401,7 @@ CALL_BLOCKS = (
     "text",
     "FancyBboxPatch",
     "Rectangle",
+    "Circle",
 )
 
 

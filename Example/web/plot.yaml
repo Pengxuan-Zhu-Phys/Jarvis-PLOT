@@ -1,0 +1,55 @@
+version: '0.3'
+DataSet:
+  - {name: shares, path: ./shares.csv, type: csv}
+Figures:
+  - name: web1x1
+    style: [web1x1, half_pie]
+    frame: &frame
+      ax: {title: Product weight share}
+    layers:
+      - &sector
+        name: product_share
+        method: pie
+        axes: ax
+        data: [{source: shares}]
+        coordinates: {id: id, label: label, value: weight, color: color}
+  - name: web2x1
+    style: [web2x1, half_pie]
+    frame: *frame
+    layers: [*sector]
+  - name: web3x1
+    style: [web3x1, half_pie]
+    frame: *frame
+    layers: [*sector]
+  - name: web4x1
+    style: [web4x1, half_pie]
+    frame: *frame
+    layers: [*sector]
+  - name: web6x1
+    style: [web6x1, half_pie]
+    frame: *frame
+    layers: [*sector]
+  - name: web1x1_full
+    style: [web1x1, pie]
+    frame: *frame
+    layers: [*sector]
+  - name: web2x1_full
+    style: [web2x1, pie]
+    frame: *frame
+    layers: [*sector]
+  - name: web3x1_full
+    style: [web3x1, pie]
+    frame: *frame
+    layers: [*sector]
+  - name: web4x1_full
+    style: [web4x1, pie]
+    frame: *frame
+    layers: [*sector]
+  - name: web6x1_full
+    style: [web6x1, pie]
+    frame: *frame
+    layers: [*sector]
+output:
+  dir: ./figures
+  formats: [svg, png, pdf, jpeg]
+  interaction: true

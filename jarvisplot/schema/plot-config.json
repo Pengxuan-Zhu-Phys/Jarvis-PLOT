@@ -48,6 +48,7 @@
           "$ref": "https://jarvis-plot.org/schema/v2/core/common.json#/$defs/stringOrStringList"
         },
         "metadata": { "type": "object", "x-jarvis-zone": "delegated" },
+        "interaction": { "type": "boolean", "default": false, "description": "Write interaction geometry alongside each pie figure." },
         "agent_output": {
           "$ref": "https://jarvis-plot.org/schema/v2/core/common.json#/$defs/agentOutput",
           "description": "Default agent digest settings for all figures (per-figure agent_output overrides)."

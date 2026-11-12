@@ -45,6 +45,11 @@ class StdAxesAdapter:
         """
         self.status = "finalized"
 
+    def pie(self, slices, spec, colors, separator_pt, background):
+        from .pie_runtime import draw_wedges
+
+        return draw_wedges(self.ax, slices, spec, colors, separator_pt, background)
+
     def _load_internal_config(self):
         default_path = os.path.join(os.path.dirname(__file__), "cards", "std_axes_adapter_config.json")
         try:

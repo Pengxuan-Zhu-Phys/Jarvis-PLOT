@@ -265,6 +265,11 @@ def load_method_card(name: str) -> dict[str, Any]:
             "items": human_notes,
         },
     ]
+    if name == 'pie':
+        agent_sections[0]['body'].update(
+            coordinate_values=entry['coordinate_values'], compatible_styles=entry['compatible_styles'],
+            style_options=entry['style_options'],
+        )
     verification: dict[str, Any] = {}
     if name == "corrplot":
         agent_examples = _corrplot_examples()
@@ -401,6 +406,8 @@ def _example_yaml(name: str, *, required: list[str], optional: list[str]) -> str
     """Synthesize a minimal layer sketch from the coordinate contract."""
     if name == "corrplot":
         return _corrplot_examples()[0]["yaml"]
+    if name == 'pie':
+        return _methods_by_name()[name]['example']
     # Prefer common HEP-ish placeholders by axis key.
     defaults = {
         "x": "m_A",

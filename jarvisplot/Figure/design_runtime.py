@@ -189,6 +189,10 @@ def _draw(fig) -> None:
         from .forest_debug import draw_forest_reference
         draw_forest_reference(fig, _debug_config(fig)['forest_grid'])
         return
+    if getattr(fig, '_pie_input', None) is not None:
+        from .pie_debug import draw_pie_reference
+        draw_pie_reference(fig, _debug_config(fig)['pie_grid'])
+        return
     F = fig.fig
     w_in, h_in = (float(v) for v in F.get_size_inches())
     debug = _debug_config(fig)

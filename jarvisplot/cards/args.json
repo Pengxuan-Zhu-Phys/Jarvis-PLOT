@@ -154,7 +154,7 @@
             "short": "-d",
             "long": "--debug",
             "dest": "debug",
-            "help": "run Jarvis-PLOT in debug mode",
+            "help": "show debug logs and enable pie layout guides when YAML leaves debug unset",
             "action": "store_true"
         },
         {

@@ -20,6 +20,7 @@ from .data_loader import JP_ROW_IDX
 from .data_loader_hdf5 import scan_hdf5_leaf_metadata
 from .Figure.figure_types import expand_figure_types_in_config
 from .Figure.style_runtime import resolve_style_bundle_payload
+from .pie_contract import is_pie_layer
 from .utils.pathing import resolve_project_path
 
 
@@ -288,6 +289,8 @@ def prepare_usage_plan(core):
             continue
         for layer in layers:
             if not isinstance(layer, dict):
+                continue
+            if is_pie_layer(layer):
                 continue
             entries = layer.get("data", [])
             if not isinstance(entries, list):

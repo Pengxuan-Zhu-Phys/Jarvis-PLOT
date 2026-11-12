@@ -1,0 +1,110 @@
+"""Web canvases and interaction geometry through the public render entry point."""
+
+import json
+import os
+from copy import deepcopy
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+from xml.etree import ElementTree
+
+from PIL import Image
+import pytest
+import yaml
+
+from jarvisplot.dryrun_runtime import dryrun_config
+
+
+ROOT = Path(__file__).resolve().parents[1]
+EXAMPLE = ROOT / 'Example' / 'web'
+WEB_SIZES = {'web1x1': (1395, 480), 'web2x1': (687, 360), 'web3x1': (452, 300),
+             'web4x1': (334, 260), 'web6x1': (216, 220)}
+
+
+def test_web_cli_exports_and_stable_hit_regions(tmp_path):
+    for name in ('plot.yaml', 'shares.csv'):
+        shutil.copy(EXAMPLE / name, tmp_path)
+    env = dict(os.environ, PYTHONPATH=str(ROOT), MPLBACKEND='Agg', JARVIS_HOME=str(tmp_path / 'registry'))
+
+    def cli(*args):
+        result = subprocess.run(
+            [sys.executable, '-c', 'from jarvisplot.client import main; raise SystemExit(main())', *args],
+            cwd=tmp_path, env=env, text=True, capture_output=True, check=False,
+        )
+        assert result.returncode == 0, result.stdout + result.stderr
+        return result.stdout
+
+    assert json.loads(cli('doctor', 'plot.yaml', '--json'))['ok'] is True
+    cli('plot.yaml')
+    figures = tmp_path / 'figures'
+    for name, size in WEB_SIZES.items():
+        svg = ElementTree.parse(figures / f'{name}.svg').getroot()
+        metadata = json.loads((figures / f'{name}.interaction.json').read_text())
+        assert metadata['schema_version'] == 1
+        assert [float(value) for value in svg.attrib['viewBox'].split()] == pytest.approx(metadata['view_box'])
+        assert metadata['view_box'][2:] == pytest.approx([length * 0.75 for length in size])
+        _, _, width, height = metadata['axes']['ax']['bounds']
+        assert width == pytest.approx(2 * height)
+        assert [mark['row_id'] for mark in metadata['marks']] == ['001', '002', '003']
+        assert {mark['series'] for mark in metadata['marks']} == {'product_share'}
+        visible = [path.attrib['d'] for path in svg.iter('{http://www.w3.org/2000/svg}path')
+                   if ' C ' in path.get('d', '')
+                   and any(f'fill: {color}' in path.get('style', '')
+                           for color in ('#1f4d3a', '#56806b', '#a56b42'))]
+        assert len(visible) == 3
+        for path, mark in zip(visible, metadata['marks']):
+            hit = mark['hit_region']['d']
+            assert re.findall('[MLQCZ]', hit) == re.findall('[MLQCZ]', path.upper())
+            assert [float(value) for value in hit.split() if value not in 'MLQCZ'] == pytest.approx(
+                [float(value) for value in path.upper().split() if value not in 'MLQCZ'], abs=1e-5)
+        for extension in ('png', 'jpeg'):
+            with Image.open(figures / f'{name}.{extension}') as image:
+                assert image.size == size
+        pdf = (figures / f'{name}.pdf').read_bytes()
+        media_box = re.search(rb'/MediaBox\s*\[([^]]+)\]', pdf)[1]
+        assert [float(value) for value in media_box.split()] == pytest.approx(metadata['view_box'])
+
+    for name, size in WEB_SIZES.items():
+        full = json.loads((figures / f'{name}_full.interaction.json').read_text())
+        _, _, full_width, full_height = full['axes']['ax']['bounds']
+        assert full_width == pytest.approx(full_height)
+        assert full['view_box'][2:] == pytest.approx([length * 0.75 for length in size])
+        with Image.open(figures / f'{name}_full.png') as image:
+            assert image.size == size
+
+    before = (figures / 'web2x1.interaction.json').read_bytes()
+    cfg = yaml.safe_load((tmp_path / 'plot.yaml').read_text())
+    legacy = deepcopy(cfg['Figures'][1])
+    legacy['style'] = ['web', '2x1']
+    legacy['layers'][0]['style'] = {'start_angle': 180, 'sweep': 180}
+    (tmp_path / 'plot.yaml').write_text(yaml.safe_dump(dict(cfg, Figures=[legacy])))
+    cli('plot.yaml')
+    assert (figures / 'web2x1.interaction.json').read_bytes() == before
+
+    cfg['Figures'] = [cfg['Figures'][2]]
+    cfg['Figures'][0]['layers'][0]['style'] = {'labels': 'inside'}
+    cfg['output']['formats'] = ['svg']
+    (tmp_path / 'plot.yaml').write_text(yaml.safe_dump(cfg))
+    (tmp_path / 'shares.csv').write_text('id,label,weight,color\n001,Whole,100,gray\n')
+    cli('plot.yaml')
+    sidecar = json.loads((figures / 'web3x1.interaction.json').read_text())
+    assert [mark['row_id'] for mark in sidecar['marks']] == ['001']
+    assert sidecar['axes']['ax']['bounds'][2] == pytest.approx(2 * sidecar['axes']['ax']['bounds'][3])
+
+    (tmp_path / 'shares.csv').write_text('id,label,weight,color\n001,Wide,10000,gray\n002,' + 'Long' * 40 + ',1,gray\n')
+    cli('plot.yaml')
+    svg = (figures / 'web3x1.svg').read_text()
+    assert 'Wide' in svg and 'LongLong' not in svg
+    sidecar = json.loads((figures / 'web3x1.interaction.json').read_text())
+    assert [mark['row_id'] for mark in sidecar['marks']] == ['001', '002']
+
+
+def test_duplicate_id_is_rejected_even_on_a_zero_row(tmp_path):
+    cfg = yaml.safe_load((EXAMPLE / 'plot.yaml').read_text())
+    cfg['Figures'] = cfg['Figures'][:1]
+    (tmp_path / 'shares.csv').write_text('id,label,weight,color\n001,First,1,gray\n001,Zero,0,gray\n')
+    report, bag = dryrun_config(cfg, base_dir=str(tmp_path))
+    assert report['ok'] is False
+    assert any("column 'id', CSV record 2: duplicate row ID '001'" in item.message for item in bag)

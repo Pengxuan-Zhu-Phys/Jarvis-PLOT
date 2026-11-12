@@ -14,6 +14,7 @@ from typing import Any, Mapping, Optional, Sequence
 
 from .diagnostics import DiagnosticBag
 from .dataset_types import is_in_memory_type
+from .pie_contract import has_pie_layer, load_pie_slices, pie_input
 from .render_health import (
     LayerObservation,
     TransformStepObs,
@@ -157,7 +158,11 @@ def _dryrun_config(
         load_interpolators(work, yaml_dir=base_dir)
     except Exception as exc:
         bag.error("JP-VIZ-003", "$.Functions", f"could not load Functions: {exc}")
-    datasets_meta, frames = _load_datasets(work, base_dir=base_dir, bag=bag)
+    figures = [fig for fig in work.get('Figures') or () if isinstance(fig, dict) and fig.get('enable', True)]
+    if figures and all(has_pie_layer(fig) for fig in figures):
+        datasets_meta, frames = {}, {}
+    else:
+        datasets_meta, frames = _load_datasets(work, base_dir=base_dir, bag=bag)
     forest_layouts = []
     observations: list[LayerObservation] = []
     twins: dict[str, Any] = {}
@@ -180,6 +185,19 @@ def _dryrun_config(
             continue
         fig_name = str(figure.get("name") or f"figure_{figure_index}")
         if figure.get('enable', True) is False:
+            continue
+        if has_pie_layer(figure):
+            path = f'$.Figures[{figure_index}]'
+            try:
+                spec = pie_input(figure, work)
+            except ValueError as exc:
+                bag.error('JP-PIE-001', path, str(exc))
+                continue
+            try:
+                root = resolve_project_path((work.get('project') or {}).get('workdir') or '.', base_dir)
+                load_pie_slices(spec, base_dir=root)
+            except ValueError as exc:
+                bag.error('JP-PIE-002', path, str(exc))
             continue
         if figure.get('type') == 'forest':
             sources = [figure['data'], *[figure[key] for key in ('points', 'intervals') if figure.get(key)]]

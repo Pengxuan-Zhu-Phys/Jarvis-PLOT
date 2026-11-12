@@ -81,6 +81,7 @@
         "jpfield",
         "pcolor",
         "pcolormesh",
+        "pie",
         "plot",
         "quiver",
         "scatter",

@@ -80,6 +80,16 @@ def _methods() -> list[dict[str, Any]]:
                 "required": list(contract.get("required") or ()),
                 "optional": list(contract.get("optional") or ()),
             }
+        if key == "pie":
+            from .pie_contract import SWISS_PIE_STYLE
+            from .web_style import WEB_FAMILIES, WEB_PIE_CARDS
+
+            schema = _load_json(_CARDS_DIR.parent / 'schema' / 'methods' / 'pie.json')
+            entry.update(coordinate_values='literal_column',
+                         compatible_styles=[list(SWISS_PIE_STYLE),
+                                            *([family, card] for family in WEB_FAMILIES for card in WEB_PIE_CARDS)],
+                         style_options=schema['properties']['style']['properties'],
+                         example=schema['x-jarvis-example'], man='jplot man pie')
         if key == "corrplot":
             cards = [
                 item
@@ -230,6 +240,8 @@ def _styles() -> list[dict[str, Any]]:
     A layer's ``axes:`` must name one of these. Nothing in the YAML says where a
     name like ``axc`` comes from; it comes from the chosen card's ``Frame.axes``.
     """
+    from .web_style import WEB_FAMILIES, size_web_card
+
     preference = _load_json(_STYLE_PREFERENCE)
     out: list[dict[str, Any]] = []
     for bundle in sorted(preference):
@@ -246,6 +258,12 @@ def _styles() -> list[dict[str, Any]]:
                 continue
 
             card = _load_json(card_path)
+            if bundle in WEB_FAMILIES:
+                geometry = size_web_card(card)['Geometry']
+                entry.update(size_px=[geometry['width_px'], geometry['height_px']],
+                             css_width_px=geometry['css_width_px'], columns=geometry['columns'])
+                if token == 'rect':
+                    entry['alias'] = bundle
             frame = card.get("Frame") if isinstance(card, dict) else None
             if not isinstance(frame, dict):
                 # Figure/figure.py:279 dereferences bundle["Frame"] directly, so a

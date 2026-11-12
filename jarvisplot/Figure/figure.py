@@ -261,10 +261,11 @@ class Figure:
 
     @property
     def config(self):   
-        return None 
+        return getattr(self, '_plot_config', {})
     
     @config.setter
     def config(self, infos):
+        self._plot_config = infos
         output = infos.get("output", {})
         self.dir = self.load_path(output.get("dir", "."), base_dir=self._yaml_dir)
         if not os.path.exists(self.dir):
@@ -396,6 +397,11 @@ class Figure:
         self._legend_disabled_axes = set()
         self._yaml_axc_cmaps = set()
         self._style = deepcopy(bundle["Style"])
+        self._geometry = bundle.get('Geometry', {})
+        from ..web_style import WEB_FAMILIES, apply_web_fonts
+
+        if family in WEB_FAMILIES:
+            apply_web_fonts(self._frame, self._geometry['font_families'])
         from ..fonts import load_font_card
         from ..font_runtime import apply_font_defaults
         self._font_card = load_font_card()
@@ -1276,25 +1282,34 @@ class Figure:
             _wrap_add(m)
 
     def savefig(self):
+        from contextlib import nullcontext
+
+        interaction = getattr(self, '_interaction_payload', None)
+        fixed_canvas = interaction is not None or 'width_px' in (getattr(self, '_geometry', None) or {})
         log = self.logger
         if log is None:
             from loguru import logger as log
-        for fmt in self.fmts:
-            spf = os.path.join(self.dir, "{}.{}".format(self.name, fmt))
-            metadata = _savefig_metadata(fmt, self._output_metadata)
-            try:
-                self.fig.savefig(spf, dpi=self.dpi, metadata=metadata)
-            except (TypeError, ValueError) as exc:
-                message = str(exc).lower()
-                unsupported = ('metadata not supported' in message or
-                               ('unexpected keyword argument' in message and "'metadata'" in message))
-                if not unsupported:
-                    raise
-                log.warning(f'{fmt} backend does not support metadata; saving without provenance: {exc}')
-                self.fig.savefig(spf, dpi=self.dpi)
-            if str(fmt).lower().lstrip(".") == "png":
-                _write_png_metadata(spf, metadata)
-            log.info(f'Saved {self.name!r} -> {spf}')
+        with mpl.rc_context({'savefig.bbox': None}) if fixed_canvas else nullcontext():
+            for fmt in self.fmts:
+                spf = os.path.join(self.dir, "{}.{}".format(self.name, fmt))
+                metadata = _savefig_metadata(fmt, self._output_metadata)
+                try:
+                    self.fig.savefig(spf, dpi=self.dpi, metadata=metadata)
+                except (TypeError, ValueError) as exc:
+                    message = str(exc).lower()
+                    unsupported = ('metadata not supported' in message or
+                                   ('unexpected keyword argument' in message and "'metadata'" in message))
+                    if not unsupported:
+                        raise
+                    log.warning(f'{fmt} backend does not support metadata; saving without provenance: {exc}')
+                    self.fig.savefig(spf, dpi=self.dpi)
+                if str(fmt).lower().lstrip(".") == "png":
+                    _write_png_metadata(spf, metadata)
+                log.info(f'Saved {self.name!r} -> {spf}')
+        if interaction is not None and self.fmts:
+            from .interaction import write_interaction
+
+            write_interaction(os.path.join(self.dir, f'{self.name}.interaction.json'), interaction)
 
     def load_axes(self):
         for ax, kws in self.frame['axes'].items():
@@ -1357,6 +1372,11 @@ class Figure:
         """
         Render all layers attached to each axes (we appended them in axtri/axlogo setters).
         """
+        if getattr(self, '_pie_input', None) is not None:
+            from .pie_runtime import render_pie
+
+            render_pie(self, self._pie_input)
+            return
         memtrace_checkpoint(
             self.logger,
             "figure.render.before",

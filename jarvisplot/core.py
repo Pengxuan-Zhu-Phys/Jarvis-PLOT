@@ -10,6 +10,7 @@ from .data_loader import DataSet
 from .core_assets import load_cmaps, load_interpolators, load_styles
 from .Figure.data_pipelines import SharedContent, DataContext
 from .cache_store import ProjectCache
+from .pie_contract import has_pie_layer
 from .Figure.preprocessor import DataPreprocessor
 from .utils.pathing import resolve_project_path
 from .core_runtime import (
@@ -200,6 +201,8 @@ class JarvisPLOT():
             try:
                 setup = figobj.from_dict(fig)
                 if setup:
+                    if getattr(self.args, 'debug', False) and has_pie_layer(fig) and 'debug' not in fig:
+                        figobj.debug = True
                     self.logger.warning(f"Successfully loading figure -> {figobj.name} setting")
                     # Collect post-transform observations during layer load.
                     figobj.health_observations = []

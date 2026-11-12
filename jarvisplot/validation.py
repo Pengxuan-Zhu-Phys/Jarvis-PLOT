@@ -132,9 +132,10 @@ def validate_config(
     _check_layer_sources(config, set(resolved_paths) | _collect_shared_names(config), bag)
     _check_layer_keys(config, bag)
     _check_method_contracts(config, bag)
-    _check_style_axes(config, bag)
+    styles = _check_style_axes(config, bag)
     _check_corrplot_contracts(config, bag)
     _check_forest_contracts(config, bag, base_dir=base_dir)
+    _check_pie_contracts(config, bag, styles)
     _check_legend_contracts(config, bag, base_dir=base_dir)
     _check_ignored_keys(config, bag)
     if check_columns:
@@ -158,18 +159,30 @@ def _check_forest_contracts(config, bag, *, base_dir=None):
             bag.error('JP-FOR-001', path, str(exc), suggestion='Use jplot man forest --json for the native format and appearance contract.')
 
 
+def _check_pie_contracts(config, bag, styles):
+    from .pie_contract import has_pie_layer, pie_input
+
+    for index, figure in enumerate(config.get('Figures') or ()):
+        if has_pie_layer(figure) and figure.get('enable', True):
+            try:
+                pie_input(figure, config, styles=styles)
+            except ValueError as exc:
+                bag.error('JP-PIE-001', join_path('Figures', index), str(exc))
+
+
 def _check_legend_contracts(config: dict[str, Any], bag: DiagnosticBag, *, base_dir=None) -> None:
     """Resolve declarative legend references without importing Matplotlib."""
     from .legend_cards import (
         merge_axes_legend, resolve_axes_legend, style_legend_defaults,
         effective_axes_legend, LayerLegendError, LegendConfigError,
     )
+    from .pie_contract import has_pie_layer
+
     for fi, figure in enumerate(config.get("Figures") or []):
         if not isinstance(figure, dict):
             continue
-        if figure.get('type') == 'forest':
-            # Class membership is resolved from input tables by the native
-            # solve. No public layers exist to inspect at schema time.
+        if figure.get('type') == 'forest' or has_pie_layer(figure):
+            # These legends derive their entries from the input rows at render time.
             continue
         layers = figure.get("layers") or []
         frame = figure.get("frame") or {}
@@ -289,17 +302,22 @@ def _check_dataset_files(
 # --------------------------------------------------------------------------- #
 
 
-def _check_style_axes(config: dict[str, Any], bag: DiagnosticBag) -> None:
+def _check_style_axes(config: dict[str, Any], bag: DiagnosticBag) -> dict:
     from .core_assets import load_styles
     from .utils.pathing import resolve_project_path
-    from .Figure.style_runtime import resolve_style_bundle_payload
+    from .Figure.style_runtime import normalize_style_tokens, resolve_style_bundle_payload
+    from .pie_contract import has_pie_layer, is_pie_style, pie_style_tokens
 
     styles = load_styles(lambda path: str(resolve_project_path(path)))
     for index, figure in enumerate(config.get("Figures") or ()):
         if not isinstance(figure, dict) or figure.get("enable", True) is False or figure.get("type"):
             continue
-        tokens = figure.get("style", ["a4paper_2x1", "rect"])
+        has_pie = has_pie_layer(figure)
+        tokens = (pie_style_tokens(figure) if has_pie else
+                  normalize_style_tokens(figure.get('style', ['a4paper_2x1', 'rect'])))
         try:
+            if not has_pie and is_pie_style(tokens):
+                raise ValueError(f'style {tokens!r} requires method: pie')
             _, _, bundle = resolve_style_bundle_payload(styles, tokens)
             frame = bundle.get("Frame") or {}
             custom = figure.get("frame") or {}
@@ -312,6 +330,7 @@ def _check_style_axes(config: dict[str, Any], bag: DiagnosticBag) -> None:
         except (KeyError, TypeError, ValueError) as exc:
             bag.error("JP-VIZ-000", f"$.Figures[{index}].style", f"invalid style/axes: {exc}",
                       suggestion="Choose a style card with the layer's axes; see jplot cap styles --json.")
+    return styles
 
 
 def _check_unique_names(config: dict[str, Any], bag: DiagnosticBag) -> None:

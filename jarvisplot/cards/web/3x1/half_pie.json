@@ -1,0 +1,28 @@
+{
+  "Frame": {
+    "figure": {"facecolor": "#f3f0e8"},
+    "axes": {"ax": {"rect": [0, 0, 1, 1], "facecolor": "#f3f0e8"}},
+    "ax": {
+      "title_params": {"fontsize": 9, "fontweight": "bold", "color": "#1c2420"},
+      "legend": {"enabled": true, "card": "compact", "fontsize": 9.75, "prop": {}}
+    }
+  },
+  "Debug": {"pie_grid": {"labels": {"text": {"fontsize": 7.5}}}},
+  "Style": {"pie": {"start_angle": 180, "sweep": 180, "inner_radius": 0, "labels": "legend"}},
+  "Geometry": {
+    "page_width_px": 1440,
+    "page_inset_px": 22.75,
+    "column_gap_px": 20,
+    "font_families": ["Helvetica Neue", "Helvetica", "Inter", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "DejaVu Sans"],
+    "colors": ["#1f4d3a", "#56806b", "#a56b42", "#596d87", "#94667a", "#be9048", "#507976", "#736a61"],
+    "columns": 4,
+    "height_px": 300,
+    "pie": {
+      "inset_px": 12,
+      "title_gap_px": 8,
+      "legend_gap_px": 10,
+      "separator_pt": 0.75
+    }
+  },
+  "Contract": {"axes": ["ax"], "geometry": "css_px", "layout": "half_circle", "exclusive": true, "note": "Web pie figure with one pie layer."}
+}

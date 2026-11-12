@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jarvis-plot.org/schema/v2/methods/pie.json",
+  "title": "method: pie",
+  "description": "Pie or donut from two literal columns of one CSV dataset.",
+  "x-jarvis-zone": "closed",
+  "x-jarvis-method": "pie",
+  "x-jarvis-mpl": "pie",
+  "x-jarvis-axes-types": ["rect", "any"],
+  "x-jarvis-coordinates": {"required": ["label", "value"], "optional": ["id", "color"], "alternatives": []},
+  "x-jarvis-example": "method: pie\naxes: ax\ndata: [{source: shares}]\ncoordinates: {label: name, value: amount}\nstyle: {inner_radius: 0.55}",
+  "type": "object",
+  "properties": {
+    "method": {"const": "pie"},
+    "coordinates": {
+      "type": "object",
+      "x-jarvis-zone": "closed",
+      "properties": {
+        "label": {"type": "string", "minLength": 1},
+        "value": {"type": "string", "minLength": 1},
+        "id": {"type": "string", "minLength": 1, "description": "CSV column with unique row IDs."},
+        "color": {"type": "string", "minLength": 1, "description": "CSV column with per-row colors."}
+      },
+      "required": ["label", "value"],
+      "additionalProperties": false
+    },
+    "style": {
+      "type": "object",
+      "x-jarvis-zone": "closed",
+      "properties": {
+        "inner_radius": {
+          "type": "number", "minimum": 0, "exclusiveMaximum": 1, "default": 0,
+          "description": "Inner radius as a fraction of the outer radius. Zero draws a solid pie."
+        },
+        "start_angle": {"type": "number", "default": 90, "description": "Degrees counterclockwise from the right."},
+        "sweep": {"type": "number", "exclusiveMinimum": 0, "maximum": 360, "default": 360, "description": "Degrees swept clockwise from start_angle."},
+        "labels": {"enum": ["legend", "inside", "none"], "default": "legend"}
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": true
+}

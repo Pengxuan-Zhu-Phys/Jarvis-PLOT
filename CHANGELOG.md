@@ -6,6 +6,15 @@ CLI `jplot`). User guides and reference documentation are available in
 
 ## 2.1.15
 
+### Added
+
+- Add the native `pie` layer for CSV shares, with an optional donut hole and a
+  Swiss-column legend showing labels and percentages in source order.
+- Show the pink Swiss-column grid and physical pie and donut dimensions with
+  `jplot plot.yaml --debug`.
+- Add five `web` styles for the 1440 px dashboard grid, partial pies and donuts,
+  and optional interaction geometry keyed by CSV row IDs.
+
 ### Changed
 
 - Accept `-V` as an additional version-query alias.

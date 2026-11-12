@@ -1,0 +1,32 @@
+version: '0.3'
+DataSet:
+  - name: products
+    type: csv
+    path: ./products.csv
+Figures:
+  - name: cut_weights_pie
+    frame:
+      ax:
+        title: Cut weights
+    layers:
+      - name: weight_share
+        axes: ax
+        method: pie
+        data: [{source: products}]
+        coordinates: {label: product, value: product_kg}
+  - name: cut_weights_donut
+    style: [pie, swiss_column]
+    frame:
+      ax:
+        title: Cut weights
+    layers:
+      - name: weight_share
+        axes: ax
+        method: pie
+        data: [{source: products}]
+        coordinates: {label: product, value: product_kg}
+        style: {inner_radius: 0.55}
+output:
+  dir: ./figures
+  formats: [svg, png]
+  dpi: 300

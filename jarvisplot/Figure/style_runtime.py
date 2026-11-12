@@ -15,9 +15,16 @@ def normalize_style_tokens(value):
     and a bare string would be read one character at a time.
     """
     if isinstance(value, str):
-        return [value]
+        value = [value]
     if isinstance(value, tuple):
-        return list(value)
+        value = list(value)
+    if isinstance(value, list) and value and value[0] == 'web':
+        from ..web_style import WEB_VARIANTS
+
+        if len(value) == 1:
+            return ['web1x1']
+        if len(value) == 2 and value[1] in WEB_VARIANTS:
+            return [f'web{value[1]}']
     return value
 
 

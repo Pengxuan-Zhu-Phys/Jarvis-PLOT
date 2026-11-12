@@ -1,0 +1,5 @@
+id,label,weight,color
+001,Primal,60,#1f4d3a
+002,Mixed,30,#56806b
+003,Premium,10,#a56b42
+004,Unallocated,0,#596d87

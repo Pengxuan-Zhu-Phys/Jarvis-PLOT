@@ -47,6 +47,8 @@ def load_interpolators(config: Dict[str, Any], yaml_dir, shared=None, logger=Non
 
 def load_styles(load_path: Callable[[str], str], logger=None) -> Dict[str, Dict[str, Any]]:
     """Load the internal style preference and bundle files."""
+    from .web_style import WEB_FAMILIES, size_web_card
+
     spp = "&JP/jarvisplot/cards/style_preference.json"
     style: Dict[str, Dict[str, Any]] = {}
     if logger:
@@ -61,7 +63,10 @@ def load_styles(load_path: Callable[[str], str], logger=None) -> Dict[str, Dict[
                     if logger:
                         logger.debug("Loading '{}' boudle, {} Style \n\t-> {}".format(sty, kk, vpath))
                     with open(vpath, "r") as f2:
-                        style[sty][kk] = json.load(f2)
+                        card = json.load(f2)
+                    if sty in WEB_FAMILIES:
+                        card = size_web_card(card)
+                    style[sty][kk] = card
                 else:
                     if logger:
                         logger.error("Style Not Found: '{}' boudle, {} Style \n\t-> {}".format(sty, kk, vpath))

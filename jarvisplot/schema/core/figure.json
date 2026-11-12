@@ -503,6 +503,13 @@
           "additionalProperties": true,
           "description": "Debug 'ternary' group. Keys are validated at runtime against the packaged defaults, which report unknown keys with a did-you-mean; see jarvisplot/Figure/debug_config.py."
         },
+        "pie_grid": {
+          "type": "object",
+          "x-jarvis-zone": "delegated",
+          "properties": {"show": {"type": "boolean"}},
+          "additionalProperties": true,
+          "description": "Pink pie layout guides and physical dimensions. Appearance groups are grid, edge, measure and labels."
+        },
         "forest_grid": {
           "type": "object",
           "x-jarvis-zone": "closed",

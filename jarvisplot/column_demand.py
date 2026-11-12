@@ -692,6 +692,10 @@ def _layer_columns_by_path(layer: Mapping[str, Any], layer_path: str) -> Dict[st
     if not isinstance(coordinates, Mapping):
         return out
     for axis, spec in coordinates.items():
+        if layer.get('method') == 'pie':
+            if isinstance(spec, str) and spec.strip():
+                out.setdefault(spec, f"{layer_path}.coordinates.{axis}")
+            continue
         if isinstance(spec, Mapping):
             expr = spec.get("expr")
         elif isinstance(spec, str):

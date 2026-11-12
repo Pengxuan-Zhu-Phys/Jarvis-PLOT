@@ -24,6 +24,19 @@ pcolormesh:
   traps:
     - "z missing or wrong shape → empty / crashed mesh; check dryrun after expand."
 
+pie:
+  summary: "Draw a full or partial pie from a single CSV in the Swiss-column or web style."
+  notes:
+    - "Use one layer on ax with coordinates.label and coordinates.value as literal CSV column names."
+    - "style.inner_radius defaults to 0. Use a fraction below 1, such as 0.55, for a donut."
+    - "For an upper semicircle, set start_angle: 180 and sweep: 180. Angles start on the right and increase counterclockwise. The sweep proceeds clockwise."
+    - "Choose labels: legend, inside, or none. Inside labels appear when their text fits. Optional coordinates.color takes a CSV column of colors."
+    - "Use figure style [web2x1, pie] for a full circle or [web2x1, half_pie] for an upper semicircle on a 687 × 360 px canvas. Layer style overrides the card's angles and inner_radius."
+    - "Enable output.interaction and supply a layer name and coordinates.id for a versioned SVG-viewBox sidecar."
+  traps:
+    - "Zero values are omitted. Negative, non-finite and all-zero values fail validation."
+    - "Use the standard jplot plot.yaml command for SVG and PNG."
+
 contour:
   summary: "Contour lines on a field; requires x, y, z."
   see_also: [field-interp, layer-method, style-axes]

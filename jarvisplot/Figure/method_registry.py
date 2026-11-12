@@ -49,6 +49,7 @@ METHOD_DISPATCH: Dict[str, str] = {
     "fill_betweenx": "fill_betweenx",
     "bar":          "bar",
     "barh":         "barh",
+    "pie":          "pie",
     "step":         "step",
     "quiver":       "quiver",
 

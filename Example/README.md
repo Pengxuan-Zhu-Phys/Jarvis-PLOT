@@ -37,7 +37,10 @@ Examples are grouped by geometry family and paper ratio:
 | `compact_legend.yaml` | `[a4paper_2x1, rect]` — layer-declared compact legend objects with band/line overlays and stacked boundary/mean keys |
 | `legend_cards.yaml` | `[a4paper_2x1, rect]` — forward layer membership, object sorting, JSON card selection and a native line/errorbar composite |
 
-These are every style registered in `jarvisplot/cards/style_preference.json`.
+The [web pie example](web/plot.yaml) renders a full pie (`pie`) and an upper
+half pie (`half_pie`) in each of the five web canvas sizes. Run
+`jplot Example/web/plot.yaml` to regenerate the images in
+[`web/figures/`](web/figures/).
 
 ## The `corrplot` family is different
 

@@ -45,6 +45,7 @@ METHOD_COORDINATES: dict[str, dict[str, Any]] = {
     "fill_betweenx": {"required": ("y", "x1", "x2"), "optional": ()},
     "bar": {"required": ("x", "height"), "optional": ("bottom",)},
     "barh": {"required": ("y", "width"), "optional": ("left",)},
+    "pie": {"required": ("label", "value"), "optional": ("id", "color")},
     "step": {"required": ("x", "y"), "optional": ()},
     "quiver": {"required": ("x", "y", "u", "v"), "optional": ("C",)},
     "imshow": {"required": ("z",), "optional": ()},

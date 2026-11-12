@@ -139,8 +139,9 @@ The style card's `Debug` block decides what the annotations look like and which
 of them appear; a per-figure `debug:` mapping overrides the card for that figure
 only. See `jplot man debug-overlay` and [STYLE_SCHEMA.md](https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/specs/STYLE_SCHEMA.md).
 
-> `Figures[].debug` is not the `jplot --debug` flag — the flag only raises the
-> log level.
+`jplot plot.yaml --debug` also enables pink layout guides for pie figures when
+YAML leaves `debug` unset. The guides mark the canvas, spacing and pie or donut
+diameters in millimetres.
 
 ## For Coding Agents
 
@@ -390,6 +391,12 @@ specifications and the roadmap live in Jarvis-Books:
 Read the context docs and roadmap before changing parsing, transforms, rendering, or layout-related behavior.
 
 ---
+
+## Pie and donut
+
+The native `pie` layer draws shares from a label and a value column in one CSV. Set `style.inner_radius` on the layer for a donut. The Swiss-column style places names and percentages below the chart in source order. See the [pie and donut example](Example/pie/plot.yaml) or `jplot man pie --json`.
+
+The web cards have five pixel sizes for a 1440 px desktop grid. Use `style: [web2x1, pie]` for a full circle or `style: [web2x1, half_pie]` for an upper semicircle on the 687 × 360 px canvas. Both use `method: pie` and support `inner_radius` and interaction exports. See the [web example](Example/web/plot.yaml).
 
 ## License
 

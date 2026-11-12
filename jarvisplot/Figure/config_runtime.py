@@ -3,6 +3,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Mapping
 
+from ..pie_contract import has_pie_layer, is_pie_style, pie_input, pie_style_tokens
+from ..web_style import WEB_FAMILIES
 from .style_runtime import normalize_style_tokens
 
 
@@ -56,11 +58,18 @@ def apply_figure_config(fig, info: Mapping) -> bool:
                 "slots this type expects.".format(fig.name, fig_type, fig_type)
             )
 
-        if "style" in info:
-            style_tokens = normalize_style_tokens(info["style"])
+        fig._pie_input = pie_input(info, fig.config, styles=fig.jpstyles) if has_pie_layer(info) else None
+        fig._interaction_payload = None
+        if fig._pie_input is not None:
+            style_tokens = pie_style_tokens(info)
         else:
-            style_tokens = ["a4paper_2x1"]
+            style_tokens = normalize_style_tokens(info.get('style', ['a4paper_2x1']))
+            if is_pie_style(style_tokens):
+                raise ValueError(f'style {style_tokens!r} requires method: pie')
         fig.style = style_tokens
+        is_web = style_tokens[0] in WEB_FAMILIES
+        if is_web and 'dpi' not in fig.config.get('output', {}):
+            fig.dpi = fig.frame['figure']['dpi']
         fig.logger.debug("Figure style loaded")
         if style_tokens and "gambit" in str(style_tokens[0]).lower():
             fig.mode = "gambit"
@@ -105,6 +114,8 @@ def apply_figure_config(fig, info: Mapping) -> bool:
 
         with mpl.rc_context(rc_font_settings(fig._font_card)):
             fig.load_axes()
+        if is_web:
+            fig.ax.set_prop_cycle(color=fig._geometry['colors'])
 
         if "layers" in info:
             fig.layers = info["layers"]
