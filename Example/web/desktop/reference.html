@@ -6,14 +6,19 @@
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; color: #1c2420; background: #fff; font: 13px "Helvetica Neue", Helvetica, Inter, sans-serif; }
-  main { width: min(85.555556%, 1232px); margin: 0 auto; padding-block: 24px; }
+  main {
+    --grid-width: min(85.555556vw, 1232px);
+    width: var(--grid-width);
+    margin-inline-start: calc((100vw - var(--grid-width)) / 2);
+    padding-block: 24px;
+  }
   h1 { margin: 0 0 16px; font-size: 32px; }
   .chart-row { display: grid; gap: 16px; margin-bottom: 16px; align-items: start; }
   .three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   img { display: block; width: 100%; height: auto; }
   @media (max-width: 900px) {
-    main { width: calc(100% - 26px); }
+    main { width: calc(100% - 26px); margin-inline: 13px; }
     .three, .two { grid-template-columns: minmax(0, 1fr); }
   }
 </style>
