@@ -488,26 +488,42 @@ def place_pie(figure, ax, title, legend, layout, context):
     if title is not None:
         title_height = fit(title, content_width).height * mm_per_px
     legend_height = 0
+    legend_width = 0
+    side_gap = 0
     if legend is not None:
         labels = legend.get_texts()
-        bounds = legend.get_window_extent(renderer)
-        widest = max(text.get_window_extent(renderer).width for text in labels)
-        available = content_width - (bounds.width - widest) * mm_per_px
-        for text in labels:
-            fit(text, available)
-        bounds = legend.get_window_extent(renderer)
+        original = [label.get_text() for label in labels]
+
+        def fit_legend(budget):
+            extent = legend.get_window_extent(renderer)
+            widest = max(text.get_window_extent(renderer).width for text in labels)
+            available = budget - (extent.width - widest) * mm_per_px
+            for text in labels:
+                fit(text, available)
+            return legend.get_window_extent(renderer)
+
+        side = web and layout['columns'] >= 6
+        bounds = fit_legend(content_width * 0.43 if side else content_width)
+        if side and bounds.height * mm_per_px <= height - 2 * margin - title_height - title_gap:
+            side_gap = layout['appearance']['pie_legend_gap_px'] * mm_per_css_px
+        elif side:
+            for label, text in zip(labels, original):
+                label.set_text(text)
+            bounds = fit_legend(content_width)
         if bounds.width * mm_per_px > content_width + mm_per_px / 2:
             raise ValueError(f'{context}: legend needs {bounds.width * mm_per_px:.2f} mm, '
                              f'only {content_width:.2f} mm fits in the pie column')
         legend_height = bounds.height * mm_per_px
+        legend_width = bounds.width * mm_per_px
 
-    bottom = margin + (legend_height + legend_gap if legend is not None else 0)
+    bottom = margin + (legend_height + legend_gap if legend is not None and not side_gap else 0)
     top = margin + (title_height + title_gap if title is not None else 0)
     if web:
         available_height = height - bottom - top
         if available_height <= 0:
             raise ValueError(f'{context}: title and legend leave no room for the pie; use a taller web size or hide labels')
-        scale = min(content_width / 2, available_height / yspan)
+        side_width = legend_width + side_gap if side_gap else 0
+        scale = min((content_width - side_width) / 2, available_height / yspan)
         chart_bottom = bottom + (available_height - scale * yspan) / 2
     else:
         scale = content_width * layout['diameter_columns'] / layout['grid_columns'] / 2
@@ -515,18 +531,21 @@ def place_pie(figure, ax, title, legend, layout, context):
         height = bottom + scale * yspan + top
         figure.set_size_inches(width / 25.4, height / 25.4, forward=False)
     chart_width, chart_height = scale * xspan, scale * yspan
-    ax.set_position(((width - chart_width) / (2 * width), chart_bottom / height,
+    chart_left = (width - chart_width - (legend_width + side_gap if side_gap else 0)) / 2
+    ax.set_position((chart_left / width, chart_bottom / height,
                      chart_width / width, chart_height / height))
     if title is not None:
         title.set_position((margin / width, 1 - margin / height))
     if legend is not None:
-        legend.set_bbox_to_anchor((margin / width, (margin + legend_height) / height),
+        legend_x = chart_left + chart_width + side_gap if side_gap else margin
+        legend_y = margin + ((available_height + legend_height) / 2 if side_gap else legend_height)
+        legend.set_bbox_to_anchor((legend_x / width, legend_y / height),
                                   transform=figure.transFigure)
 
     circle = ax.get_window_extent(renderer)
     for name, artist, low, high in (
         ('title', title, circle.ymax, figure.bbox.ymax),
-        ('legend', legend, 0, circle.ymin),
+        ('legend', legend, 0, figure.bbox.ymax if side_gap else circle.ymin),
     ):
         if artist is None:
             continue

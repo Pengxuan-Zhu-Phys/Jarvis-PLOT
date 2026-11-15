@@ -6,7 +6,7 @@
       "orientation": "vertical",
       "ticks": {"ticks_position": "right", "both": {"labelsize": 9.75, "direction": "out"}},
       "label": {"fontsize": 9.75, "fontweight": "bold", "labelpad": 6},
-      "color": {}
+      "color": {"cmap": "web_green"}
     },
     "ax": {
       "spines": {"color": "#1c2420"},

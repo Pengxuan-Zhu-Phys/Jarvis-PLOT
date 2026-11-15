@@ -193,7 +193,7 @@ def test_native_color_and_clipped_hit_shapes(desktop):
             ramp = image.getpixel((round(bar_x + bar_w / 2), round(bar_y + bar_h / 2)))
             empty = image.getpixel((round(plot_x + plot_w * 0.625), round(plot_y + plot_h / 2)))
             assert np.max(np.abs(np.array(zero) - ramp)) <= tolerance
-            assert np.max(np.abs(np.array(empty) - [243, 240, 232])) <= tolerance
+            assert np.max(np.abs(np.array(empty) - [251, 250, 247])) <= tolerance
 
 
 def test_doctor_reports_axis_and_layer_errors(desktop, tmp_path):

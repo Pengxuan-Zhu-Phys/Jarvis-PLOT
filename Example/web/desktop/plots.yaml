@@ -20,9 +20,9 @@ Figures:
           y: {positions: [-10000, 0, 20000, 40000, 60000], format: '${x:,.0f}'}
       ax_right:
         ylim: [-2, 10]
-        labels: {y: Profit per kg (AUD/kg), ylabel: {color: '#a56b42'}}
+        labels: {y: Profit per kg (AUD/kg), ylabel: {color: '#9a4a32'}}
         ticks:
-          y: {positions: [-2, 0, 2, 4, 6, 8, 10], format: '{x:.0f}', labelcolor: '#a56b42'}
+          y: {positions: [-2, 0, 2, 4, 6, 8, 10], format: '{x:.0f}', labelcolor: '#9a4a32'}
     layers:
       - &total
         name: total_profit
@@ -39,7 +39,7 @@ Figures:
         method: plot
         data: [{source: runs}]
         coordinates: {id: {expr: run_id}, x: {expr: x}, y: {expr: profit_per_kg}}
-        style: {marker: D, color: '#a56b42', linewidth: 2, markersize: 5}
+        style: {marker: D, color: '#9a4a32', linewidth: 2, markersize: 5}
         legend: {object: rate, label: Profit per kg}
         interaction: {accessible: true, units: {y: AUD/kg}}
   - <<: *profit_plot
@@ -129,10 +129,14 @@ Figures:
     style: [web1x1, rectcmap]
     web_grid: beefcot
     frame: &heat_frame
-      ax: {title: Weight variance by cut, labels: {x: Cut index, y: Batch}}
+      ax: &heat_axes
+        title: Weight variance by cut
+        ticks:
+          x: {positions: [0, 1, 2, 3], labels: [Striploin, Brisket, Rib, Chuck]}
+          y: {positions: [0], labels: [Batch 1]}
       axc:
         label: {ylabel: Deviation (kg)}
-        color: {cmap: viridis, vmin: -70, vmax: 70}
+        color: {cmap: web_balance, vmin: -70, vmax: 70}
         ticks:
           y: {positions: [-70, 0, 70], format: '{x:+.0f}'}
     layers:
@@ -152,7 +156,11 @@ Figures:
     style: [web2x1, rectcmap]
     frame:
       <<: *heat_frame
-      ax: {title: Zoomed weight variance, xlim: [-0.1, 1.3], ylim: [-0.4, 0.4]}
+      ax:
+        <<: *heat_axes
+        title: Zoomed weight variance
+        xlim: [-0.1, 1.3]
+        ylim: [-0.4, 0.4]
   - <<: *heatmap
     name: heatmap_zero
     style: [web2x1, rectcmap]
@@ -179,8 +187,12 @@ Figures:
     style: [web2x1, rectcmap]
     web_grid: beefcot
     frame:
-      ax: {title: Average weight and total production, labels: {x: Cut index, y: Average weight (kg)}}
-      axc: {label: {ylabel: Total weight (kg)}, color: {cmap: viridis}}
+      ax:
+        title: Average weight and total production
+        labels: {y: Average weight (kg)}
+        ticks:
+          x: {positions: [0, 1, 2], labels: [Striploin, Brisket, Rib]}
+      axc: {label: {ylabel: Total weight (kg)}, color: {cmap: web_green}}
     layers:
       - name: cut_weights
         axes: ax
@@ -188,7 +200,7 @@ Figures:
         colorbar: axc
         data: [{source: cuts}]
         coordinates: {id: {expr: cut_id}, x: {expr: x}, y: {expr: average_kg}, c: {expr: total_kg}, s: {expr: total_kg}}
-        style: {marker: o}
+        style: {marker: o, edgecolors: '#fbfaf7', linewidths: 0.7}
         interaction: {accessible: true, units: {y: kg/piece, z: kg}}
   - <<: *bubble
     name: bubble_full

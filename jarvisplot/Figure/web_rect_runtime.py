@@ -6,7 +6,7 @@ import numpy as np
 from matplotlib.backends.backend_agg import RendererAgg
 from matplotlib.container import BarContainer
 from matplotlib.path import Path
-from matplotlib.ticker import FuncFormatter
+from matplotlib.ticker import FuncFormatter, MaxNLocator
 from matplotlib.transforms import Affine2D
 
 from ..web_style import CSS_DPI, WEB_RIGHT_AXIS
@@ -73,7 +73,10 @@ def draw_web_mark(fig, ax, layer, method, style, df, clip_path):
 
     name = layer['method'].lower()
     row_ids = style.pop('id', None)
-    radius = style.pop('radius_px', 0)
+    radius = style.pop('radius_px', 5 if name == 'bar' else 0)
+    if name == 'plot':
+        style.setdefault('linewidth', 1.9)
+        style.setdefault('solid_capstyle', 'round')
     if fig._web_right:
         row_ids = _sorted_style(style, row_ids)
     if radius and name == 'pcolormesh':
@@ -107,6 +110,11 @@ def _apply_ticks(fig, name, direction):
         target = axis.xaxis if direction == 'x' else axis.yaxis
         fmt = ticks['format']
         target.set_major_formatter(FuncFormatter(lambda value, _: fmt.format(x=value)))
+    target = axis.xaxis if direction == 'x' else axis.yaxis
+    scale = axis.get_xscale() if direction == 'x' else axis.get_yscale()
+    if name != 'axc' and scale == 'linear' and ticks.get('positions', ticks.get('pos')) is None:
+        bins = 5 if direction == 'y' else max(2, min(7, fig._geometry['width_px'] // 105))
+        target.set_major_locator(MaxNLocator(nbins=bins))
     if direction == 'y' and name != 'axc' and fig._web_grid == 'beefcot' and fig._geometry['columns'] == 12:
         axis.tick_params(axis='y', which='both', direction='in', pad=12)
     apply_tick_label_props(fig, axis, direction, ticks)
@@ -117,6 +125,84 @@ def _renderer(figure):
     renderer = RendererAgg(ceil(width), ceil(height), figure.dpi)
     figure.draw(renderer)
     return renderer
+
+
+def _style_panel_axes(fig):
+    ax = fig.ax.ax
+    for name in ('left', 'right', 'top'):
+        ax.spines[name].set_visible(False)
+    ax.spines['bottom'].set_linewidth(0.75)
+    right = fig.axes.get(WEB_RIGHT_AXIS)
+    if right is not None and not fig.frame[WEB_RIGHT_AXIS].get('spines'):
+        right.spines['right'].set_visible(False)
+    image_layers = {'imshow', 'pcolor', 'pcolormesh'}
+    if not fig.frame['ax'].get('grid') and not any(
+        layer['method'] in image_layers for _, layer in fig._render_queue
+    ):
+        ax.set_axisbelow(True)
+        ax.grid(axis='y', color=fig._geometry['appearance']['grid'], linewidth=0.65)
+        if ax.get_ylim()[0] < 0 < ax.get_ylim()[1]:
+            ax.axhline(0, color=fig._geometry['appearance']['baseline'], linewidth=0.75, zorder=0.7)
+
+
+def _place_header(fig, renderer, width, height):
+    """Align a chart's title and legend on one line whenever they fit."""
+    from ..forest_text import wrap_text
+    from .pie_runtime import split_long_lines
+
+    figure = fig.fig
+    title = fig._web_title
+    legend = fig.ax.ax.get_legend() if fig._web_header_legend else None
+    if title is None and legend is None:
+        return 0
+
+    scale = CSS_DPI / figure.dpi
+    inset = fig._geometry['header']['inset']
+    gap = fig._geometry['appearance']['header_gap_px']
+    content = width - 2 * inset
+
+    def fit_text(text, budget):
+        extent = text.get_window_extent(renderer)
+        if extent.width * scale <= budget:
+            return extent.size * scale
+        prop = text.get_fontproperties()
+        lines = wrap_text(text.get_text(), prop.get_size_in_points(), prop.get_family()[0],
+                          prop.get_weight(), budget * 25.4 / CSS_DPI, prop=prop)
+        text.set_text('\n'.join(split_long_lines(lines, renderer, prop, budget / scale)))
+        return text.get_window_extent(renderer).size * scale
+
+    title_width = title_height = legend_height = 0
+    if title is not None:
+        title_width, title_height = fit_text(title, content)
+        alignment = title.get_ha()
+        x = {'left': inset, 'center': width / 2, 'right': width - inset}[alignment]
+        title.set(transform=figure.transFigure, x=x / width, y=1 - inset / height, va='top', clip_on=False)
+    if legend is not None:
+        legend_width, legend_height = legend.get_window_extent(renderer).size * scale
+        if legend_width > content:
+            options = fig.frame['ax']['legend']
+            if options.get('ncols', 1) > 1:
+                legend = fig._apply_legend_on_axes('ax', fig.ax, {**options, 'enabled': True, 'ncols': 1})
+            labels = legend.get_texts()
+            legend_width = legend.get_window_extent(renderer).width * scale
+            widest = max(label.get_window_extent(renderer).width * scale for label in labels)
+            budget = content - (legend_width - widest)
+            for label in labels:
+                fit_text(label, budget)
+            legend_width, legend_height = legend.get_window_extent(renderer).size * scale
+        shared = (title is not None and title.get_ha() == 'left' and
+                  title_width + gap + legend_width <= content)
+        guide_y = inset
+        legend.set_loc('upper right' if shared else 'upper left')
+        legend_x = width - inset if shared else inset
+        if shared:
+            guide_y += max(0, (title_height - legend_height) / 2)
+        elif title is not None:
+            guide_y += title_height + gap / 2
+        legend.set_bbox_to_anchor((legend_x / width, 1 - guide_y / height), transform=figure.transFigure)
+    else:
+        guide_y = 0
+    return ceil(max(inset + title_height, guide_y + legend_height) + gap)
 
 
 def _fit_labels(fig):
@@ -132,8 +218,8 @@ def _fit_labels(fig):
     right_margin = width - left - plot_width
     x_box = ax.xaxis.get_tightbbox(renderer)
     below = (ax.bbox.ymin - x_box.ymin) * px_per_display + 8 if x_box is not None else 8
-    new_bottom = max(bottom, ceil(below))
-    if fig._geometry['columns'] < 12 or fig._web_grid != 'beefcot':
+    new_bottom = max(round(bottom), ceil(below)) if fig._web_layout else round(bottom)
+    if fig._web_layout and (fig._geometry['columns'] < 12 or fig._web_grid != 'beefcot'):
         left_box = ax.yaxis.get_tightbbox(renderer)
         if left_box is not None:
             left = max(left, ceil(left - left_box.xmin * px_per_display + 8))
@@ -144,7 +230,12 @@ def _fit_labels(fig):
                 right_margin = max(right_margin, ceil(right_margin + (guide_box.xmax - figure.bbox.xmax) * px_per_display + 8))
     if width - left - right_margin <= 16:
         raise ValueError(f"figure {fig.name!r}: Y ticks and labels leave no room for axes 'ax'")
-    new_height = height + (new_bottom - bottom)
+    new_height = round(height + (new_bottom - bottom))
+    top = max(height - bottom - plot_height, _place_header(fig, renderer, width, new_height))
+    if new_height < new_bottom + top + 64:
+        new_height = ceil(new_bottom + top + 64)
+        _place_header(fig, renderer, width, new_height)
+    plot_height = new_height - new_bottom - top
     figure.set_size_inches(width / CSS_DPI, new_height / CSS_DPI, forward=False)
     ax.set_position([left / width, new_bottom / new_height,
                      (width - left - right_margin) / width, plot_height / new_height])
@@ -222,12 +313,12 @@ def _round_isolated_cells(fig):
 
 
 def finalize_web_rect(fig):
+    _style_panel_axes(fig)
     for name in ('ax', WEB_RIGHT_AXIS, 'axc'):
         if name in fig.axes:
             for direction in ('x', 'y') if name == 'ax' else ('y',):
                 _apply_ticks(fig, name, direction)
-    if fig._web_layout:
-        _fit_labels(fig)
+    _fit_labels(fig)
     _round_bars(fig)
     _round_isolated_cells(fig)
     if fig._web_marks is not None:

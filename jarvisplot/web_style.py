@@ -1,6 +1,8 @@
 """Size the dashboard style in CSS pixels before handing it to Matplotlib."""
 
+import json
 from math import floor
+from pathlib import Path
 
 
 CSS_DPI = 96
@@ -216,3 +218,38 @@ def apply_web_fonts(frame, families):
     if 'axc' in frame:
         frame['axc']['ticks']['both']['labelfontfamily'] = available
         frame['axc']['label']['fontfamily'] = available
+
+
+def apply_web_appearance(frame, geometry):
+    """Give Web cards a shared screen palette and a title size for their span."""
+    path = Path(__file__).with_name('cards') / 'web' / 'appearance.json'
+    appearance = json.loads(path.read_text(encoding='utf-8'))
+    header = appearance['header_px'][str(geometry['columns'])]
+    geometry['appearance'] = appearance
+    geometry['header'] = header
+    frame['figure']['facecolor'] = appearance['surface']
+    frame['axes']['ax']['facecolor'] = appearance['surface']
+    axis = frame['ax']
+    point_per_px = 72 / CSS_DPI
+    size = appearance['text_px'] * point_per_px
+    axis['title_params'].update(fontsize=header['title'] * point_per_px, color=appearance['ink'])
+    axis['legend'].update(fontsize=size, labelcolor=appearance['ink'], frameon=False,
+                          borderpad=0, borderaxespad=0, handlelength=1.6, handletextpad=0.55,
+                          labelspacing=0.55, columnspacing=1.35)
+    if 'pie' in geometry:
+        geometry['pie'].update(inset_px=header['inset'], title_gap_px=10)
+        return
+
+    axis.setdefault('spines', {}).update(color=appearance['baseline'])
+    ticks = axis['ticks']['both']
+    ticks.update(labelsize=size, labelcolor=appearance['muted'], length=0, pad=7)
+    axis['ticks']['minor'] = {'which': 'minor', 'length': 0}
+    for label in axis['labels'].values():
+        label.update(fontsize=size, color=appearance['muted'])
+    axis['legend']['ncols'] = 2 if geometry['columns'] >= 4 else 1
+    if 'axc' in frame:
+        ramp = frame['axc']
+        ramp['ticks']['both'].update(labelsize=size, labelcolor=appearance['muted'],
+                                     color=appearance['baseline'], length=2, pad=4)
+        ramp['ticks']['minor'] = {'which': 'minor', 'length': 0}
+        ramp['label'].update(fontsize=size, color=appearance['muted'])

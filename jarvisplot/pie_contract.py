@@ -135,7 +135,7 @@ def pie_input(figure, config, *, styles=None):
     labels = options.get('labels', 'legend')
     if labels not in ('legend', 'inside', 'none'):
         raise ValueError(f'{context}: style.labels must be legend, inside or none')
-    label_box = options.get('label_box', True)
+    label_box = options.get('label_box', style[0] not in WEB_FAMILIES)
     if not isinstance(label_box, bool):
         raise ValueError(f'{context}: style.label_box must be a boolean')
     output = config.get('output')

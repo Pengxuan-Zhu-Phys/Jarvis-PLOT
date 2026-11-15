@@ -22,6 +22,9 @@ CLI `jplot`). User guides and reference documentation are available in
 
 ### Changed
 
+- Restyle Web charts for screen reading with a clearer title and legend,
+  quieter axes, and legends beside pies on wide cards. Add coordinated
+  sequential and diverging Web color ramps.
 - Round Web pie segment ends and inset each slice to maintain a 1.5 px seam.
 
 ### Fixed

@@ -56,7 +56,7 @@ _TITLE_POSITION_PARAMS = {
 }
 
 
-def apply_axis_title(fig, ax_obj, ax_name: str) -> None:
+def apply_axis_title(fig, ax_obj, ax_name: str):
     """Render the configured title, with numbered-panel ownership rules."""
     axis_cfg = fig.frame.get(ax_name, {})
     if not isinstance(axis_cfg, dict) or "title" not in axis_cfg:
@@ -96,7 +96,7 @@ def apply_axis_title(fig, ax_obj, ax_name: str) -> None:
     # accidental `s` value in title_params override it.
     text_params.pop("s", None)
     text_params["transform"] = ax_obj.transAxes
-    ax_obj.text(s=str(title), **text_params)
+    return ax_obj.text(s=str(title), **text_params)
 
 
 def hide_log_minor_tick_labels(ax_obj, which: str) -> None:

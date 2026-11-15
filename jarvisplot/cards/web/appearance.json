@@ -1,0 +1,17 @@
+{
+  "surface": "#fbfaf7",
+  "ink": "#1c2420",
+  "muted": "#505c53",
+  "grid": "#dce2d9",
+  "baseline": "#a6b3a6",
+  "text_px": 13,
+  "header_px": {
+    "12": {"title": 19, "inset": 20},
+    "6": {"title": 17, "inset": 16},
+    "4": {"title": 15, "inset": 14},
+    "3": {"title": 14, "inset": 12},
+    "2": {"title": 13, "inset": 12}
+  },
+  "header_gap_px": 12,
+  "pie_legend_gap_px": 24
+}

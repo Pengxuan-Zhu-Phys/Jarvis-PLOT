@@ -393,7 +393,7 @@ class Figure:
                 "a4paper_2x1 or [a4paper_2x1, rect]; got {!r}".format(value)
             )
         family, selected, bundle = resolve_style_bundle_payload(self.jpstyles, value)
-        from ..web_style import WEB_FAMILIES, WEB_RIGHT_AXIS, apply_web_fonts, size_web_card
+        from ..web_style import WEB_FAMILIES, WEB_RIGHT_AXIS, apply_web_appearance, apply_web_fonts, size_web_card
 
         if family in WEB_FAMILIES:
             size_web_card(bundle, getattr(self, '_web_grid', 'legacy'), right_axis=getattr(self, '_web_right', False))
@@ -403,6 +403,7 @@ class Figure:
         self._style = deepcopy(bundle["Style"])
         self._geometry = bundle.get('Geometry', {})
         if family in WEB_FAMILIES:
+            apply_web_appearance(self._frame, self._geometry)
             apply_web_fonts(self._frame, self._geometry['font_families'])
             if getattr(self, '_web_right', False):
                 self._frame[WEB_RIGHT_AXIS] = {
@@ -1013,6 +1014,9 @@ class Figure:
 
         if self.logger:
             self.logger.debug(f"Finalized colorbar axes -> {name}")
+        if getattr(self, '_web_rect', False):
+            cbar.outline.set_edgecolor(self._geometry['appearance']['baseline'])
+            cbar.outline.set_linewidth(0.6)
 
     # ------------------------------------------------------------------
     # Colorbar pre-scan (called at the start of render())
@@ -1183,7 +1187,9 @@ class Figure:
                 else:
                     self.ax.text(**txt)
 
-        apply_axis_title(self, self.ax, "ax")
+        title = apply_axis_title(self, self.ax, "ax")
+        if getattr(self, '_web_rect', False):
+            self._web_title = title
 
 
 

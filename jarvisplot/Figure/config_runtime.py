@@ -73,6 +73,8 @@ def apply_figure_config(fig, info: Mapping) -> bool:
         fig._web_grid = info.get('web_grid', 'legacy')
         fig._web_rect = family in WEB_FAMILIES and variant in ('rect', 'rectcmap')
         fig._web_layout = fig._web_rect and (fig._web_grid == 'beefcot' or fig._web_right or variant == 'rectcmap')
+        legend = (info.get('frame') or {}).get('ax', {}).get('legend')
+        fig._web_header_legend = not (isinstance(legend, dict) and {'loc', 'bbox_to_anchor'} & legend.keys())
         fig._web_marks = [] if fig._web_rect and interaction else None
         fig._web_bars = []
         fig._web_cells = []

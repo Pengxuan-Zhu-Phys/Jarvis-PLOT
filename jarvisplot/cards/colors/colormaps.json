@@ -1,6 +1,16 @@
 {
   "colormaps": [
     {
+      "name": "web_green",
+      "type": "linear",
+      "colors": [[0, "#a6bca8"], [0.45, "#6a9277"], [1, "#214d3d"]]
+    },
+    {
+      "name": "web_balance",
+      "type": "linear",
+      "colors": [[0, "#9a4a32"], [0.5, "#e3e9db"], [1, "#276251"]]
+    },
+    {
       "name": "qual22",
       "type": "listed",
       "colors": [

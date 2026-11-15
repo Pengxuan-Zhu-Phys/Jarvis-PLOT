@@ -408,6 +408,14 @@ keeps the original Web dimensions. Export DPI changes raster resolution
 while preserving vector geometry. The resolved presets and nominal sizes
 are listed by `jplot cap styles --json`.
 
+Web cards use a light chart surface, titles sized for each span, and
+13 px tick and legend text. Rectangular plots place the legend in the
+header and use light horizontal guides. Pies place the legend beside the
+chart on wide cards and below it on compact cards. Labels inside a Web pie
+use contrasting text without a box by default. Use `web_green` for a
+sequential color scale or `web_balance` with symmetric limits for a signed
+scale centered on zero.
+
 `[web1x1, rect]` and the smaller Web `rect` cards accept a native right
 Y axis through `frame.ax_right`. Use `axes: ax` or `axes: ax_right` on
 each `plot` or `bar` layer. The axes share X limits, positions and labels
