@@ -156,6 +156,8 @@ def observe_layer_dataframe(
     coords = layer.get("coordinates") if isinstance(layer.get("coordinates"), dict) else {}
     x_vals = _eval_axis_expr(df, coords, "x", eval_dataframe_expression)
     y_vals = _eval_axis_expr(df, coords, "y", eval_dataframe_expression)
+    if method == 'bar' and y_vals is None:
+        y_vals = _eval_axis_expr(df, coords, 'height', eval_dataframe_expression)
     if x_vals is None and "left" in coords:
         x_vals = _eval_axis_expr(df, coords, "left", eval_dataframe_expression)
     if y_vals is None and "right" in coords:

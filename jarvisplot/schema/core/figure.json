@@ -28,6 +28,11 @@
       "$ref": "https://jarvis-plot.org/schema/v2/core/common.json#/$defs/stringOrStringList",
       "description": "Alias of style for type: macros (posterior_2d / profile_2d)."
     },
+    "web_grid": {
+      "enum": ["legacy", "beefcot"],
+      "default": "legacy",
+      "description": "Web-only CSS grid preset. beefcot uses 14 tracks and a 12-column content span."
+    },
     "frame": {
       "type": "object",
       "x-jarvis-zone": "delegated",
@@ -45,6 +50,18 @@
         }
       },
       "properties": {
+        "ax_right": {
+          "type": "object",
+          "x-jarvis-zone": "closed",
+          "description": "Optional right Y axis, sharing the X domain and plot rectangle of ax on web rect cards.",
+          "additionalProperties": false,
+          "properties": {
+            "ylim": {"type": "array", "prefixItems": [{"type": "number"}, {"type": "number"}], "minItems": 2, "maxItems": 2},
+            "labels": {"type": "object", "x-jarvis-zone": "delegated"},
+            "ticks": {"type": "object", "x-jarvis-zone": "delegated"},
+            "spines": {"type": "object", "x-jarvis-zone": "delegated"}
+          }
+        },
         "axlogo": {
           "type": "object",
           "x-jarvis-zone": "delegated",

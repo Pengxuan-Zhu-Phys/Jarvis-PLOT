@@ -240,7 +240,8 @@ def _styles() -> list[dict[str, Any]]:
     A layer's ``axes:`` must name one of these. Nothing in the YAML says where a
     name like ``axc`` comes from; it comes from the chosen card's ``Frame.axes``.
     """
-    from .web_style import WEB_FAMILIES, size_web_card
+    from copy import deepcopy
+    from .web_style import WEB_FAMILIES, WEB_GRID_PRESETS, WEB_MARK_METHODS, WEB_RIGHT_AXIS, size_web_card
 
     preference = _load_json(_STYLE_PREFERENCE)
     out: list[dict[str, Any]] = []
@@ -261,9 +262,25 @@ def _styles() -> list[dict[str, Any]]:
             if bundle in WEB_FAMILIES:
                 geometry = size_web_card(card)['Geometry']
                 entry.update(size_px=[geometry['width_px'], geometry['height_px']],
-                             css_width_px=geometry['css_width_px'], columns=geometry['columns'])
+                             css_width_px=geometry['css_width_px'], columns=geometry['columns'],
+                             grid_preset=geometry['grid_preset'])
+                entry['web_grids'] = {}
+                for preset in WEB_GRID_PRESETS:
+                    grid = size_web_card(deepcopy(card), preset)['Geometry']
+                    entry['web_grids'][preset] = {
+                        key: grid[key] for key in ('columns', 'css_width_px', 'page_width_px',
+                                                   'page_columns', 'page_inset_px', 'column_gap_px',
+                                                   'track_width_px')
+                    }
+                    entry['web_grids'][preset]['size_px'] = [grid['width_px'], grid['height_px']]
+                if token in ('rect', 'rectcmap'):
+                    entry['interaction_methods'] = list(WEB_MARK_METHODS)
                 if token == 'rect':
                     entry['alias'] = bundle
+                    entry['secondary_y'] = {'axis': WEB_RIGHT_AXIS, 'frame': f'frame.{WEB_RIGHT_AXIS}',
+                                            'methods': ['plot', 'bar'], 'shared_axis': 'ax'}
+                if token == 'rectcmap':
+                    entry['native_colorbar_methods'] = ['imshow', 'scatter']
             frame = card.get("Frame") if isinstance(card, dict) else None
             if not isinstance(frame, dict):
                 # Figure/figure.py:279 dereferences bundle["Frame"] directly, so a

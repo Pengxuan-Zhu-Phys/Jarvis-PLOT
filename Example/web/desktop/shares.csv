@@ -1,0 +1,4 @@
+id,label,optimized,random,loss,color
+primal,Primal,48,34,36,#1f4d3a
+mixed,Mixed,32,42,34,#56806b
+premium,Premium,20,24,30,#a56b42

@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Mapping
 
 from ..pie_contract import has_pie_layer, is_pie_style, pie_input, pie_style_tokens
-from ..web_style import WEB_FAMILIES
+from ..web_style import WEB_FAMILIES, validate_web_figure, web_layer_visible
 from .style_runtime import normalize_style_tokens
 
 
@@ -66,6 +66,16 @@ def apply_figure_config(fig, info: Mapping) -> bool:
             style_tokens = normalize_style_tokens(info.get('style', ['a4paper_2x1']))
             if is_pie_style(style_tokens):
                 raise ValueError(f'style {style_tokens!r} requires method: pie')
+        family = style_tokens[0]
+        variant = style_tokens[1] if len(style_tokens) > 1 else 'rect'
+        interaction = fig.config.get('output', {}).get('interaction', False)
+        fig._web_right = validate_web_figure(info, family, variant, interaction=interaction)
+        fig._web_grid = info.get('web_grid', 'legacy')
+        fig._web_rect = family in WEB_FAMILIES and variant in ('rect', 'rectcmap')
+        fig._web_layout = fig._web_rect and (fig._web_grid == 'beefcot' or fig._web_right or variant == 'rectcmap')
+        fig._web_marks = [] if fig._web_rect and interaction else None
+        fig._web_bars = []
+        fig._web_cells = []
         fig.style = style_tokens
         is_web = style_tokens[0] in WEB_FAMILIES
         if is_web and 'dpi' not in fig.config.get('output', {}):
@@ -116,9 +126,13 @@ def apply_figure_config(fig, info: Mapping) -> bool:
             fig.load_axes()
         if is_web:
             fig.ax.set_prop_cycle(color=fig._geometry['colors'])
+        if fig._web_right:
+            from .web_rect_runtime import setup_right_axis
+
+            setup_right_axis(fig)
 
         if "layers" in info:
-            fig.layers = info["layers"]
+            fig.layers = [layer for layer in info["layers"] if web_layer_visible(layer)] if fig._web_rect else info["layers"]
         elif getattr(fig, "_default_layers", None):
             fig.layers = fig._default_layers
 

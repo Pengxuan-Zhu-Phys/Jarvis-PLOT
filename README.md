@@ -398,6 +398,59 @@ The native `pie` layer draws shares from a label and a value column in one CSV. 
 
 The web cards have five pixel sizes for a 1440 px desktop grid. Use `style: [web2x1, pie]` for a full circle or `style: [web2x1, half_pie]` for an upper semicircle on the 687 × 360 px canvas. Both use `method: pie` and support `inner_radius` and interaction exports. See the [web example](Example/web/plot.yaml).
 
+## BeefCOT desktop web charts
+
+Set `web_grid: beefcot` on each Web figure to use the 1440 CSS px desktop
+preset. The content starts at page x = 104 px. The five spans, from
+`web1x1` through `web6x1`, are 1232, 608, 400, 296 and 192 px. The browser
+provides the 16 px space between canvases. The default `legacy` preset
+keeps the original Web dimensions. Export DPI changes raster resolution
+while preserving vector geometry. The resolved presets and nominal sizes
+are listed by `jplot cap styles --json`.
+
+`[web1x1, rect]` and the smaller Web `rect` cards accept a native right
+Y axis through `frame.ax_right`. Use `axes: ax` or `axes: ax_right` on
+each `plot` or `bar` layer. The axes share X limits, positions and labels
+from `frame.ax`. A categorical X uses numeric positions in the data and
+`frame.ax.ticks.x: {positions: [...], labels: [...]}`. Dual-axis layers
+sort by those X positions and share a legend configured on `frame.ax`.
+Set each side's `ylim`, `labels.y`, `labels.ylabel` and `ticks.y`
+independently. A tick format uses Python's format syntax, for example
+`format: '{x:,.0f}'`. Omitted limits use each axis's enabled layers.
+Use `enable: false` on a Web rectangular layer to hide its marks and
+legend item. Explicit limits stay in effect. Chart height can grow to
+fit long or rotated X labels.
+
+The `[web1x1, rectcmap]` and `[web2x1, rectcmap]` styles provide a
+vertical `axc`. Bind `imshow` or `scatter` with `colorbar: axc` and set
+`frame.axc.color` for a shared color scale. Use `frame.axc.label.ylabel`
+for its units and `frame.axc.ticks.y` for tick positions and formatting.
+An image accepts a 2D matrix or a table carrying grid metadata. Missing
+cells are transparent. Set `style.radius_px` on a `bar`, `pcolor` or
+`pcolormesh` layer for rounded exposed column ends or isolated mesh
+cells. Use zero for square corners. Shared edges stay flush.
+
+With `output.interaction: true`, web rectangular plots export SVG hit
+targets and a matching `.interaction.json` for columns, image or mesh
+cells, bubbles and line markers. Provide `coordinates.id: {expr: run_id}`
+for stable row identity through filtering and reordering, and give each layer
+a unique name. `layer.interaction.units` maps value keys to unit strings
+and `accessible: true` adds focusable SVG targets with titles. The sidecar
+uses SVG viewBox units. Its per-axis `data_to_svg` matrix maps
+`[x, y, 1]` to the exported coordinates for linear axes. Marks contain
+`id`, `row_id`, `series`, `axes`, `values`, `units`, `svg_point`,
+`label_anchor` and `hit_region`. Apply a hit region's `clip_bounds`
+when present and use its fill and stroke properties for outlined symbols.
+Interactive image cells use nearest or none interpolation. Interactive marks
+use the chart's own data transform and rectangular viewport.
+The host can group marks by `row_id`, transform anchors with the SVG's
+screen matrix, and clamp its own tooltip to its container.
+
+Run `jplot doctor Example/web/desktop/plots.yaml --json` followed by
+`jplot Example/web/desktop/plots.yaml` to build SVG, PNG, PDF and JPEG.
+Open the [1440 px reference page](Example/web/desktop/reference.html) after
+rendering the [desktop examples](Example/web/desktop/plots.yaml).
+
 ## License
 
 MIT License

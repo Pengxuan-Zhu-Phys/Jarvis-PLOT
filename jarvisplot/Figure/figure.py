@@ -393,15 +393,21 @@ class Figure:
                 "a4paper_2x1 or [a4paper_2x1, rect]; got {!r}".format(value)
             )
         family, selected, bundle = resolve_style_bundle_payload(self.jpstyles, value)
+        from ..web_style import WEB_FAMILIES, WEB_RIGHT_AXIS, apply_web_fonts, size_web_card
+
+        if family in WEB_FAMILIES:
+            size_web_card(bundle, getattr(self, '_web_grid', 'legacy'), right_axis=getattr(self, '_web_right', False))
         self._frame = deepcopy(bundle["Frame"])
         self._legend_disabled_axes = set()
         self._yaml_axc_cmaps = set()
         self._style = deepcopy(bundle["Style"])
         self._geometry = bundle.get('Geometry', {})
-        from ..web_style import WEB_FAMILIES, apply_web_fonts
-
         if family in WEB_FAMILIES:
             apply_web_fonts(self._frame, self._geometry['font_families'])
+            if getattr(self, '_web_right', False):
+                self._frame[WEB_RIGHT_AXIS] = {
+                    key: deepcopy(self._frame['ax'][key]) for key in ('labels', 'ticks')
+                }
         from ..fonts import load_font_card
         from ..font_runtime import apply_font_defaults
         self._font_card = load_font_card()
@@ -972,11 +978,13 @@ class Figure:
 
         is_h = axc_is_horizontal(self.frame, name)
 
-        mappable = mpl.cm.ScalarMappable(
-            cmap=axc_obj._cb.get("cmap") or mpl.rcParams.get("image.cmap", "rainbow"),
-            norm=axc_obj._cb.get("norm"),
-        )
-        mappable.set_array([])
+        mappable = axc_obj._cb.get('mappable')
+        if mappable is None:
+            mappable = mpl.cm.ScalarMappable(
+                cmap=axc_obj._cb.get("cmap") or mpl.rcParams.get("image.cmap", "rainbow"),
+                norm=axc_obj._cb.get("norm"),
+            )
+            mappable.set_array([])
 
         if not is_h:
             cbar = self.fig.colorbar(mappable, cax=axc_obj)
@@ -1079,6 +1087,7 @@ class Figure:
                         block_style,
                         scale=color_cfg.get("scale"),
                         method_key=method_key,
+                        literal_grid=getattr(self, '_web_rect', False),
                     )
                     if lo is not None or hi is not None:
                         cb_ranges.setdefault(cb_name, []).append((lo, hi))
@@ -1094,7 +1103,8 @@ class Figure:
             if cb_name in cb_style_cmaps and layer_cmap_wins(self, cb_name, color_cfg):
                 color_cfg["cmap"] = cb_style_cmaps[cb_name]
             axc_obj._cb.update(
-                precompute_colorbar_cb(color_cfg, ranges, logger=self.logger)
+                precompute_colorbar_cb(color_cfg, ranges, logger=self.logger,
+                                       expand_flat=getattr(self, '_web_rect', False))
             )
 
 
@@ -1181,7 +1191,8 @@ class Figure:
             self.ax.set_xlabel(self.frame['ax']['labels']['x'], **self.frame['ax']['labels']['xlabel'])
         if self.frame['ax']['labels'].get("y"):
             self.ax.set_ylabel(self.frame['ax']['labels']['y'], **self.frame['ax']['labels']['ylabel'])
-            self.ax.yaxis.set_label_coords(self.frame['ax']['labels']['ylabel_coords']['x'], self.frame['ax']['labels']['ylabel_coords']['y'])
+            if not getattr(self, '_web_layout', False):
+                self.ax.yaxis.set_label_coords(self.frame['ax']['labels']['ylabel_coords']['x'], self.frame['ax']['labels']['ylabel_coords']['y'])
 
         if self.frame['ax']['labels'].get("zorder"):
             for spine in self.ax.spines.values():
@@ -1305,6 +1316,10 @@ class Figure:
                     self.fig.savefig(spf, dpi=self.dpi)
                 if str(fmt).lower().lstrip(".") == "png":
                     _write_png_metadata(spf, metadata)
+                if str(fmt).lower().lstrip(".") == 'svg' and interaction is not None and getattr(self, '_web_rect', False):
+                    from .web_interaction import add_svg_targets
+
+                    add_svg_targets(spf, interaction)
                 log.info(f'Saved {self.name!r} -> {spf}')
         if interaction is not None and self.fmts:
             from .interaction import write_interaction
@@ -1367,6 +1382,10 @@ class Figure:
             if card is not None:
                 self.fig._jarvis_axes = self.axes
                 pin_figure_fonts(self.fig, self.frame, card)
+            if getattr(self, '_web_rect', False):
+                from .web_rect_runtime import finalize_web_rect
+
+                finalize_web_rect(self)
 
     def _render(self):
         """
@@ -1400,6 +1419,13 @@ class Figure:
             try:
                 rendered = runtime_render_layer(self, ax, ly)
                 name = axes_names[id(ax)]
+                if getattr(self, '_web_right', False):
+                    from ..web_style import WEB_RIGHT_AXIS
+                    from .web_rect_runtime import overlay_right_layer
+
+                    if name == WEB_RIGHT_AXIS:
+                        overlay_right_layer(self.ax.ax, rendered)
+                    name = 'ax'
                 specs = self._legend_layers.setdefault(name, [])
                 self._legend_layer_handles.setdefault(name, {})[f"@layer:{len(specs)}"] = rendered
                 specs.append(ly.get("layer_spec", {}))

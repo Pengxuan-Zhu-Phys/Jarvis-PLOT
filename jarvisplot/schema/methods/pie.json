@@ -34,7 +34,11 @@
         },
         "start_angle": {"type": "number", "default": 90, "description": "Degrees counterclockwise from the right."},
         "sweep": {"type": "number", "exclusiveMinimum": 0, "maximum": 360, "default": 360, "description": "Degrees swept clockwise from start_angle."},
-        "labels": {"enum": ["legend", "inside", "none"], "default": "legend"}
+        "labels": {"enum": ["legend", "inside", "none"], "default": "legend"},
+        "label_box": {
+          "type": "boolean", "default": true,
+          "description": "Draw a background behind inside labels. When false, labels use black or white for contrast against the slice."
+        }
       },
       "additionalProperties": false
     }

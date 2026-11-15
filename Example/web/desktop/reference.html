@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BeefCOT desktop chart grid</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; color: #1c2420; background: #fff; font: 13px "Helvetica Neue", Helvetica, Inter, sans-serif; }
+  main { width: min(85.555556%, 1232px); margin: 0 auto; padding-block: 24px; }
+  h1 { margin: 0 0 16px; font-size: 32px; }
+  .chart-row { display: grid; gap: 16px; margin-bottom: 16px; align-items: start; }
+  .three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  img { display: block; width: 100%; height: auto; }
+  @media (max-width: 900px) {
+    main { width: calc(100% - 26px); }
+    .three, .two { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+<main>
+  <h1>BeefCOT desktop chart grid</h1>
+  <section class="chart-row three" aria-label="Three 400 pixel panels">
+    <img src="figures/half_ring_a.svg" alt="Product weight share by pattern">
+    <img src="figures/half_ring_b.svg" alt="Product weight share by pattern">
+    <img src="figures/half_ring_c.svg" alt="Product weight share by pattern">
+  </section>
+  <section class="chart-row two" aria-label="Two 608 pixel panels">
+    <img src="figures/heatmap_two_up.svg" alt="Weight variance heatmap with colorbar">
+    <img src="figures/bubble.svg" alt="Average weight with total production encoded by color and bubble size">
+  </section>
+  <section class="chart-row" aria-label="Full width 1232 pixel panel">
+    <img src="figures/profit.svg" alt="Total profit and profit per kilogram by experiment">
+  </section>
+</main>
+</html>

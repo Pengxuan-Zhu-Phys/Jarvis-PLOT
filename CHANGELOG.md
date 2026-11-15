@@ -4,6 +4,31 @@ Release history of the `JarvisPLOT` distribution (import package `jarvisplot`,
 CLI `jplot`). User guides and reference documentation are available in
 [Jarvis-Books `Docs/Jarvis-PLOT/`](https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/README.md).
 
+## Unreleased
+
+### Added
+
+- Add the optional BeefCOT desktop grid preset for Web rectangles, pies,
+  half pies, and the new full-width and two-up colorbar cards.
+- Add a native right Y axis to Web rectangular plots. Line and bar layers
+  share X and keep independent Y limits, labels, and tick formatting.
+- Export interactive Web columns, image and mesh cells, scatter points,
+  and line markers with source IDs, SVG hit regions, and axis transforms.
+- Add optional rounded Web column ends and isolated mesh cells, keeping
+  stacked bars and adjacent cells flush.
+- Allow plain inside pie labels with `label_box: false` and automatic
+  contrast against the slice.
+- Include runnable desktop examples and a 1440 px reference layout.
+
+### Changed
+
+- Round Web pie segment ends and inset each slice to maintain a 1.5 px seam.
+
+### Fixed
+
+- Bind a Web `imshow` layer directly to its native colorbar, including
+  signed values, missing cells, and all-zero color ranges.
+
 ## 2.1.15
 
 ### Added

@@ -32,11 +32,13 @@
     },
     "web1x1": {
         "rect": "&JP/jarvisplot/cards/web/1x1/rect.json",
+        "rectcmap": "&JP/jarvisplot/cards/web/1x1/rectcmap.json",
         "pie": "&JP/jarvisplot/cards/web/1x1/pie.json",
         "half_pie": "&JP/jarvisplot/cards/web/1x1/half_pie.json"
     },
     "web2x1": {
         "rect": "&JP/jarvisplot/cards/web/2x1/rect.json",
+        "rectcmap": "&JP/jarvisplot/cards/web/2x1/rectcmap.json",
         "pie": "&JP/jarvisplot/cards/web/2x1/pie.json",
         "half_pie": "&JP/jarvisplot/cards/web/2x1/half_pie.json"
     },

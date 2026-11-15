@@ -96,7 +96,7 @@ def _transform_exports(transform: Any) -> bool:
     return any(isinstance(step, Mapping) and ("to_csv" in step or "to_parquet" in step) for step in transform)
 
 
-def _block_runtime_projection(preprocessor, layer: Mapping, entry: Mapping) -> Set[str]:
+def _block_runtime_projection(preprocessor, layer: Mapping, entry: Mapping, *, web_rect=False) -> Set[str]:
     """The columns the render pipeline itself will keep for this data block.
 
     Read from the preprocessor's own projection, so the plan can never be
@@ -106,7 +106,12 @@ def _block_runtime_projection(preprocessor, layer: Mapping, entry: Mapping) -> S
         return set()
     try:
         transform = preprocessor._effective_transform(entry.get("source"), entry.get("transform"))
-        projection = preprocessor._runtime_projection(transform, preprocessor.layer_demand_columns(layer))
+        demand = preprocessor.layer_demand_columns(layer)
+        if web_rect:
+            from .web_style import web_grid_columns
+
+            demand = [*demand, *web_grid_columns(layer)]
+        projection = preprocessor._runtime_projection(transform, demand)
     except Exception:
         return set()
     return set(projection or ())
@@ -132,11 +137,15 @@ def plan_dataset_required_columns(core) -> None:
         return
     ds_names = {str(dts.name): dts for dts in core.dataset}
     from .forest_contract import plan_forest_sources
+    from .web_style import is_web_rect_style, web_id_columns
     forest_plan = plan_forest_sources(core.yaml.config)
     for name, plan in forest_plan.items():
         if name in ds_names:
             ds_names[name].literal_columns = plan['literal_columns']
             ds_names[name].preserve_empty_strings = True
+    for name, columns in web_id_columns(core.yaml.config).items():
+        if name in ds_names:
+            ds_names[name].literal_columns = ds_names[name].literal_columns | columns
     if not column_pruning_enabled():
         for dts in core.dataset:
             dts.set_required_columns(None, retained=None)
@@ -184,6 +193,7 @@ def plan_dataset_required_columns(core) -> None:
             layers = bundle.get("Layers", [])
         if not isinstance(layers, list):
             continue
+        web_rect = is_web_rect_style(fig.get('style'))
         for layer in layers:
             if not isinstance(layer, Mapping):
                 continue
@@ -199,7 +209,7 @@ def plan_dataset_required_columns(core) -> None:
                 cols = set(layer_cols)
                 cols.update(_transform_columns(entry.get("transform", None)))
                 if not by_name:
-                    cols.update(_block_runtime_projection(preprocessor, layer, entry))
+                    cols.update(_block_runtime_projection(preprocessor, layer, entry, web_rect=web_rect))
                 global_layer_cols.update(cols)
                 open_ended = by_name or _transform_needs_all_columns(entry.get("transform", None))
                 for item in _source_names(entry.get("source")):
@@ -274,6 +284,8 @@ def prepare_usage_plan(core):
     if not isinstance(figures, list):
         figures = []
 
+    from .web_style import is_web_rect_style, web_layer_visible
+
     for fig in figures:
         if not isinstance(fig, dict):
             continue
@@ -287,8 +299,9 @@ def prepare_usage_plan(core):
         layers = fig.get("layers", [])
         if not isinstance(layers, list):
             continue
+        web_rect = is_web_rect_style(fig.get('style'))
         for layer in layers:
-            if not isinstance(layer, dict):
+            if not isinstance(layer, dict) or (web_rect and not web_layer_visible(layer)):
                 continue
             if is_pie_layer(layer):
                 continue

@@ -1,0 +1,5 @@
+cell_id,__grid_ix__,__grid_iy__,__grid_nx__,__grid_ny__,__grid_xmin__,__grid_xmax__,__grid_ymin__,__grid_ymax__,value
+negative,0,0,4,1,-0.5,3.5,-0.5,0.5,-70
+zero,1,0,4,1,-0.5,3.5,-0.5,0.5,0
+missing,2,0,4,1,-0.5,3.5,-0.5,0.5,
+isolated,3,0,4,1,-0.5,3.5,-0.5,0.5,34

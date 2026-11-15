@@ -7,27 +7,197 @@ CSS_DPI = 96
 WEB_VARIANTS = ('1x1', '2x1', '3x1', '4x1', '6x1')
 WEB_FAMILIES = tuple(f'web{size}' for size in WEB_VARIANTS)
 WEB_PIE_CARDS = ('pie', 'half_pie')
+WEB_GRID_PRESETS = ('legacy', 'beefcot')
+WEB_RIGHT_AXIS = 'ax_right'
+WEB_MARK_METHODS = ('bar', 'imshow', 'pcolor', 'pcolormesh', 'plot', 'scatter')
+WEB_GRID_COLUMNS = (
+    '__grid_ix__', '__grid_iy__', '__grid_nx__', '__grid_ny__', '__grid_bin__',
+    '__grid_xmin__', '__grid_xmax__', '__grid_ymin__', '__grid_ymax__',
+    '__grid_xscale__', '__grid_yscale__', '__grid_objective__',
+)
 
 
-def size_web_card(card):
+def web_grid_columns(layer):
+    return WEB_GRID_COLUMNS if layer.get('method') in ('imshow', 'pcolor', 'pcolormesh') else ()
+
+
+def is_web_rect_style(style):
+    from .Figure.style_runtime import normalize_style_tokens
+
+    tokens = normalize_style_tokens(style)
+    return isinstance(tokens, list) and bool(tokens) and tokens[0] in WEB_FAMILIES and (
+        len(tokens) == 1 or tokens[1] in ('rect', 'rectcmap')
+    )
+
+
+def web_layer_visible(layer):
+    style = layer.get('style')
+    return layer.get('enable', True) and (not isinstance(style, dict) or style.get('visible', True))
+
+
+def web_id_columns(config):
+    """Keep direct CSV row IDs lexical, including leading zeroes."""
+    sources = {}
+    for figure in config.get('Figures') or ():
+        if not isinstance(figure, dict) or not figure.get('enable', True) or not is_web_rect_style(figure.get('style')):
+            continue
+        for layer in figure.get('layers') or ():
+            if not isinstance(layer, dict) or layer.get('method') not in WEB_MARK_METHODS:
+                continue
+            mapping = (layer.get('coordinates') or {}).get('id')
+            column = mapping.get('expr') if isinstance(mapping, dict) else None
+            if not isinstance(column, str) or not column.isidentifier():
+                continue
+            for block in layer.get('data') or ():
+                if not isinstance(block, dict):
+                    continue
+                names = block.get('source')
+                for name in [names] if isinstance(names, str) else names or ():
+                    sources.setdefault(name, set()).add(column)
+    return sources
+
+
+def validate_web_figure(info, family, variant, *, interaction=False):
+    """Validate options whose availability depends on the resolved style card."""
+    from math import isfinite
+
+    frame = info.get('frame') or {}
+    secondary = WEB_RIGHT_AXIS in frame
+    web = family in WEB_FAMILIES
+    context = f"figure {info.get('name')!r}"
+    if 'web_grid' in info and (not web or info['web_grid'] not in WEB_GRID_PRESETS):
+        raise ValueError(f'{context}: web_grid must be legacy or beefcot on a web style card')
+    if info.get('web_grid') == 'beefcot' and (
+        'figsize' in frame.get('figure', {}) or 'rect' in frame.get('axes', {}).get('ax', {})
+        or 'rect' in frame.get('axes', {}).get('axc', {})
+    ):
+        raise ValueError(f'{context}: the beefcot preset owns the canvas and axes rectangles')
+    if secondary and (not web or variant != 'rect'):
+        raise ValueError(f'{context}: axes {WEB_RIGHT_AXIS!r} requires a web rect style')
+    if secondary:
+        right = frame[WEB_RIGHT_AXIS]
+        if not isinstance(right, dict):
+            raise ValueError(f'{context}: axes {WEB_RIGHT_AXIS!r} settings must be a mapping')
+        unsupported = set(right) - {'ylim', 'labels', 'ticks', 'spines'}
+        if unsupported:
+            raise ValueError(f'{context}: axes {WEB_RIGHT_AXIS!r} does not support {sorted(unsupported)}')
+        if set(right.get('ticks', {})) - {'y', 'both', 'major', 'minor'}:
+            raise ValueError(f'{context}: axes {WEB_RIGHT_AXIS!r} owns only Y ticks')
+        if set(right.get('labels', {})) - {'y', 'ylabel'}:
+            raise ValueError(f'{context}: axes {WEB_RIGHT_AXIS!r} owns only a Y label')
+        axes = frame.get('axes', {})
+        if WEB_RIGHT_AXIS in axes or any(name.startswith('axc') for name in axes):
+            raise ValueError(f'{context}: axes {WEB_RIGHT_AXIS!r} needs the shared plot rectangle and its own right margin')
+        primary = frame.get('ax', {})
+        for axis, settings in (('ax', primary), (WEB_RIGHT_AXIS, right)):
+            limits = settings.get('ylim')
+            if limits is not None and not (
+                isinstance(limits, (tuple, list)) and len(limits) == 2
+                and all(isinstance(n, (float, int)) and not isinstance(n, bool) and isfinite(n) for n in limits)
+                and limits[0] < limits[1]
+            ):
+                raise ValueError(f'{context}: axes {axis!r} ylim needs two increasing finite numbers')
+        if any(primary.get(key, 'linear') != 'linear' for key in ('xscale', 'yscale')):
+            raise ValueError(f'{context}: axes {WEB_RIGHT_AXIS!r} requires linear shared X and primary Y scales')
+    for layer in info.get('layers') or ():
+        if not isinstance(layer, dict):
+            continue
+        axis = layer.get('axes')
+        method = layer.get('method', 'scatter')
+        where = f"{context}, layer {layer.get('name')!r}, axes {axis!r}"
+        if 'enable' in layer and (not web or variant not in ('rect', 'rectcmap')):
+            raise ValueError(f'{where}: layer enable is available only on web rectangular styles')
+        if axis == WEB_RIGHT_AXIS and not secondary:
+            raise ValueError(f'{where}: declare frame.{WEB_RIGHT_AXIS} first')
+        if secondary and (axis not in ('ax', WEB_RIGHT_AXIS) or method not in ('plot', 'bar')):
+            raise ValueError(f'{where}: a dual-axis figure accepts only plot and bar layers on ax and {WEB_RIGHT_AXIS}')
+        style = layer.get('style') or {}
+        if 'radius_px' in style:
+            radius = style['radius_px']
+            if (not web or method not in ('bar', 'pcolor', 'pcolormesh') or isinstance(radius, bool)
+                    or not isinstance(radius, (int, float)) or not isfinite(radius) or radius < 0):
+                raise ValueError(f'{where}: style.radius_px needs a nonnegative number on a web bar or mesh layer')
+        if 'interaction' in layer and (not web or variant not in ('rect', 'rectcmap') or method not in WEB_MARK_METHODS):
+            raise ValueError(f'{where}: layer interaction settings require a supported web rectangular mark')
+        if interaction and web and method in WEB_MARK_METHODS:
+            unsupported = {'transform', 'clip_path', 'clip_expr', 'clip_where'} & set(style)
+            if unsupported:
+                raise ValueError(f'{where}: interactive {method} does not support {sorted(unsupported)}')
+            if method == 'imshow' and style.get('interpolation', 'nearest') not in ('nearest', 'none'):
+                raise ValueError(f'{where}: interactive image cells need nearest or none interpolation')
+        if secondary:
+            unsupported = {'transform', 'clip_path', 'clip_expr', 'clip_where', 'xerr', 'yerr'} & (
+                set(style) | set(layer.get('coordinates') or {})
+            )
+            if unsupported:
+                raise ValueError(f'{where}: dual-axis {method} does not support {sorted(unsupported)}')
+    if web and variant in ('rect', 'rectcmap'):
+        for axis, settings in frame.items():
+            if not isinstance(settings, dict):
+                continue
+            for direction in ('x', 'y'):
+                ticks = settings.get('ticks', {}).get(direction, {})
+                positions = ticks.get('positions', ticks.get('pos'))
+                labels = ticks.get('labels', ticks.get('labs'))
+                if positions is not None and not (
+                    isinstance(positions, (list, tuple)) and
+                    all(isinstance(value, (int, float)) and isfinite(value) for value in positions)
+                ):
+                    raise ValueError(f'{context}: axes {axis!r} {direction} tick positions must be finite numbers')
+                if labels is not None and not (
+                    isinstance(labels, (tuple, list)) and positions is not None and len(labels) == len(positions)
+                ):
+                    raise ValueError(f'{context}: axes {axis!r} {direction} tick labels must match the tick positions')
+                if 'format' in ticks:
+                    try:
+                        if not isinstance(ticks['format'], str) or {'labels', 'labs'} & ticks.keys():
+                            raise ValueError('format requires a string and no explicit labels')
+                        for value in (-10000, 0, 1.25):
+                            ticks['format'].format(x=value)
+                    except (IndexError, KeyError, AttributeError, ValueError) as exc:
+                        raise ValueError(f'{context}: axes {axis!r} invalid {direction} tick format: {exc}') from exc
+    return secondary
+
+
+def size_web_card(card, preset='legacy', *, right_axis=False):
     geometry = card['Geometry']
     columns = geometry['columns']
     height = geometry['height_px']
     page_width = geometry['page_width_px']
     inset = geometry['page_inset_px']
     gap = geometry['column_gap_px']
-    track_width = (page_width - 2 * inset - 11 * gap) / 12
+    tracks = 12
+    if preset == 'beefcot':
+        inset, gap, tracks = 104, 16, 14
+        track_width = 88
+    else:
+        track_width = (page_width - 2 * inset - 11 * gap) / tracks
     css_width = columns * track_width + (columns - 1) * gap
     width = floor(css_width + 0.5)
-    geometry.update(css_width_px=css_width, width_px=width)
+    geometry.update(grid_preset=preset, css_width_px=css_width, width_px=width,
+                    page_inset_px=inset, column_gap_px=gap, page_columns=tracks,
+                    track_width_px=track_width)
 
     # Backend lengths use inches/points. The card and the browser use pixels.
     frame = card['Frame']
     frame['figure'].update(figsize=[width / CSS_DPI, height / CSS_DPI], dpi=CSS_DPI)
     if 'axes_insets_px' in geometry:
         left, bottom, right, top = geometry['axes_insets_px']
-        frame['axes']['ax']['rect'] = [left / width, bottom / height,
-                                      1 - (left + right) / width, 1 - (bottom + top) / height]
+        colorbar = 'axc' in frame['axes']
+        if preset == 'beefcot':
+            left = 104 if columns == 12 else max(left, 54)
+            right = max(right, 16)
+            for options in frame['ax']['labels'].values():
+                options['fontsize'] = max(options.get('fontsize', 0), 9.75)
+        if right_axis or colorbar:
+            right = 104 if preset == 'beefcot' and columns == 12 else max(right, 84)
+        geometry['resolved_insets_px'] = [left, bottom, right, top]
+        axes = frame['axes']
+        axes['ax']['rect'] = [left / width, bottom / height,
+                              1 - (left + right) / width, 1 - (bottom + top) / height]
+        if colorbar:
+            axes['axc']['rect'] = [(width - right + 16) / width, bottom / height,
+                                   12 / width, axes['ax']['rect'][3]]
     return card
 
 
@@ -43,3 +213,6 @@ def apply_web_fonts(frame, families):
     for label in axis.get('labels', {}).values():
         label['fontfamily'] = available
     axis['legend']['prop']['family'] = available
+    if 'axc' in frame:
+        frame['axc']['ticks']['both']['labelfontfamily'] = available
+        frame['axc']['label']['fontfamily'] = available

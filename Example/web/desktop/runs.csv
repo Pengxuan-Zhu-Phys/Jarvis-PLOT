@@ -1,0 +1,4 @@
+run_id,x,total_profit,profit_per_kg,all_zero,flat
+loss,2,-1200,-0.20,0,4
+optimized,0,62000,8.40,0,4
+random,1,58000,7.90,0,4

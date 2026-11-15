@@ -582,6 +582,10 @@ def _load_layer_data(fig, layer):
     if fig.preprocessor is not None:
         try:
             layer_demand = fig.preprocessor.layer_demand_columns(layer)
+            if getattr(fig, '_web_rect', False):
+                from ..web_style import web_grid_columns
+
+                layer_demand = [*layer_demand, *web_grid_columns(layer)]
         except Exception:
             layer_demand = None
 
@@ -849,6 +853,7 @@ def render_layer(fig, ax, layer_info):
                 child_style["label"] = label
             child["style"] = child_style
             child["data"] = block_data
+            child["series_key"] = f"{layer_info['name']}:{key}"
             rendered.append(render_layer(fig, ax, child))
         return rendered
 
@@ -993,6 +998,12 @@ def render_layer(fig, ax, layer_info):
             if method_key in _GRID_TABLE_METHODS:
                 style["__df__"] = df
             style.pop("interp", None)
+            if getattr(fig, '_web_rect', False):
+                from ..web_style import WEB_MARK_METHODS
+                from .web_rect_runtime import draw_web_mark
+
+                if method_key in WEB_MARK_METHODS:
+                    return draw_web_mark(fig, ax, layer_info, method, style, df, layer_clip_path)
             return _call_with_layer_clip(ax, layer_clip_path, method, **style)
 
     else:

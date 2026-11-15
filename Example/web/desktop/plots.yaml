@@ -1,0 +1,224 @@
+version: '0.3'
+DataSet:
+  - {name: runs, path: ./runs.csv, type: csv}
+  - {name: cuts, path: ./cuts.csv, type: csv}
+  - {name: heat, path: ./heat.csv, type: csv}
+  - {name: shares, path: ./shares.csv, type: csv}
+Figures:
+  - &profit_plot
+    name: profit
+    style: [web1x1, rect]
+    web_grid: beefcot
+    frame:
+      ax:
+        title: MLA profit by experiment
+        xlim: [-0.5, 2.5]
+        ylim: [-10000, 70000]
+        labels: {x: Saved experiment, y: Total profit (AUD)}
+        ticks:
+          x: {positions: [0, 1, 2], labels: [Optimized, Random, Loss]}
+          y: {positions: [-10000, 0, 20000, 40000, 60000], format: '${x:,.0f}'}
+      ax_right:
+        ylim: [-2, 10]
+        labels: {y: Profit per kg (AUD/kg), ylabel: {color: '#a56b42'}}
+        ticks:
+          y: {positions: [-2, 0, 2, 4, 6, 8, 10], format: '{x:.0f}', labelcolor: '#a56b42'}
+    layers:
+      - &total
+        name: total_profit
+        axes: ax
+        method: plot
+        data: [{source: runs}]
+        coordinates: {id: {expr: run_id}, x: {expr: x}, y: {expr: total_profit}}
+        style: {marker: o, color: '#1f4d3a', linewidth: 2, markersize: 6}
+        legend: {object: total, label: Total profit}
+        interaction: {accessible: true, units: {y: AUD}}
+      - &per_kg
+        name: profit_per_kg
+        axes: ax_right
+        method: plot
+        data: [{source: runs}]
+        coordinates: {id: {expr: run_id}, x: {expr: x}, y: {expr: profit_per_kg}}
+        style: {marker: D, color: '#a56b42', linewidth: 2, markersize: 5}
+        legend: {object: rate, label: Profit per kg}
+        interaction: {accessible: true, units: {y: AUD/kg}}
+  - <<: *profit_plot
+    name: profit_right_only
+    layers:
+      - <<: *total
+        enable: false
+      - *per_kg
+  - name: constant_lines
+    style: [web2x1, rect]
+    web_grid: beefcot
+    frame:
+      ax: {title: Zero and constant series, labels: {y: Zero (AUD)}}
+      ax_right: {labels: {y: Constant (AUD/kg)}}
+    layers:
+      - <<: *total
+        name: all_zero
+        coordinates: {id: {expr: run_id}, x: {expr: x}, y: {expr: all_zero}}
+        legend: {object: zero, label: Zero}
+      - <<: *per_kg
+        name: flat
+        coordinates: {id: {expr: run_id}, x: {expr: x}, y: {expr: flat}}
+        legend: {object: flat, label: Constant}
+  - &cut_weights
+    name: cut_weights
+    style: [web1x1, rect]
+    web_grid: beefcot
+    frame: &cut_frame
+      ax: &cut_x
+        title: Cuts weight produced
+        labels: {x: 'Purchase price (AUD/kg)', y: Total weight (kg)}
+        ticks:
+          x:
+            positions: [0, 1, 2]
+            labels: ["Long cut name\nBoneless striploin", Brisket, Rib]
+            labelrotation: 20
+            labelrotation_mode: anchor
+            labelha: right
+      ax_right: {labels: {y: Average weight (kg per piece)}}
+    layers:
+      - name: total_weight
+        axes: ax
+        method: bar
+        data: [{source: cuts}]
+        coordinates: {id: {expr: cut_id}, x: {expr: x - 0.16}, height: {expr: total_kg}}
+        style: {width: 0.28, radius_px: 5, color: '#1f4d3a'}
+        legend: {object: total, label: Total weight}
+        interaction: {units: {y: kg}}
+      - name: average_weight
+        axes: ax_right
+        method: bar
+        data: [{source: cuts}]
+        coordinates: {id: {expr: cut_id}, x: {expr: x + 0.16}, height: {expr: average_kg}}
+        style: {width: 0.28, radius_px: 3, color: '#a56b42'}
+        legend: {object: average, label: Average weight}
+        interaction: {units: {y: kg/piece}}
+  - <<: *cut_weights
+    name: cut_weights_zoom
+    frame:
+      <<: *cut_frame
+      ax:
+        <<: *cut_x
+        xlim: [-0.4, 1.4]
+  - name: stacked_columns
+    style: [web2x1, rect]
+    web_grid: beefcot
+    frame:
+      ax: {title: Rounded exposed ends, labels: {y: Weight (kg)}}
+    layers:
+      - name: base
+        axes: ax
+        method: bar
+        coordinates: {id: [stack, negative, square], x: [0, 1, 2], height: [2, -3, 1]}
+        style: {width: 0.5, radius_px: 6, color: '#1f4d3a'}
+      - name: top
+        axes: ax
+        method: bar
+        coordinates: {id: [stack], x: [0], height: [1], bottom: [2]}
+        style: {width: 0.5, radius_px: 6, color: '#a56b42'}
+      - name: square
+        axes: ax
+        method: bar
+        coordinates: {id: [square], x: [3], height: [1]}
+        style: {width: 0.5, radius_px: 0, color: '#56806b'}
+  - &heatmap
+    name: heatmap
+    style: [web1x1, rectcmap]
+    web_grid: beefcot
+    frame: &heat_frame
+      ax: {title: Weight variance by cut, labels: {x: Cut index, y: Batch}}
+      axc:
+        label: {ylabel: Deviation (kg)}
+        color: {cmap: viridis, vmin: -70, vmax: 70}
+        ticks:
+          y: {positions: [-70, 0, 70], format: '{x:+.0f}'}
+    layers:
+      - &image
+        name: variance
+        axes: ax
+        method: imshow
+        colorbar: axc
+        data: [{source: heat}]
+        coordinates: {id: {expr: cell_id}, z: {expr: value}}
+        interaction: {accessible: true, units: {z: kg}}
+  - <<: *heatmap
+    name: heatmap_two_up
+    style: [web2x1, rectcmap]
+  - <<: *heatmap
+    name: heatmap_zoom
+    style: [web2x1, rectcmap]
+    frame:
+      <<: *heat_frame
+      ax: {title: Zoomed weight variance, xlim: [-0.1, 1.3], ylim: [-0.4, 0.4]}
+  - <<: *heatmap
+    name: heatmap_zero
+    style: [web2x1, rectcmap]
+    frame:
+      ax: {title: All-zero image}
+      axc: {label: {ylabel: Deviation (kg)}}
+    layers:
+      - <<: *image
+        coordinates: {id: {expr: cell_id}, z: {expr: '__grid_ix__ * 0'}}
+  - <<: *heatmap
+    name: heatmap_cells
+    style: [web2x1, rectcmap]
+    layers:
+      - <<: *image
+        method: pcolormesh
+        coordinates:
+          id: {expr: cell_id}
+          x: {expr: __grid_ix__}
+          y: {expr: __grid_iy__}
+          z: {expr: value}
+        style: {radius_px: 7}
+  - &bubble
+    name: bubble
+    style: [web2x1, rectcmap]
+    web_grid: beefcot
+    frame:
+      ax: {title: Average weight and total production, labels: {x: Cut index, y: Average weight (kg)}}
+      axc: {label: {ylabel: Total weight (kg)}, color: {cmap: viridis}}
+    layers:
+      - name: cut_weights
+        axes: ax
+        method: scatter
+        colorbar: axc
+        data: [{source: cuts}]
+        coordinates: {id: {expr: cut_id}, x: {expr: x}, y: {expr: average_kg}, c: {expr: total_kg}, s: {expr: total_kg}}
+        style: {marker: o}
+        interaction: {accessible: true, units: {y: kg/piece, z: kg}}
+  - <<: *bubble
+    name: bubble_full
+    style: [web1x1, rectcmap]
+  - &ring
+    name: half_ring_a
+    style: [web3x1, half_pie]
+    web_grid: beefcot
+    frame: {ax: {title: Product weight share · Optimized}}
+    layers:
+      - &weight_share
+        name: weight_share
+        method: pie
+        axes: ax
+        data: [{source: shares}]
+        coordinates: {id: id, label: label, value: optimized, color: color}
+        style: {inner_radius: 0.5, labels: inside, label_box: false}
+  - <<: *ring
+    name: half_ring_b
+    frame: {ax: {title: Product weight share · Random}}
+    layers:
+      - <<: *weight_share
+        coordinates: {id: id, label: label, value: random, color: color}
+  - <<: *ring
+    name: half_ring_c
+    frame: {ax: {title: Product weight share · Loss}}
+    layers:
+      - <<: *weight_share
+        coordinates: {id: id, label: label, value: loss, color: color}
+output:
+  dir: ./figures
+  formats: [svg, png, pdf, jpeg]
+  interaction: true

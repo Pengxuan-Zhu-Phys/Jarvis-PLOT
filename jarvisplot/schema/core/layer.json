@@ -5,6 +5,29 @@
   "type": "object",
   "x-jarvis-zone": "closed",
   "properties": {
+    "enable": {
+      "type": "boolean",
+      "default": true,
+      "description": "Web-only visibility switch. Disabled layers do not contribute to automatic ranges or legends."
+    },
+    "interaction": {
+      "type": "object",
+      "x-jarvis-zone": "closed",
+      "additionalProperties": false,
+      "properties": {
+        "units": {
+          "type": "object",
+          "x-jarvis-zone": "closed",
+          "additionalProperties": {"type": "string"},
+          "description": "Units by value key, e.g. y: AUD/kg or z: kg."
+        },
+        "accessible": {
+          "type": "boolean",
+          "description": "Add a focusable SVG hit target with an accessible title."
+        }
+      },
+      "description": "Metadata for web rectangular marks when output.interaction is true. Map a stable input ID via coordinates.id."
+    },
     "name": {
       "$ref": "https://jarvis-plot.org/schema/v2/core/common.json#/$defs/identifier",
       "description": "Layer name. Also the stable address used by `jplot config set`."

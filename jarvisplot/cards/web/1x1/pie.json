@@ -21,7 +21,9 @@
       "inset_px": 12,
       "title_gap_px": 8,
       "legend_gap_px": 10,
-      "separator_pt": 0.75
+      "separator_pt": 0.75,
+      "slice_gap_px": 1.5,
+      "corner_radius_px": 5
     }
   },
   "Contract": {"axes": ["ax"], "geometry": "css_px", "layout": "circle", "exclusive": true, "note": "Web pie figure with one pie layer."}

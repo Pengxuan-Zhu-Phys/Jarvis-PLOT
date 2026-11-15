@@ -100,6 +100,61 @@ def test_web_cli_exports_and_stable_hit_regions(tmp_path):
     sidecar = json.loads((figures / 'web3x1.interaction.json').read_text())
     assert [mark['row_id'] for mark in sidecar['marks']] == ['001', '002']
 
+    cfg['Figures'][0]['layers'][0]['style']['label_box'] = False
+    (tmp_path / 'plot.yaml').write_text(yaml.safe_dump(cfg))
+    (tmp_path / 'shares.csv').write_text('id,label,weight,color\n001,Light,1,#90ed7d\n002,Dark,1,#434348\n')
+    assert json.loads(cli('doctor', 'plot.yaml', '--json'))['ok'] is True
+    cli('plot.yaml')
+    svg = (figures / 'web3x1.svg').read_text()
+    labels = [group for group in re.split(r'<g id="text_\d+">', svg)
+              if '<!-- Light -->' in group or '<!-- Dark -->' in group]
+    assert len(labels) == 2
+    assert all('id="patch_' not in label for label in labels)
+    assert '<!-- Light -->' in labels[0]
+    assert '<!-- Dark -->' in labels[1] and 'fill: #ffffff' in labels[1]
+
+
+def test_web_slices_inset_the_whole_border_and_round_the_corners():
+    from math import cos, pi, radians, sin
+
+    from jarvisplot.Figure.pie_runtime import sector_path
+
+    quarter = sector_path(0, radians(90), 1, 0, 0.08)
+    assert quarter.contains_point((cos(radians(45)) * 0.95, sin(radians(45)) * 0.95))
+    assert not quarter.contains_point((1, 0))
+    assert not quarter.contains_point((0, 1))
+
+    inset = 0.02
+    band = sector_path(0, pi / 2, 1, 0.5, 0.04, inset)
+    mid = cos(pi / 4)
+    assert band.contains_point((0.75 * mid, 0.75 * mid))
+    assert not band.contains_point((0.995 * mid, 0.995 * mid))
+    assert not band.contains_point((0.505 * mid, 0.505 * mid))
+    assert not band.contains_point((0.8, 0.0))
+    assert not band.contains_point((0.8, 0.01))
+    assert band.contains_point((0.8, 0.05))
+    # The sharp inset corner is cut off by the fillet.
+    assert not band.contains_point((0.97, 0.03))
+
+    left = sector_path(0, pi / 2, 1, 0.5, 0.03, inset)
+    right = sector_path(pi / 2, pi, 1, 0.5, 0.03, inset)
+    for height in (0.60, 0.75, 0.92):
+        assert not left.contains_point((0.0, height))
+        assert not right.contains_point((0.0, height))
+        assert not left.contains_point((0.01, height))
+        assert left.contains_point((0.05, height))
+        assert right.contains_point((-0.05, height))
+
+    turned = sector_path(2.0, 2.0 + pi / 2, 1, 0.5, 0.03, inset)
+    assert turned.contains_point((0.75 * cos(2.0 + pi / 4), 0.75 * sin(2.0 + pi / 4)))
+    wide = sector_path(0, radians(216), 1, 0, 0.04, inset)
+    assert wide.contains_point((cos(radians(108)) * 0.6, sin(radians(108)) * 0.6))
+    assert not wide.contains_point((0.5, 0.0))
+    assert not wide.contains_point((0.0, 0.0))
+    narrow = sector_path(0, radians(36), 1, 0.55, 0.04, inset)
+    assert narrow.contains_point((0.78 * cos(radians(18)), 0.78 * sin(radians(18))))
+    assert sector_path(0, 0.01, 1, 0.55, 0.05, 0.05) is None
+
 
 def test_duplicate_id_is_rejected_even_on_a_zero_row(tmp_path):
     cfg = yaml.safe_load((EXAMPLE / 'plot.yaml').read_text())

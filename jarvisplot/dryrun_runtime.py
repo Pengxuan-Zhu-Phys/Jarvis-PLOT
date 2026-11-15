@@ -171,6 +171,7 @@ def _dryrun_config(
     # share_data names that were not materialised because their producer
     # transform is heavy and skipped in dryrun.
     incomplete_sources: set[str] = set()
+    from .web_style import is_web_rect_style, web_layer_visible
 
     twin_root = None
     if with_data:
@@ -220,8 +221,9 @@ def _dryrun_config(
             )
             continue
         frame = figure.get("frame") if isinstance(figure.get("frame"), dict) else {}
+        web_rect = is_web_rect_style(figure.get('style'))
         for layer_index, layer in enumerate(figure.get("layers") or ()):
-            if not isinstance(layer, dict):
+            if not isinstance(layer, dict) or (web_rect and not web_layer_visible(layer)):
                 continue
             obs, twin_meta, skipped = _observe_layer(
                 figure_name=fig_name,
@@ -234,6 +236,7 @@ def _dryrun_config(
                 twin_root=twin_root,
                 incomplete_sources=incomplete_sources,
                 source_heavy=dataset_heavy,
+                web_interaction=web_rect and (work.get('output') or {}).get('interaction', False),
             )
             if skipped:
                 for step_name in skipped:
@@ -329,7 +332,9 @@ def _load_datasets(
     meta: dict[str, Any] = {}
     frames: dict[str, Any] = {}
     from .forest_contract import plan_forest_sources, load_forest_tables
+    from .web_style import web_id_columns
     forest_plan = plan_forest_sources(config)
+    web_ids = web_id_columns(config)
     forest_frames = {}
     forest_heavy = {}
     if forest_plan:
@@ -404,6 +409,9 @@ def _load_datasets(
                 spec.pop("transform", None)
                 loader.setinfo(spec, rootpath=base_dir, eager=True)
                 df = loader.get_data()
+            elif kind == 'csv' and name in web_ids:
+                tables = [pd.read_csv(path, dtype=dict.fromkeys(web_ids[name], str)) for path in resolved]
+                df = pd.concat(tables, ignore_index=True, sort=False) if len(tables) > 1 else tables[0]
             else:
                 tables = [load_dataframe(str(path), kind=kind) for path in resolved]
                 df = pd.concat(tables, ignore_index=True, sort=False) if len(tables) > 1 else tables[0]
@@ -615,6 +623,7 @@ def _observe_layer(
     twin_root: Path | None = None,
     incomplete_sources: set[str] | None = None,
     source_heavy: Mapping[str, list[str]] | None = None,
+    web_interaction: bool = False,
 ) -> tuple[LayerObservation | None, dict[str, Any] | None, list[str]]:
     """Return ``(obs, twin_meta, heavy_step_names_skipped)``.
 
@@ -766,6 +775,19 @@ def _observe_layer(
             )
 
     incomplete = bool(heavy_skipped) or incomplete_source_seen
+    coordinates = layer.get('coordinates') or {}
+    if web_interaction and not incomplete and 'id' in coordinates:
+        from .Figure.web_interaction import validate_mark_ids
+        from .web_style import WEB_MARK_METHODS
+
+        if method in WEB_MARK_METHODS:
+            try:
+                separate = layer.get('combine') in ('separate', 'seperate')
+                for table in block_frames if separate else [df]:
+                    ids = _eval_axis(table, coordinates, 'id') if isinstance(coordinates['id'], Mapping) else coordinates['id']
+                    validate_mark_ids(ids, len(table), layer_name, layer.get('axes'))
+            except ValueError as exc:
+                bag.error('JP-WEB-001', f'$.Figures[{figure_name}].layers[{layer_index}].coordinates.id', str(exc))
     obs = observe_layer_dataframe(
         figure=figure_name,
         layer=layer,

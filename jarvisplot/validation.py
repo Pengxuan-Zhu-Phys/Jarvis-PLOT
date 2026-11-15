@@ -171,6 +171,7 @@ def _check_pie_contracts(config, bag, styles):
 
 
 def _check_legend_contracts(config: dict[str, Any], bag: DiagnosticBag, *, base_dir=None) -> None:
+    from .web_style import WEB_RIGHT_AXIS, is_web_rect_style, web_layer_visible
     """Resolve declarative legend references without importing Matplotlib."""
     from .legend_cards import (
         merge_axes_legend, resolve_axes_legend, style_legend_defaults,
@@ -188,12 +189,18 @@ def _check_legend_contracts(config: dict[str, Any], bag: DiagnosticBag, *, base_
         frame = figure.get("frame") or {}
         if not isinstance(layers, list) or not isinstance(frame, dict):
             continue
+        web_rect = is_web_rect_style(figure.get('style'))
         defaults = style_legend_defaults(figure.get("style"))
         layer_axes = {layer.get("axes") for layer in layers if isinstance(layer, dict)
+                      and (not web_rect or web_layer_visible(layer))
                       and isinstance(layer.get("axes"), str)}
+        if WEB_RIGHT_AXIS in frame:
+            layer_axes.discard(WEB_RIGHT_AXIS)
         for axes in sorted(set(defaults) | set(frame) | layer_axes):
+            accepted = ('ax', WEB_RIGHT_AXIS) if axes == 'ax' and WEB_RIGHT_AXIS in frame else (axes,)
             indexed_layers = [(index, layer) for index, layer in enumerate(layers)
-                              if isinstance(layer, dict) and layer.get("axes") == axes]
+                              if isinstance(layer, dict) and (not web_rect or web_layer_visible(layer))
+                              and layer.get("axes") in accepted]
             axes_layers = [layer for _, layer in indexed_layers]
             settings = frame.get(axes)
             legend = defaults.get(axes, False)
@@ -307,6 +314,7 @@ def _check_style_axes(config: dict[str, Any], bag: DiagnosticBag) -> dict:
     from .utils.pathing import resolve_project_path
     from .Figure.style_runtime import normalize_style_tokens, resolve_style_bundle_payload
     from .pie_contract import has_pie_layer, is_pie_style, pie_style_tokens
+    from .web_style import WEB_FAMILIES, validate_web_figure
 
     styles = load_styles(lambda path: str(resolve_project_path(path)))
     for index, figure in enumerate(config.get("Figures") or ()):
@@ -318,7 +326,10 @@ def _check_style_axes(config: dict[str, Any], bag: DiagnosticBag) -> dict:
         try:
             if not has_pie and is_pie_style(tokens):
                 raise ValueError(f'style {tokens!r} requires method: pie')
-            _, _, bundle = resolve_style_bundle_payload(styles, tokens)
+            family, variant, bundle = resolve_style_bundle_payload(styles, tokens)
+            output = config.get('output')
+            validate_web_figure(figure, family, variant,
+                                interaction=isinstance(output, dict) and output.get('interaction', False))
             frame = bundle.get("Frame") or {}
             custom = figure.get("frame") or {}
             axes = set(frame) | set(custom)
@@ -327,7 +338,12 @@ def _check_style_axes(config: dict[str, Any], bag: DiagnosticBag) -> dict:
             for layer in figure.get("layers") or ():
                 if isinstance(layer, dict) and layer.get("axes") and layer["axes"] not in axes:
                     raise ValueError(f"layer {layer.get('name')!r} requests missing axes {layer['axes']!r}")
-        except (KeyError, TypeError, ValueError) as exc:
+                if family in WEB_FAMILIES and isinstance(layer, dict) and 'colorbar' in layer:
+                    colorbar = layer['colorbar']
+                    declared = set(frame.get('axes', {})) | set(custom.get('axes', {}))
+                    if colorbar not in declared or not str(colorbar).startswith('axc') or colorbar == 'axcorr':
+                        raise ValueError(f"layer {layer.get('name')!r} requests missing colorbar axes {colorbar!r}")
+        except (AttributeError, KeyError, TypeError, ValueError) as exc:
             bag.error("JP-VIZ-000", f"$.Figures[{index}].style", f"invalid style/axes: {exc}",
                       suggestion="Choose a style card with the layer's axes; see jplot cap styles --json.")
     return styles

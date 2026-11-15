@@ -248,7 +248,8 @@ def layer_uses_color(style: dict, coor: dict, method_key: str) -> bool:
 
 
 def collect_layer_color_range(
-    df, coor: dict, style: dict, *, scale: str | None = None, method_key: str | None = None
+    df, coor: dict, style: dict, *, scale: str | None = None, method_key: str | None = None,
+    literal_grid: bool = False,
 ):
     """Extract (data_min, data_max) for the colour channel of a single layer.
 
@@ -274,6 +275,8 @@ def collect_layer_color_range(
         arr = eval_dataframe_expression(df, coor["z"]["expr"], logger=None)
     elif isinstance(coor.get("c"), dict) and "expr" in coor["c"]:
         arr = eval_dataframe_expression(df, coor["c"]["expr"], logger=None)
+    elif literal_grid and key in ('imshow', 'pcolor', 'pcolormesh') and 'z' in coor:
+        arr = coor['z']
     elif "z" in style and not isinstance(style.get("z"), str):
         arr = style.get("z")
     elif "c" in style and not isinstance(style.get("c"), str):
@@ -343,7 +346,7 @@ def _validate_colorbar_limits(vmin, vmax, scale: str, logger=None):
     return vmin, vmax
 
 
-def precompute_colorbar_cb(color_cfg: dict, data_ranges: list, logger=None) -> dict:
+def precompute_colorbar_cb(color_cfg: dict, data_ranges: list, logger=None, *, expand_flat=False) -> dict:
     """Build the complete _cb state dict from frame color config + data ranges.
 
     vmin and vmax are resolved independently:
@@ -408,6 +411,13 @@ def precompute_colorbar_cb(color_cfg: dict, data_ranges: list, logger=None) -> d
 
     # --- Build norm ---
     if cb["vmin"] is not None and cb["vmax"] is not None:
+        if expand_flat and cb["vmin"] == cb["vmax"]:
+            value = cb['vmin']
+            if scale == 'log':
+                cb['vmin'], cb['vmax'] = value / 1.05, value * 1.05
+            else:
+                pad = abs(value) * 0.05 or 0.5
+                cb['vmin'], cb['vmax'] = value - pad, value + pad
         if scale in {"linear", "norm", "normalize", ""}:
             resolved = mcolors.Normalize(vmin=cb["vmin"], vmax=cb["vmax"])
         elif scale == "log":
@@ -494,10 +504,14 @@ def collect_and_attach_colorbar(
             style,
             scale=color_cfg.get("scale"),
             method_key=method_key,
+            literal_grid=getattr(fig, '_web_rect', False),
         )
-        if data_range != (None, None):
+        fixed_web_image = (getattr(fig, '_web_rect', False) and method_key == 'imshow'
+                           and color_cfg.get('vmin') is not None and color_cfg.get('vmax') is not None)
+        if data_range != (None, None) or fixed_web_image:
             axc._cb.update(
-                precompute_colorbar_cb(color_cfg, [data_range], logger=getattr(fig, "logger", None))
+                precompute_colorbar_cb(color_cfg, [data_range], logger=getattr(fig, "logger", None),
+                                       expand_flat=getattr(fig, '_web_rect', False))
             )
 
     if not axc._cb.get("used"):

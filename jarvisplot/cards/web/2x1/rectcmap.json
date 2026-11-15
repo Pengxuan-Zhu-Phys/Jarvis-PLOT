@@ -1,0 +1,35 @@
+{
+  "Frame": {
+    "figure": {"facecolor": "#f3f0e8"},
+    "axes": {"ax": {"facecolor": "#f3f0e8"}, "axc": {}},
+    "axc": {
+      "orientation": "vertical",
+      "ticks": {"ticks_position": "right", "both": {"labelsize": 9.75, "direction": "out"}},
+      "label": {"fontsize": 9.75, "fontweight": "bold", "labelpad": 6},
+      "color": {}
+    },
+    "ax": {
+      "spines": {"color": "#1c2420"},
+      "title_params": {"fontsize": 9, "fontweight": "bold", "color": "#1c2420"},
+      "ticks": {"both": {"labelsize": 9.75, "direction": "out"}},
+      "labels": {
+        "xlabel": {"fontsize": 9, "fontweight": "bold"},
+        "ylabel": {"fontsize": 9, "fontweight": "bold"}
+      },
+      "legend": {"enabled": false, "card": "compact", "fontsize": 9.75, "prop": {}}
+    }
+  },
+  "Debug": {},
+  "Style": {},
+  "Geometry": {
+    "page_width_px": 1440,
+    "page_inset_px": 22.75,
+    "column_gap_px": 20,
+    "axes_insets_px": [44, 40, 16, 30],
+    "font_families": ["Helvetica Neue", "Helvetica", "Inter", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "DejaVu Sans"],
+    "colors": ["#1f4d3a", "#56806b", "#a56b42", "#596d87", "#94667a", "#be9048", "#507976", "#736a61"],
+    "columns": 6,
+    "height_px": 360
+  },
+  "Contract": {"axes": ["ax", "axc"], "geometry": "css_px", "note": "Web rectangular panel with a vertical colorbar."}
+}

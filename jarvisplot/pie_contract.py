@@ -44,6 +44,7 @@ class PieInput:
     start_angle: float
     sweep: float
     labels: str
+    label_box: bool
     row_id: str | None
     color: str | None
     series: str
@@ -108,8 +109,8 @@ def pie_input(figure, config, *, styles=None):
             or not all(isinstance(name, str) and name.strip() for name in coordinates.values())):
         raise ValueError(f'{context}: coordinates require literal label and value columns, with optional id and color')
     options = layer.get('style', {})
-    if not isinstance(options, dict) or set(options) - {'inner_radius', 'start_angle', 'sweep', 'labels'}:
-        raise ValueError(f'{context}: pie layer style accepts inner_radius, start_angle, sweep and labels')
+    if not isinstance(options, dict) or set(options) - {'inner_radius', 'start_angle', 'sweep', 'labels', 'label_box'}:
+        raise ValueError(f'{context}: pie layer style accepts inner_radius, start_angle, sweep, labels and label_box')
     if style[0] in WEB_FAMILIES:
         if styles is None:
             from .core_assets import load_styles
@@ -134,6 +135,9 @@ def pie_input(figure, config, *, styles=None):
     labels = options.get('labels', 'legend')
     if labels not in ('legend', 'inside', 'none'):
         raise ValueError(f'{context}: style.labels must be legend, inside or none')
+    label_box = options.get('label_box', True)
+    if not isinstance(label_box, bool):
+        raise ValueError(f'{context}: style.label_box must be a boolean')
     output = config.get('output')
     interaction = output.get('interaction', False) if isinstance(output, dict) else False
     if not isinstance(interaction, bool):
@@ -142,7 +146,8 @@ def pie_input(figure, config, *, styles=None):
     if interaction and (not isinstance(series, str) or not series.strip() or 'id' not in coordinates):
         raise ValueError(f'{context}: output.interaction requires a layer name and coordinates.id')
     return PieInput(context, dataset, coordinates['label'], coordinates['value'], float(radius), start,
-                    float(sweep), labels, coordinates.get('id'), coordinates.get('color'), series or 'pie', interaction)
+                    float(sweep), labels, label_box, coordinates.get('id'), coordinates.get('color'),
+                    series or 'pie', interaction)
 
 
 def load_pie_slices(spec, *, base_dir):
