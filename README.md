@@ -5,7 +5,7 @@ but it can also be used as a **standalone scientific plotting tool**.
 
 It provides a simple command-line interface (CLI) to generate publication-quality figures from YAML configuration files, with most layout and style decisions handled by predefined profiles and style cards.
 
-Current source candidate: **2.1.15** (`jplot -v` reports the installed version).
+Current source candidate: **2.1.16** (`jplot -v` reports the installed version).
 Release history: [CHANGELOG.md](https://github.com/Pengxuan-Zhu-Phys/Jarvis-PLOT/blob/main/CHANGELOG.md). Design documents and specifications: [Jarvis-Books `Docs/Jarvis-PLOT/`](https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/README.md).
 
 ---
@@ -431,6 +431,23 @@ the canvas grows to fit their measured height. SVG units are points
 (`CSS px × 72/96`); display a raster at its CSS width rather than its
 high-DPI bitmap width. Both the SVG and its interaction overlay use the
 same final viewBox. See the [Web format contract](https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/specs/WEB_STYLE.md).
+
+From source candidate 2.1.16, `[web3x1, rect]` with `web_grid: beefcot_report`
+accepts `web_preset: diagnostic` (368 × 232 CSS px, growing in 8 px steps
+to preserve authored animal IDs) or `web_preset: hist_cover` (368 × 200,
+plot corners at `(40, 28)` and `(352, 156)`). Omit the option to retain the
+existing layout. These cards export CSS-pixel SVG viewBoxes and matching
+interaction coordinates; `output.dpi: 192` gives 2× PNGs. Per-layer native
+colors, markers and line styles keep their normal YAML precedence.
+
+Set `frame.ax.ticks.y.semantic: count` for nonnegative integer automatic
+ticks, including an empty plot containing only a threshold. Without an
+explicit range, an empty count axis uses 0–1. `semantic: continuous` keeps
+fractional values; explicit ticks and ranges take priority. Both BeefCOT Web
+grids support this per-axis option. Three self-contained examples are in
+[`Example/web/report-cards`](Example/web/report-cards), including an empty
+threshold chart. The [Web contract](https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/specs/WEB_STYLE.md)
+documents palette overrides and real-report comparison commands.
 
 Web cards use a light chart surface, titles sized for each span, and
 13 px tick and legend text. Rectangular plots place the legend in the

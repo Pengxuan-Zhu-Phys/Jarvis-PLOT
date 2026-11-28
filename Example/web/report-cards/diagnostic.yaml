@@ -1,0 +1,81 @@
+# Requires JarvisPLOT 2.1.16 source candidate or later.
+# Run: jplot Example/web/report-cards/diagnostic.yaml
+DataSet:
+- name: samples
+  path: samples.csv
+  type: csv
+output:
+  dir: ../../../Workshop/web-report-cards
+  dpi: 192
+  interaction: true
+  formats:
+  - svg
+  - png
+Figures:
+- name: compact-diagnostic
+  style:
+  - web3x1
+  - rect
+  web_grid: beefcot_report
+  web_preset: diagnostic
+  frame:
+    ax:
+      title: Isolation Forest / score projection
+      labels:
+        x: Side weight [kg]
+        y: Unusualness score
+  layers:
+  - name: within_threshold
+    axes: ax
+    method: scatter
+    data:
+    - source: samples
+      transform:
+      - filter: group == 'within_threshold'
+    coordinates:
+      x:
+        expr: weight
+      y:
+        expr: score
+    style:
+      color: '#35634f'
+      marker: o
+      s: 18
+    legend:
+      object: within_threshold
+      label: Within Threshold
+  - name: review
+    axes: ax
+    method: scatter
+    data:
+    - source: samples
+      transform:
+      - filter: group == 'review'
+    coordinates:
+      x:
+        expr: weight
+      y:
+        expr: score
+    style:
+      color: '#a5422c'
+      marker: x
+      s: 18
+    legend:
+      object: review
+      label: Review
+  - name: threshold
+    axes: ax
+    method: plot
+    coordinates:
+      x:
+      - 0
+      - 500
+      y:
+      - 0.5
+      - 0.5
+    style:
+      color: '#985817'
+      linestyle: --
+    legend:
+      object: threshold
+      label: Threshold = 0.5

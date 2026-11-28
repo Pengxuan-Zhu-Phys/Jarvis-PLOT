@@ -320,8 +320,9 @@ def _right_legend_rows(fig, renderer, to_svg, conversion):
 
 def rect_interaction(fig, renderer):
     figure = fig.fig
-    width, height = figure.get_size_inches() * 72
-    conversion = 72 / figure.dpi
+    svg_dpi = 96 if getattr(fig, '_web_preset', None) else 72
+    width, height = figure.get_size_inches() * svg_dpi
+    conversion = svg_dpi / figure.dpi
     to_svg = Affine2D().scale(conversion, -conversion).translate(0, height)
     axes, marks = {}, []
     for name, adapter in fig.axes.items():

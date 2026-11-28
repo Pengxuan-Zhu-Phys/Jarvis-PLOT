@@ -1,0 +1,8 @@
+{
+  "height_px": 232,
+  "axes_insets_px": [54, 48, 16, 40],
+  "text_px": 12,
+  "title_px": 14,
+  "minimum_plot_height_px": 64,
+  "label_gap_px": 6
+}

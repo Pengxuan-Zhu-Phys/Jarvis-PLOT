@@ -393,9 +393,11 @@ class Figure:
                 "a4paper_2x1 or [a4paper_2x1, rect]; got {!r}".format(value)
             )
         family, selected, bundle = resolve_style_bundle_payload(self.jpstyles, value)
-        from ..web_style import WEB_FAMILIES, WEB_RIGHT_AXIS, apply_web_appearance, apply_web_fonts, size_web_card
+        from ..web_style import (WEB_FAMILIES, WEB_RIGHT_AXIS, apply_web_appearance, apply_web_fonts,
+                                 apply_web_preset, apply_web_preset_appearance, size_web_card)
 
         if family in WEB_FAMILIES:
+            apply_web_preset(bundle, getattr(self, '_web_preset', None))
             size_web_card(bundle, getattr(self, '_web_grid', 'legacy'),
                           right_axis=getattr(self, '_web_right', False),
                           panel_layout=getattr(self, '_web_panel_layout', None))
@@ -406,6 +408,7 @@ class Figure:
         self._geometry = bundle.get('Geometry', {})
         if family in WEB_FAMILIES:
             apply_web_appearance(self._frame, self._geometry)
+            apply_web_preset_appearance(self._frame, self._style, self._geometry)
             apply_web_fonts(self._frame, self._geometry['font_families'])
             if getattr(self, '_web_right', False):
                 self._frame[WEB_RIGHT_AXIS] = {
@@ -1318,6 +1321,8 @@ class Figure:
             for fmt in self.fmts:
                 spf = os.path.join(self.dir, "{}.{}".format(self.name, fmt))
                 metadata = _savefig_metadata(fmt, self._output_metadata)
+                if getattr(self, '_web_preset', None):
+                    metadata['Title'] = self._output_metadata.get('Title') or self.frame['ax'].get('title') or self.name
                 try:
                     self.fig.savefig(spf, dpi=self.dpi, metadata=metadata)
                 except (TypeError, ValueError) as exc:
@@ -1330,6 +1335,10 @@ class Figure:
                     self.fig.savefig(spf, dpi=self.dpi)
                 if str(fmt).lower().lstrip(".") == "png":
                     _write_png_metadata(spf, metadata)
+                if str(fmt).lower().lstrip('.') == 'svg' and getattr(self, '_web_preset', None):
+                    from .web_preset_runtime import css_svg_canvas
+
+                    css_svg_canvas(spf, self.fig)
                 if str(fmt).lower().lstrip(".") == 'svg' and interaction is not None and getattr(self, '_web_rect', False):
                     from .web_interaction import add_svg_targets
 

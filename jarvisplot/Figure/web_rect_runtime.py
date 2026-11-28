@@ -91,6 +91,12 @@ def draw_web_mark(fig, ax, layer, method, style, df, clip_path):
         from .web_ticks import record_histogram
 
         record_histogram(fig, ax, layer, style, artist)
+    if name == 'plot' and getattr(fig, '_web_preset', None) == 'diagnostic':
+        for direction in ('x', 'y'):
+            for line in artist:
+                values = np.asarray((line.get_xdata if direction == 'x' else line.get_ydata)(orig=False))
+                if values.size > 1 and np.isfinite(values).all() and np.ptp(values) == 0:
+                    fig._web_tick_anchors.setdefault((layer['layer_spec']['axes'], direction), []).append(float(values[0]))
     if name == 'imshow':
         artist.set_cmap(artist.get_cmap().with_extremes(bad=(0, 0, 0, 0)))
         colorbar = fig.axes.get(layer.get('colorbar', 'axc'))
@@ -337,6 +343,11 @@ def _fit_category_labels(fig, renderer):
 
 
 def _fit_labels(fig):
+    if getattr(fig, '_web_preset', None):
+        from .web_preset_runtime import fit_preset
+
+        fit_preset(fig)
+        return
     figure = fig.fig
     ax = fig.ax.ax
     width, height = figure.get_size_inches() * CSS_DPI
@@ -576,7 +587,8 @@ def finalize_web_rect(fig):
         for _ in range(3):
             previous = fig.ax.ax.bbox.bounds
             fit_ticks(fig, _renderer(fig.fig))
-            reserve_x_margins(fig, _renderer(fig.fig))
+            if getattr(fig, '_web_preset', None) != 'hist_cover':
+                reserve_x_margins(fig, _renderer(fig.fig))
             _fit_labels(fig)
             if np.allclose(previous, fig.ax.ax.bbox.bounds, atol=.1, rtol=0):
                 break

@@ -1,0 +1,52 @@
+# Requires JarvisPLOT 2.1.16 source candidate or later.
+# Run: jplot Example/web/report-cards/empty-count.yaml
+output:
+  dir: ../../../Workshop/web-report-cards
+  dpi: 192
+  interaction: true
+  formats:
+  - svg
+  - png
+Figures:
+- name: empty-count
+  style:
+  - web3x1
+  - rect
+  web_grid: beefcot_report
+  web_preset: diagnostic
+  frame:
+    ax:
+      labels:
+        x: SD / mean [%]
+        y: Bins
+      xlim:
+      - 0
+      - 25
+      ticks:
+        y:
+          semantic: count
+      text:
+      - x: 0.5
+        y: 0.5
+        s: No eligible bins
+        transform: true
+        ha: center
+        va: center
+  layers:
+  - name: threshold
+    axes: ax
+    method: plot
+    coordinates:
+      x:
+      - 5
+      - 5
+      y:
+      - 0
+      - 1
+    style:
+      color: '#985817'
+      linestyle: --
+    legend:
+      object: threshold
+      label: Threshold = 5%
+DataSet: []

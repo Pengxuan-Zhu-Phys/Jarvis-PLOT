@@ -11,6 +11,7 @@ WEB_FAMILIES = tuple(f'web{size}' for size in WEB_VARIANTS)
 WEB_PIE_CARDS = ('pie', 'half_pie')
 WEB_GRID_PRESETS = ('legacy', 'beefcot', 'beefcot_report')
 WEB_HOST_GRIDS = ('beefcot', 'beefcot_report')
+WEB_PRESETS = ('diagnostic', 'hist_cover')
 WEB_RIGHT_AXIS = 'ax_right'
 WEB_RIGHT_LEGEND = 'right_legend'
 WEB_VERTICAL_CONTENT = 'content'
@@ -72,8 +73,28 @@ def validate_web_figure(info, family, variant, *, interaction=False):
     secondary = WEB_RIGHT_AXIS in frame
     web = family in WEB_FAMILIES
     context = f"figure {info.get('name')!r}"
+    for name, settings in frame.items():
+        if not isinstance(settings, dict):
+            continue
+        for direction in ('x', 'y'):
+            ticks = settings.get('ticks', {}).get(direction, {})
+            if 'semantic' in ticks and (not web or variant not in ('rect', 'rectcmap')
+                    or info.get('web_grid') not in WEB_HOST_GRIDS
+                    or name not in ('ax', WEB_RIGHT_AXIS)
+                    or ticks['semantic'] not in ('auto', 'count', 'continuous')):
+                raise ValueError(f'{context}: {name}.ticks.{direction}.semantic needs auto, count or continuous on a BeefCOT Web rectangle')
     if 'web_grid' in info and (not web or info['web_grid'] not in WEB_GRID_PRESETS):
         raise ValueError(f'{context}: web_grid must be legacy, beefcot or beefcot_report on a web style card')
+    if 'web_preset' in info:
+        if info['web_preset'] not in WEB_PRESETS:
+            raise ValueError(f'{context}: web_preset must be diagnostic or hist_cover')
+        if ((family, variant) != ('web3x1', 'rect') or info.get('web_grid') != 'beefcot_report'
+                or info.get('type') or secondary or 'web_layout' in info or 'web_vertical_fit' in info
+                or set(frame.get('axes', {})) - {'ax'}
+                or frame.get('axes', {}).get('ax', {}).get('aspect', 'auto') != 'auto'
+                or frame.get('axes', {}).get('ax', {}).get('box_aspect') is not None
+                or frame.get('axes', {}).get('ax', {}).get('adjustable') == 'datalim'):
+            raise ValueError(f'{context}: web_preset requires [web3x1, rect], web_grid: beefcot_report and one automatic-aspect ax')
     if 'web_vertical_fit' in info:
         if info['web_vertical_fit'] != WEB_VERTICAL_CONTENT:
             raise ValueError(f'{context}: web_vertical_fit must be {WEB_VERTICAL_CONTENT!r}')
@@ -191,6 +212,43 @@ def validate_web_figure(info, family, variant, *, interaction=False):
                     except (IndexError, KeyError, AttributeError, ValueError) as exc:
                         raise ValueError(f'{context}: axes {axis!r} invalid {direction} tick format: {exc}') from exc
     return secondary
+
+
+def apply_web_preset(card, preset):
+    """Apply an opt-in screen card before the ordinary grid and YAML merge."""
+    if preset is None:
+        return
+    path = Path(__file__).with_name('cards') / 'web' / 'presets' / f'{preset}.json'
+    options = json.loads(path.read_text(encoding='utf-8'))
+    card['Geometry'].update(height_px=options['height_px'], axes_insets_px=options['axes_insets_px'],
+                            web_preset=preset, preset_options=options)
+
+
+def apply_web_preset_appearance(frame, style, geometry):
+    options = geometry.get('preset_options')
+    if options is None:
+        return
+    axis = frame['ax']
+    size = options['text_px'] * 72 / CSS_DPI
+    axis['ticks']['both']['labelsize'] = size
+    axis['title_params']['fontsize'] = options['title_px'] * 72 / CSS_DPI
+    axis['legend']['fontsize'] = size
+    for label in axis['labels'].values():
+        label['fontsize'] = size
+    if geometry['web_preset'] == 'hist_cover':
+        appearance = geometry['appearance']
+        appearance.update(surface=options['surface'], ink=options['ink'], muted=options['ink'],
+                          grid=options['grid'], baseline=options['grid'])
+        frame['figure']['facecolor'] = options['surface']
+        frame['axes']['ax']['facecolor'] = options['surface']
+        axis['ticks']['both'].update(labelcolor=options['ink'], color=options['grid'])
+        axis['spines']['color'] = options['grid']
+        axis['title_params']['color'] = options['ink']
+        for label in axis['labels'].values():
+            label['color'] = options['ink']
+        axis['labels']['ylabel']['labelpad'] = options['ylabel_pad_px'] * 72 / CSS_DPI
+        style.setdefault('hist', {})['color'] = options['bar']
+        axis['ticks'].setdefault('y', {})['semantic'] = 'count'
 
 
 def right_legend_geometry(geometry):

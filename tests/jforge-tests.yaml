@@ -58,6 +58,7 @@ groups:
     - tests/test_web_pie.py
     - tests/test_web_report.py
     - tests/test_web_ticks.py
+    - tests/test_web_report_cards.py
     inputs:
     - jarvisplot/**/*.py
     - jarvisplot/**/*.json

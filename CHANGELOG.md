@@ -6,6 +6,25 @@ CLI `jplot`). User guides and reference documentation are available in
 
 ## Unreleased
 
+## 2.1.16
+
+### Added
+
+- Add opt-in `web_preset: diagnostic` cards on the `beefcot_report` grid:
+  368 × 232 CSS px with measured titles, legends and native layer symbols.
+  Preserve authored animal-ID ticks by growing in 8 px steps; retain constant
+  reference-line positions when selecting automatic numeric labels.
+- Add `web_preset: hist_cover`: a 368 × 200 CSS px histogram cover with a
+  fixed 312 × 128 plot at (40, 28), an accessible SVG title, configurable
+  colors and native histogram bin counts. At 192 dpi, PNGs are 736 × 400.
+  Both new presets export matching CSS-pixel SVG and interaction coordinates.
+- Add explicit per-axis `ticks.x.semantic` / `ticks.y.semantic` on BeefCOT
+  Web rectangles. `count` selects nonnegative integers and supplies a 0–1
+  empty domain; `continuous` retains decimals. Authored ticks and limits win.
+- Include three runnable minimal YAML examples and a real Dataset Report
+  comparison tool that retains full-size SVG/PNG output beside compact cards.
+  Existing Web, forest-table, A4 paper and GAMBIT formats remain opt-in compatible.
+
 ## 2.1.15
 
 ### Added

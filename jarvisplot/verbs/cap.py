@@ -512,6 +512,11 @@ def _render_styles(console: Console, payload: list[dict[str, Any]], *, prog: str
                for entry in payload for name, item in entry.get('web_layouts', {}).items()]
     if any(entry.get('web_vertical_fit') for entry in payload):
         layouts.append("web_vertical_fit: content   BeefCOT rect, rectcmap and half_pie")
+    for entry in payload:
+        for name, item in entry.get('web_presets', {}).items():
+            layouts.append(f"{entry['bundle']} / {entry['token']}   web_grid: {item['web_grid']}   web_preset: {name}")
+    if any(entry.get('web_tick_semantics') for entry in payload):
+        layouts.append('frame.<axes>.ticks.<x|y>.semantic: auto | count | continuous   BeefCOT Web grids')
     if layouts:
         _panel(console, "Web layouts", layouts)
     console.print(Text(_NAV_LEGEND, style="dim"))

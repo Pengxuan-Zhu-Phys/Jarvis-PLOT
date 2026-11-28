@@ -320,7 +320,7 @@ def _check_style_axes(config: dict[str, Any], bag: DiagnosticBag) -> dict:
     for index, figure in enumerate(config.get("Figures") or ()):
         if not isinstance(figure, dict) or figure.get("enable", True) is False:
             continue
-        if figure.get("type") and not {'web_layout', 'web_vertical_fit'} & figure.keys():
+        if figure.get("type") and not {'web_layout', 'web_vertical_fit', 'web_preset'} & figure.keys():
             continue
         has_pie = has_pie_layer(figure)
         tokens = (pie_style_tokens(figure) if has_pie else
@@ -346,7 +346,7 @@ def _check_style_axes(config: dict[str, Any], bag: DiagnosticBag) -> dict:
                     if colorbar not in declared or not str(colorbar).startswith('axc') or colorbar == 'axcorr':
                         raise ValueError(f"layer {layer.get('name')!r} requests missing colorbar axes {colorbar!r}")
         except (AttributeError, KeyError, TypeError, ValueError) as exc:
-            field = next((key for key in ('web_vertical_fit', 'web_layout') if key in str(exc)), 'style')
+            field = next((key for key in ('web_vertical_fit', 'web_layout', 'web_preset') if key in str(exc)), 'style')
             bag.error("JP-VIZ-000", f"$.Figures[{index}].{field}", f"invalid style/axes: {exc}",
                       suggestion="Choose a style card with the layer's axes; see jplot cap styles --json.")
     return styles

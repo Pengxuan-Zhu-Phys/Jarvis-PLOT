@@ -1,0 +1,47 @@
+# Requires JarvisPLOT 2.1.16 source candidate or later.
+# Run: jplot Example/web/report-cards/hist-cover.yaml
+DataSet:
+- name: samples
+  path: samples.csv
+  type: csv
+output:
+  dir: ../../../Workshop/web-report-cards
+  dpi: 192
+  interaction: true
+  formats:
+  - svg
+  - png
+Figures:
+- name: yield-cover
+  style:
+  - web3x1
+  - rect
+  web_grid: beefcot_report
+  web_preset: hist_cover
+  frame:
+    ax:
+      labels:
+        x: Weight [kg]
+        y: Animals
+      xlim:
+      - 0
+      - 500
+  layers:
+  - name: histogram
+    axes: ax
+    method: hist
+    data:
+    - source: samples
+    coordinates:
+      x:
+        expr: weight
+    style:
+      bins:
+      - 0
+      - 200
+      - 250
+      - 300
+      - 325
+      - 350
+      - 400
+      - 500

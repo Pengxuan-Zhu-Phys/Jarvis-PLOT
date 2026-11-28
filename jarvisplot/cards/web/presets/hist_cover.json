@@ -1,0 +1,11 @@
+{
+  "height_px": 200,
+  "axes_insets_px": [40, 44, 16, 28],
+  "text_px": 12,
+  "title_px": 14,
+  "ylabel_pad_px": 1,
+  "surface": "#f5f8f4",
+  "ink": "#34483e",
+  "grid": "#d6dfd7",
+  "bar": "#35634f"
+}

@@ -242,9 +242,9 @@ def _styles() -> list[dict[str, Any]]:
     """
     from copy import deepcopy
     from .web_style import (
-        WEB_FAMILIES, WEB_GRID_PRESETS, WEB_MARK_METHODS, WEB_RIGHT_AXIS, WEB_RIGHT_LEGEND,
+        WEB_FAMILIES, WEB_GRID_PRESETS, WEB_MARK_METHODS, WEB_PRESETS, WEB_RIGHT_AXIS, WEB_RIGHT_LEGEND,
         WEB_VERTICAL_CARDS, WEB_VERTICAL_CONTENT,
-        right_legend_geometry, size_web_card,
+        apply_web_preset, right_legend_geometry, size_web_card,
     )
 
     preference = _load_json(_STYLE_PREFERENCE)
@@ -284,6 +284,26 @@ def _styles() -> list[dict[str, Any]]:
                                 WEB_RIGHT_LEGEND: right_legend_geometry(grid)}
                 if token in ('rect', 'rectcmap'):
                     entry['interaction_methods'] = list(WEB_MARK_METHODS)
+                    entry['web_tick_semantics'] = {
+                        'key': 'frame.<axes>.ticks.<x|y>.semantic',
+                        'minimum_version': '2.1.16',
+                        'values': ['auto', 'count', 'continuous'], 'web_grids': ['beefcot', 'beefcot_report'],
+                    }
+                if token == 'rect' and bundle == 'web3x1':
+                    entry['web_presets'] = {}
+                    for name in WEB_PRESETS:
+                        preset_card = deepcopy(card)
+                        apply_web_preset(preset_card, name)
+                        preset = size_web_card(preset_card, 'beefcot_report')['Geometry']
+                        settings = {'web_grid': 'beefcot_report', 'minimum_version': '2.1.16',
+                                    'size_px': [preset['width_px'], preset['height_px']]}
+                        if name == 'diagnostic':
+                            settings['grow_step_px'] = 8
+                        else:
+                            left, bottom, right, top = preset['preset_options']['axes_insets_px']
+                            settings['plot_bounds_px'] = [left, top, preset['width_px'] - left - right,
+                                                          preset['height_px'] - bottom - top]
+                        entry['web_presets'][name] = settings
                 if token == 'rect':
                     entry['alias'] = bundle
                     entry['secondary_y'] = {'axis': WEB_RIGHT_AXIS, 'frame': f'frame.{WEB_RIGHT_AXIS}',

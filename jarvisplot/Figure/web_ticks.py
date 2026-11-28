@@ -54,6 +54,9 @@ def _histograms(fig, name):
 
 
 def _count_axis(fig, name, direction):
+    semantic = fig.frame.get(name, {}).get('ticks', {}).get(direction, {}).get('semantic', 'auto')
+    if semantic != 'auto':
+        return semantic == 'count'
     histograms = [h for h in _histograms(fig, name) if h['direction'] != direction]
     if histograms:
         return all(h['count'] for h in histograms)
@@ -223,12 +226,41 @@ def fit_ticks(fig, renderer):
                     if direction == 'y' and 'labelva' not in settings:
                         label.set_va('center')
             limits = ax.get_xlim() if direction == 'x' else ax.get_ylim()
+            explicit_count = settings.get('semantic') == 'count'
+            if explicit_count and fig.frame.get(name, {}).get(f'{direction}lim') is None:
+                # Native empty hist autoscaling is slightly negative around zero.
+                # Count semantics supplies the useful empty domain without touching
+                # authored limits or the histogram itself.
+                limits = (0, max(1, limits[1]))
+                (ax.set_xlim if direction == 'x' else ax.set_ylim)(limits)
             low, high = sorted(limits)
+            if explicit_count:
+                low = max(0, low)
+                if high <= low:
+                    values = [0] if high == 0 else []
+                    axis.set_major_locator(FixedLocator(values))
+                    axis.set_major_formatter(FixedFormatter(_formatters(values, 1, settings.get('format'))))
+                    axis.set_minor_locator(NullLocator())
+                    continue
             histograms = [h for h in _histograms(fig, name) if h['direction'] == direction]
             edges = np.unique(np.concatenate([h['edges'] for h in histograms])) if histograms else None
-            values, labels = _select(ax, direction, low, high, edges, _count_axis(fig, name, direction),
+            values, labels = _select(ax, direction, low, high, None if explicit_count else edges, _count_axis(fig, name, direction),
                                      settings.get('format'), renderer,
                                      endpoints=fig.frame.get(name, {}).get(f'{direction}lim') is not None)
+            anchors = [value for value in getattr(fig, '_web_tick_anchors', {}).get((name, direction), [])
+                       if low <= value <= high and (not explicit_count or float(value).is_integer())]
+            if anchors:
+                kept = np.unique(anchors)
+                def text(points):
+                    return _formatters(points, min(np.diff(points)) if len(points) > 1 else high - low,
+                                       settings.get('format'))
+                if _fits(ax, direction, kept, text(kept), renderer):
+                    priority = [values[0], values[-1], *values[values == 0], *values] if len(values) else []
+                    for value in dict.fromkeys(priority):
+                        trial = np.unique([*kept, value])
+                        if _fits(ax, direction, trial, text(trial), renderer):
+                            kept = trial
+                    values, labels = kept, text(kept)
             axis.set_major_locator(FixedLocator(values))
             axis.set_major_formatter(FixedFormatter(labels))
             minor = _thin_minor(ax, direction, edges[(edges >= low) & (edges <= high)], values) if edges is not None else []

@@ -1,0 +1,11 @@
+id,score,weight,group
+A001,0.38,0,within_threshold
+A002,0.4,200,within_threshold
+A003,0.41,250,within_threshold
+A004,0.43,300,within_threshold
+A005,0.46,325,within_threshold
+A006,0.49,350,within_threshold
+A007,0.51,400,review
+A008,0.58,450,review
+A009,0.62,500,review
+A010,0.67,500,review

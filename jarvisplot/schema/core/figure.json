@@ -41,6 +41,10 @@
       "enum": ["content"],
       "description": "Fit the canvas height to the visible content on BeefCOT rect, rectcmap and half_pie cards. The CSS width stays fixed."
     },
+    "web_preset": {
+      "enum": ["diagnostic", "hist_cover"],
+      "description": "Opt-in [web3x1, rect] beefcot_report cards: 368 x 232 CSS px diagnostic (8 px row growth for authored IDs) or fixed 368 x 200 histogram cover. Native layers and explicit YAML styles are retained."
+    },
     "web_rows": {
       "$ref": "https://jarvis-plot.org/schema/v2/types/forest.json#/properties/web_rows"
     },
@@ -55,6 +59,24 @@
           "properties": {
             "legend": {
               "$ref": "https://jarvis-plot.org/schema/v2/core/legend.json"
+            },
+            "ticks": {
+              "type": "object",
+              "x-jarvis-zone": "delegated",
+              "patternProperties": {
+                "^[xy]$": {
+                  "type": "object",
+                  "x-jarvis-zone": "delegated",
+                  "properties": {
+                    "semantic": {
+                      "enum": ["auto", "count", "continuous"],
+                      "description": "BeefCOT Web axes only. count selects nonnegative integer auto ticks and a 0-1 empty domain; authored ticks and limits take priority."
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              },
+              "additionalProperties": true
             }
           },
           "additionalProperties": true

@@ -71,6 +71,7 @@ def apply_figure_config(fig, info: Mapping) -> bool:
         interaction = fig.config.get('output', {}).get('interaction', False)
         fig._web_right = validate_web_figure(info, family, variant, interaction=interaction)
         fig._web_grid = info.get('web_grid', 'legacy')
+        fig._web_preset = info.get('web_preset')
         fig._web_panel_layout = info.get('web_layout')
         fig._web_rect = family in WEB_FAMILIES and variant in ('rect', 'rectcmap')
         fig._web_layout = fig._web_rect and (fig._web_grid in WEB_HOST_GRIDS or fig._web_right or variant == 'rectcmap')
@@ -78,11 +79,14 @@ def apply_figure_config(fig, info: Mapping) -> bool:
         legend_options = legend if isinstance(legend, dict) else {}
         fig._web_header_legend = (fig._web_panel_layout != WEB_RIGHT_LEGEND
                                   and not ({'loc', 'bbox_to_anchor'} & legend_options.keys()))
+        if fig._web_preset == 'diagnostic' and 'bbox_to_anchor' not in legend_options:
+            fig._web_header_legend = True
         fig._web_header_auto_columns = not ({'ncol', 'ncols'} & legend_options.keys())
         fig._web_marks = [] if fig._web_rect and interaction else None
         fig._web_bars = []
         fig._web_cells = []
         fig._web_histograms = []
+        fig._web_tick_anchors = {}
         fig.style = style_tokens
         if 'web_vertical_fit' in info:
             fig._geometry['vertical_fit'] = info['web_vertical_fit']
