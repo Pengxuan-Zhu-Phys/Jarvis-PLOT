@@ -1,9 +1,9 @@
 include VERSION
 include tools/check_release.py
 include CHANGELOG.md
-recursive-include Example *.yaml *.csv *.md
-include Example/web/desktop/reference.html
+recursive-include Example *.yaml *.csv *.md *.html *.js
 include tests/conftest.py
+include tests/jforge-tests.yaml
 
 # Git ignores do not control source distributions.
 exclude jprel

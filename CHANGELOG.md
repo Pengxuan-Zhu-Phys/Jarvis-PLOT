@@ -6,16 +6,16 @@ CLI `jplot`). User guides and reference documentation are available in
 
 ## Unreleased
 
-### Fixed
-
-- Preserve the calculated size of large flowcharts instead of squeezing them
-  into a fixed page cap. Keep logos and node icons at their original pixel
-  aspect ratio without compressing the main diagram.
-
-## 2.1.16
+## 2.1.15
 
 ### Added
 
+- Add the native `pie` layer for CSV shares, with an optional donut hole and a
+  Swiss-column legend showing labels and percentages in source order.
+- Show the pink Swiss-column grid and physical pie and donut dimensions with
+  `jplot plot.yaml --debug`.
+- Add five `web` styles for the 1440 px dashboard grid, partial pies and donuts,
+  and optional interaction geometry keyed by CSV row IDs.
 - Add the explicit `beefcot_report` Web grid: 1136 CSS px content width,
   80 px columns, 16 px gutters and an 8 px vertical baseline. Preserve the
   existing `beefcot` desktop geometry.
@@ -48,6 +48,7 @@ CLI `jplot`). User guides and reference documentation are available in
 
 ### Changed
 
+- Accept `-V` as an additional version-query alias.
 - Select BeefCOT Web ticks from the final plot size and measured label
   bounds. Use native histogram boundaries, integer count labels, visible
   5 px major and 2.5 px minor ticks, and preserve authored ticks and formats.
@@ -55,31 +56,6 @@ CLI `jplot`). User guides and reference documentation are available in
   quieter axes, and legends beside pies on wide cards. Add coordinated
   sequential and diverging Web color ramps.
 - Round Web pie segment ends and inset each slice to maintain a 1.5 px seam.
-
-### Fixed
-
-- Fit all ten category labels on narrow report cards without dropping ticks.
-- Keep names and percentages visible on small Web pie slices with inside
-  labels. Set `label_overflow: hide` to omit labels that exceed their slice.
-- Right-align rectangular Web legends with the plot and use a single
-  row when it fits. Limit bubble key size to keep legend labels clear.
-- Bind a Web `imshow` layer directly to its native colorbar, including
-  signed values, missing cells, and all-zero color ranges.
-
-## 2.1.15
-
-### Added
-
-- Add the native `pie` layer for CSV shares, with an optional donut hole and a
-  Swiss-column legend showing labels and percentages in source order.
-- Show the pink Swiss-column grid and physical pie and donut dimensions with
-  `jplot plot.yaml --debug`.
-- Add five `web` styles for the 1440 px dashboard grid, partial pies and donuts,
-  and optional interaction geometry keyed by CSV row IDs.
-
-### Changed
-
-- Accept `-V` as an additional version-query alias.
 
 ### Fixed
 
@@ -100,6 +76,16 @@ CLI `jplot`). User guides and reference documentation are available in
 - Reuse identical registered colormaps when initializing another plot in the
   same process, avoiding redundant overwrite warnings. Changed definitions and
   exceptional colors still follow the existing replacement policy.
+- Fit all ten category labels on narrow report cards without dropping ticks.
+- Keep names and percentages visible on small Web pie slices with inside
+  labels. Set `label_overflow: hide` to omit labels that exceed their slice.
+- Right-align rectangular Web legends with the plot and use a single
+  row when it fits. Limit bubble key size to keep legend labels clear.
+- Bind a Web `imshow` layer directly to its native colorbar, including
+  signed values, missing cells, and all-zero color ranges.
+- Preserve the calculated size of large flowcharts instead of squeezing them
+  into a fixed page cap. Keep logos and node icons at their original pixel
+  aspect ratio without compressing the main diagram.
 
 ## 2.1.14
 
