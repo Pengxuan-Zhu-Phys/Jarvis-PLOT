@@ -29,9 +29,20 @@
       "description": "Alias of style for type: macros (posterior_2d / profile_2d)."
     },
     "web_grid": {
-      "enum": ["legacy", "beefcot"],
+      "enum": ["legacy", "beefcot", "beefcot_report"],
       "default": "legacy",
-      "description": "Web-only CSS grid preset. beefcot uses 14 tracks and a 12-column content span."
+      "description": "Web-only CSS grid preset. beefcot_report uses 1136 CSS px with 80 px columns and 16 px gutters. beefcot retains the 1232 px content span."
+    },
+    "web_layout": {
+      "enum": ["right_legend"],
+      "description": "Optional right legend column on [web1x1, rect] with web_grid: beefcot or beefcot_report. Omit for the standard layout."
+    },
+    "web_vertical_fit": {
+      "enum": ["content"],
+      "description": "Fit the canvas height to the visible content on BeefCOT rect, rectcmap and half_pie cards. The CSS width stays fixed."
+    },
+    "web_rows": {
+      "$ref": "https://jarvis-plot.org/schema/v2/types/forest.json#/properties/web_rows"
     },
     "frame": {
       "type": "object",
@@ -597,6 +608,9 @@
       "additionalProperties": false,
       "x-jarvis-example": "debug:\n  panel: {show: false}\n  dimension: {cap: {plot: {color: \"#888888\"}}}"
     }
+  },
+  "dependentSchemas": {
+    "web_rows": {"properties": {"type": {"const": "forest"}}, "required": ["type"]}
   },
   "allOf": [
     {

@@ -31,6 +31,19 @@
       "x-jarvis-zone": "delegated",
       "additionalProperties": true,
       "description": "Required axes for bar: x, height. Optional: bottom."
+    },
+    "style": {
+      "type": "object",
+      "x-jarvis-zone": "delegated",
+      "properties": {
+        "segment_gap_px": {
+          "type": "number",
+          "minimum": 0,
+          "default": 0,
+          "description": "Web only. Gap in CSS pixels between touching stacked segments, reduced for short segments."
+        }
+      },
+      "additionalProperties": true
     }
   },
   "additionalProperties": true

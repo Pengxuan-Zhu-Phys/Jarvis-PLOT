@@ -29,6 +29,16 @@
       "type": "string",
       "minLength": 1
     },
+    "web_rows": {
+      "type": "object",
+      "x-jarvis-zone": "closed",
+      "description": "Opt into independently addressable Web SVG rows and a shared header axis. Dimensions are CSS pixels.",
+      "properties": {
+        "width_px": {"type": "integer", "minimum": 64, "default": 560},
+        "row_height_px": {"type": "integer", "minimum": 16, "default": 32}
+      },
+      "additionalProperties": false
+    },
     "intervals": {
       "type": "string",
       "minLength": 1,

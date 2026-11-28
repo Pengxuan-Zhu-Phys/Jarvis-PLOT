@@ -1,0 +1,17 @@
+DataSet:
+  - {name: rows, path: data/web-rows.csv, type: csv}
+  - {name: observations, path: data/web-points.csv, type: csv}
+Figures:
+  - name: web-distributions
+    type: forest
+    data: rows
+    points: observations
+    glyph: box
+    web_rows: {width_px: 560, row_height_px: 32}
+    x: {label: Relative deviation (%), reference: 0}
+    forest:
+      typography: {family: DejaVu Sans}
+output:
+  dir: ../../Workshop/forest-web-rows
+  formats: [svg, png]
+  dpi: 96

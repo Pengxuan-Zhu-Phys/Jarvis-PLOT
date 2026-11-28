@@ -80,6 +80,8 @@ class LayerObservation:
     #: True when dryrun skipped a heavy transform this layer needs — empty
     #: ledger is then *incomplete coverage*, not a proven empty plot.
     incomplete: bool = False
+    #: An empty Web histogram still has a meaningful bin/axis/threshold output.
+    allow_empty: bool = False
 
 
 def report_to_dict(
@@ -171,22 +173,36 @@ def observe_layer_dataframe(
         n_points = 0
 
     if x_vals is not None and y_vals is not None:
-        x = np.asarray(x_vals, dtype=float).reshape(-1)
-        y = np.asarray(y_vals, dtype=float).reshape(-1)
-        n = min(x.size, y.size)
-        x, y = x[:n], y[:n]
-        finite = np.isfinite(x) & np.isfinite(y)
-        n_points = int(finite.sum())
-        finite_ratio = float(finite.mean()) if n else 0.0
-        nan_ratio = 1.0 - finite_ratio
-        if n_points:
-            xf, yf = x[finite], y[finite]
-            data_bbox = (
-                float(xf.min()),
-                float(xf.max()),
-                float(yf.min()),
-                float(yf.max()),
-            )
+        try:
+            x = np.asarray(x_vals, dtype=float).reshape(-1)
+            y = np.asarray(y_vals, dtype=float).reshape(-1)
+        except (TypeError, ValueError):
+            # Native Matplotlib categories have no numeric bbox until its unit
+            # converter has run. Still count the rows; never crash doctor on text.
+            import pandas as pd
+
+            x = np.asarray(x_vals).reshape(-1)
+            y = np.asarray(y_vals).reshape(-1)
+            n = min(x.size, y.size)
+            valid = pd.notna(x[:n]) & pd.notna(y[:n])
+            n_points = int(valid.sum())
+            finite_ratio = float(valid.mean()) if n else 0.0
+            nan_ratio = 1.0 - finite_ratio
+        else:
+            n = min(x.size, y.size)
+            x, y = x[:n], y[:n]
+            finite = np.isfinite(x) & np.isfinite(y)
+            n_points = int(finite.sum())
+            finite_ratio = float(finite.mean()) if n else 0.0
+            nan_ratio = 1.0 - finite_ratio
+            if n_points:
+                xf, yf = x[finite], y[finite]
+                data_bbox = (
+                    float(xf.min()),
+                    float(xf.max()),
+                    float(yf.min()),
+                    float(yf.max()),
+                )
 
     for name, arr in (("z", z_vals), ("c", c_vals)):
         if arr is None:
@@ -296,6 +312,8 @@ def _as_float_opt(value: Any) -> float | None:
 
 
 def _viz_001_empty(obs: LayerObservation, path: str, bag: DiagnosticBag) -> None:
+    if obs.allow_empty:
+        return
     if obs.n_points <= 0:
         if obs.incomplete:
             bag.info(
@@ -385,6 +403,8 @@ def _viz_002_clipped(obs: LayerObservation, path: str, bag: DiagnosticBag) -> No
 
 
 def _viz_003_transform_empty(obs: LayerObservation, path: str, bag: DiagnosticBag) -> None:
+    if obs.allow_empty:
+        return
     for step in obs.steps:
         if not step.emptied:
             continue

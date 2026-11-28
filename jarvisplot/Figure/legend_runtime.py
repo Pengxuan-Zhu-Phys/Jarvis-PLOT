@@ -60,13 +60,13 @@ def representative_handle(rendered, handler_map=None):
     return handles[0] if handles else None
 
 
-def apply_legend(ax, config, layer_handles=None, *, base_dir=None, layer_specs=None):
+def apply_legend(ax, config, layer_handles=None, *, base_dir=None, layer_specs=None, capture_bindings=False):
     """Apply frame.<axes>.legend without modifying config or data artists."""
     kw, entries = resolve_axes_legend(config, layer_specs or [], base_dir=base_dir)
     if config is False or (isinstance(config, dict) and config.get("enabled", True) is False):
         return None
 
-    handles, labels = [], []
+    handles, labels, bindings = [], [], []
     layer_handles = layer_handles or {}
     for entry in entries:
         names, key = entry["layers"], entry["key"]
@@ -85,10 +85,15 @@ def apply_legend(ax, config, layer_handles=None, *, base_dir=None, layer_specs=N
         else:
             handles.append(tuple(parts))
         labels.append(entry["label"])
+        if capture_bindings:
+            bindings.append((entry["object"], entry["label"], parts))
 
     kw["handler_map"] = {
         tuple: HandlerTuple(ndivide=1),
         StackedKey: HandlerStack(),
         **kw.get("handler_map", {}),
     }
-    return ax.legend(handles=handles, labels=labels, **kw)
+    legend = ax.legend(handles=handles, labels=labels, **kw)
+    if capture_bindings:
+        legend._jarvis_bindings = bindings
+    return legend

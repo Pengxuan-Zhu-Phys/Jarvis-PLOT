@@ -14,6 +14,33 @@ matrix has nothing to show without data, and its card solves the figure size
 
 ## Run
 
+Measured Web ticks at 272/560 CSS px:
+
+```bash
+jplot Example/web/ticks/plots.yaml
+```
+
+This writes SVG, 192 dpi PNG and interaction JSON to `Workshop/web-ticks/`.
+With the repository served locally, open `Example/web/ticks/reference.html`
+to compare the two formats at their actual CSS widths.
+
+BeefCOT report examples use the explicit 1136 px `beefcot_report` grid and
+write to `Workshop/web-report/`. The fixtures are synthetic and reproducible:
+
+```bash
+jplot Example/web/report/input-features.yaml
+jplot Example/web/report/product-dispersion.yaml
+jplot Example/web/report/forest-table.yaml
+```
+
+The first two emit SVG/PNG/PDF/JPEG plus `.interaction.json`. The forest
+emits the full figure, `.layout.json`, one shared header and four row SVGs
+under `forest-table-4r.web/`. Use the manifest to associate rows with host
+table keys; sorting and pagination reuse the same files and axis mapping.
+For a browser preview, serve the repository root with
+`python -m http.server 8769 --bind 127.0.0.1` and open
+`http://127.0.0.1:8769/Example/web/report/reference.html`.
+
 ```bash
 jplot Example/a4paper_2x1.yaml
 ```
@@ -37,8 +64,9 @@ Examples are grouped by geometry family and paper ratio:
 | `compact_legend.yaml` | `[a4paper_2x1, rect]` — layer-declared compact legend objects with band/line overlays and stacked boundary/mean keys |
 | `legend_cards.yaml` | `[a4paper_2x1, rect]` — forward layer membership, object sorting, JSON card selection and a native line/errorbar composite |
 
-The [web pie example](web/plot.yaml) renders a full pie (`pie`) and an upper
-half pie (`half_pie`) in each of the five web canvas sizes. Run
+The [web pie example](web/plot.yaml) renders a full pie (`pie`), an upper
+half pie (`half_pie`), and a donut (`inner_radius: 0.55`) in each of the five
+web canvas sizes. Run
 `jplot Example/web/plot.yaml` to regenerate the images in
 [`web/figures/`](web/figures/).
 

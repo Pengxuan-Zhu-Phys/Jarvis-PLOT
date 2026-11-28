@@ -1,0 +1,26 @@
+# Synthetic BeefCOT-shaped fixture; values are not a saved production run.
+DataSet:
+  - {name: features, path: data/features.csv, type: csv}
+Figures:
+  - name: input-features-3c
+    style: [web4x1, rect]
+    web_grid: beefcot_report
+    web_vertical_fit: content
+    frame:
+      ax:
+        title: Carcase weight
+        xlim: [200, 500]
+        labels: {x: Weight (kg), y: Carcases}
+    layers:
+      - name: weight
+        axes: ax
+        method: hist
+        data: [{source: features}]
+        coordinates: {x: {expr: weight_kg}}
+        style: {bins: [200, 250, 300, 325, 350, 400, 500], color: '#537f6b', edgecolor: '#faf9f6', linewidth: 1}
+        interaction: {accessible: true, units: {x: kg, count: head}}
+output:
+  dir: ../../../Workshop/web-report
+  formats: [svg, png, pdf, jpeg]
+  dpi: 192
+  interaction: true

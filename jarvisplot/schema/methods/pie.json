@@ -38,6 +38,10 @@
         "label_box": {
           "type": "boolean", "default": true,
           "description": "Draw a background behind inside labels. When false, labels use black or white for contrast against the slice."
+        },
+        "label_overflow": {
+          "enum": ["show", "hide"],
+          "description": "For labels: inside, Web cards default to show, allowing labels to cross slice edges and overlap. Set hide to omit labels that do not fit their slice. Swiss-column pies use hide."
         }
       },
       "additionalProperties": false

@@ -396,7 +396,9 @@ class Figure:
         from ..web_style import WEB_FAMILIES, WEB_RIGHT_AXIS, apply_web_appearance, apply_web_fonts, size_web_card
 
         if family in WEB_FAMILIES:
-            size_web_card(bundle, getattr(self, '_web_grid', 'legacy'), right_axis=getattr(self, '_web_right', False))
+            size_web_card(bundle, getattr(self, '_web_grid', 'legacy'),
+                          right_axis=getattr(self, '_web_right', False),
+                          panel_layout=getattr(self, '_web_panel_layout', None))
         self._frame = deepcopy(bundle["Frame"])
         self._legend_disabled_axes = set()
         self._yaml_axc_cmaps = set()
@@ -1249,11 +1251,17 @@ class Figure:
 
     def _apply_legend_on_axes(self, ax_name: str, ax_obj, leg_cfg: dict):
         """Apply frame.<axes>.legend after all real layer handles are available."""
+        right_legend = ax_name == 'ax' and 'right_legend' in (getattr(self, '_geometry', None) or {})
+        if right_legend and isinstance(leg_cfg, dict):
+            leg_cfg = {key: value for key, value in leg_cfg.items()
+                       if key not in ('bbox_to_anchor', 'ncol', 'mode', 'title')}
+            leg_cfg.update(loc='upper left', ncols=1, alignment='left', borderaxespad=0, borderpad=0, frameon=False)
         target_ax = ax_obj.ax if hasattr(ax_obj, "ax") else ax_obj
         layer_specs = getattr(self, "_legend_layers", {}).get(ax_name, [])
         return apply_legend(
             target_ax, leg_cfg, getattr(self, "_legend_layer_handles", {}).get(ax_name, {}),
             base_dir=self._yaml_dir, layer_specs=layer_specs,
+            capture_bindings=right_legend and getattr(self, '_web_marks', None) is not None,
         )
 
 

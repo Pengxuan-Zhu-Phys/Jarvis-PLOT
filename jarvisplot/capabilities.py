@@ -213,7 +213,7 @@ def _types() -> list[dict[str, Any]]:
         if name == 'forest':
             from .forest_contract import ROW_FIELDS, POINT_FIELDS, INTERVAL_FIELDS
             entry.update(expands_to='native', styles=[['forest', 'swiss_column']], axes=['ax', 'axlogo'],
-                         required=['data'], optional=['points', 'intervals', 'glyph', 'x', 'title', 'header_note', 'description', 'columns', 'glyph_label', 'fields', 'point_fields', 'interval_fields', 'annotations', 'forest', 'frame', 'debug'],
+                         required=['data'], optional=['points', 'intervals', 'glyph', 'x', 'title', 'header_note', 'description', 'columns', 'glyph_label', 'fields', 'point_fields', 'interval_fields', 'annotations', 'forest', 'frame', 'debug', 'web_rows'],
                          glyphs=['interval', 'box'], default_glyph='interval', row_fields=list(ROW_FIELDS), point_fields=list(POINT_FIELDS), interval_fields=list(INTERVAL_FIELDS),
                          mathtext=['columns[].math', 'title.math', 'header_note.math', 'description.math', 'forest.legend_math', 'forest.box.annotation.math', 'forest.overlays.annotation.math'],
                          geometry='physical_mm', x_scale='shared', tick_labels='top_and_bottom',
@@ -241,7 +241,11 @@ def _styles() -> list[dict[str, Any]]:
     name like ``axc`` comes from; it comes from the chosen card's ``Frame.axes``.
     """
     from copy import deepcopy
-    from .web_style import WEB_FAMILIES, WEB_GRID_PRESETS, WEB_MARK_METHODS, WEB_RIGHT_AXIS, size_web_card
+    from .web_style import (
+        WEB_FAMILIES, WEB_GRID_PRESETS, WEB_MARK_METHODS, WEB_RIGHT_AXIS, WEB_RIGHT_LEGEND,
+        WEB_VERTICAL_CARDS, WEB_VERTICAL_CONTENT,
+        right_legend_geometry, size_web_card,
+    )
 
     preference = _load_json(_STYLE_PREFERENCE)
     out: list[dict[str, Any]] = []
@@ -273,14 +277,30 @@ def _styles() -> list[dict[str, Any]]:
                                                    'track_width_px')
                     }
                     entry['web_grids'][preset]['size_px'] = [grid['width_px'], grid['height_px']]
+                    if preset == 'beefcot_report':
+                        entry['web_grids'][preset]['baseline_px'] = 8
+                        if token == 'rect' and bundle == 'web1x1':
+                            entry['web_grids'][preset]['web_layouts'] = {
+                                WEB_RIGHT_LEGEND: right_legend_geometry(grid)}
                 if token in ('rect', 'rectcmap'):
                     entry['interaction_methods'] = list(WEB_MARK_METHODS)
                 if token == 'rect':
                     entry['alias'] = bundle
                     entry['secondary_y'] = {'axis': WEB_RIGHT_AXIS, 'frame': f'frame.{WEB_RIGHT_AXIS}',
                                             'methods': ['plot', 'bar'], 'shared_axis': 'ax'}
+                    if bundle == 'web1x1':
+                        beefcot = size_web_card(deepcopy(card), 'beefcot')['Geometry']
+                        entry['web_layouts'] = {WEB_RIGHT_LEGEND: {
+                            'web_grid': 'beefcot', **right_legend_geometry(beefcot),
+                        }}
                 if token == 'rectcmap':
                     entry['native_colorbar_methods'] = ['imshow', 'scatter']
+                if token in WEB_VERTICAL_CARDS:
+                    entry['web_vertical_fit'] = {
+                        'values': [WEB_VERTICAL_CONTENT], 'web_grid': 'beefcot',
+                        'web_grids': ['beefcot', 'beefcot_report'],
+                        'compatible_web_layouts': list(entry.get('web_layouts', {})),
+                    }
             frame = card.get("Frame") if isinstance(card, dict) else None
             if not isinstance(frame, dict):
                 # Figure/figure.py:279 dereferences bundle["Frame"] directly, so a

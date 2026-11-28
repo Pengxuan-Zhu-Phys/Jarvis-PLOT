@@ -1,0 +1,19 @@
+# Generate once from the COMPLETE target; the table reuses row SVGs on every page.
+DataSet:
+  - {name: rows, path: ../../forest/data/web-rows.csv, type: csv}
+  - {name: observations, path: ../../forest/data/web-points.csv, type: csv}
+Figures:
+  - name: forest-table-4r
+    type: forest
+    data: rows
+    points: observations
+    glyph: box
+    web_rows: {width_px: 560, row_height_px: 32}
+    x: {label: Relative deviation (%), reference: 0}
+    forest:
+      axis: {tick_suffix: '%'}
+      typography: {family: DejaVu Sans}
+output:
+  dir: ../../../Workshop/web-report
+  formats: [svg, png, pdf, jpeg]
+  dpi: 192

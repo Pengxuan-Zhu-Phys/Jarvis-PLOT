@@ -49,6 +49,33 @@ Figures:
     style: [web6x1, pie]
     frame: *frame
     layers: [*sector]
+  - name: web1x1_donut
+    style: [web1x1, pie]
+    frame: *frame
+    layers:
+      - &ring
+        name: product_share
+        method: pie
+        axes: ax
+        data: [{source: shares}]
+        coordinates: {id: id, label: label, value: weight, color: color}
+        style: {inner_radius: 0.55}
+  - name: web2x1_donut
+    style: [web2x1, pie]
+    frame: *frame
+    layers: [*ring]
+  - name: web3x1_donut
+    style: [web3x1, pie]
+    frame: *frame
+    layers: [*ring]
+  - name: web4x1_donut
+    style: [web4x1, pie]
+    frame: *frame
+    layers: [*ring]
+  - name: web6x1_donut
+    style: [web6x1, pie]
+    frame: *frame
+    layers: [*ring]
 output:
   dir: ./figures
   formats: [svg, png, pdf, jpeg]

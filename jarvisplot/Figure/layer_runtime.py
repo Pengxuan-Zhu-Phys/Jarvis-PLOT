@@ -782,6 +782,7 @@ def load_layer_runtime_data(fig, layer_info, *, observe: bool = True):
                 ),
                 notes=["figure render path"],
             )
+            obs.allow_empty = getattr(fig, '_web_rect', False) and layer_info.get('method') == 'hist'
             collector.append(obs)
         except Exception as exc:
             try:
@@ -935,6 +936,10 @@ def render_layer(fig, ax, layer_info):
                 for kk, vv in coor.items():
                     style[kk] = fig._eval_series(df, vv)
 
+            if getattr(fig, '_web_rect', False):
+                from .web_rect_runtime import draw_web_mark
+
+                return draw_web_mark(fig, ax, layer_info, method, style, df, layer_clip_path)
             return _call_with_layer_clip(ax, layer_clip_path, method, **style)
         if method_key in {"jpcontour", "jpcontourf", "jpfield"}:
             jp_kwargs = _prepare_jpcontour_style(

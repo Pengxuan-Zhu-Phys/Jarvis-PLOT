@@ -1,0 +1,32 @@
+# One native histogram with a product-CV warning threshold.
+DataSet:
+  - {name: products, path: data/products.csv, type: csv}
+Figures:
+  - name: product-dispersion-6c
+    style: [web2x1, rect]
+    web_grid: beefcot_report
+    web_vertical_fit: content
+    frame:
+      ax:
+        title: Product weight dispersion
+        xlim: [0, 25]
+        ylim: [0, 5]
+        labels: {x: Coefficient of variation (%), y: Products}
+    layers:
+      - name: product_cv
+        axes: ax
+        method: hist
+        data: [{source: products}]
+        coordinates: {x: {expr: cv * 100}}
+        style: {bins: [0, 2.5, 5, 7.5, 10, 12.5, 15, 20, 25, 40], color: '#537f6b', edgecolor: '#faf9f6', linewidth: 1}
+        interaction: {accessible: true, units: {x: '%', count: products}}
+      - name: warning_threshold
+        axes: ax
+        method: plot
+        coordinates: {x: [5, 5], y: [0, 5]}
+        style: {color: '#a56b42', linewidth: 1.5, linestyle: '--'}
+output:
+  dir: ../../../Workshop/web-report
+  formats: [svg, png, pdf, jpeg]
+  dpi: 192
+  interaction: true

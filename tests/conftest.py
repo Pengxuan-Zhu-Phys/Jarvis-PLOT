@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sys
+import os
 from pathlib import Path
 
 import matplotlib
@@ -15,6 +16,12 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from jarvisplot.inner_func import clear_external_funcs
+
+
+def pytest_configure(config):
+    """Keep generated test figures and web exports with the Forge step."""
+    if os.environ.get("JFORGE_STEP_DIR") and not config.option.basetemp:
+        config.option.basetemp = str(Path(os.environ["JFORGE_STEP_DIR"]) / "pytest")
 
 
 @pytest.fixture(autouse=True)

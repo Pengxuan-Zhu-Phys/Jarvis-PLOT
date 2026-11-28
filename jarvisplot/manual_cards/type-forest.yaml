@@ -82,6 +82,13 @@ human:
       \      box: {alpha: 0.12}\n      scatter:\n        classes:\n          outlier: {color:\
       \ \"#cc3311\", diameter_mm: 1.2}\n"
   - kind: notes
+    title: Web table rows
+    items:
+    - 'Set web_rows: {width_px: 560, row_height_px: 32} on the forest figure to export one SVG per row and one 48 px shared header axis, alongside the normal figure output.'
+    - 'The layout receipt web_rows.rows maps source row keys to stable relative SVG filenames. web_rows.header names the axis SVG, and x_to_css maps x to the cell pixel position.'
+    - 'Build from complete target data including outliers. The host reuses these assets when sorting, filtering or changing pages. When rerendering a subset, set x.lim and x.ticks from the saved shared_domain and shared_ticks.'
+    - 'Group text and summary statistics belong to the host table. Row SVGs retain supplied boxes, observations, classes and the aligned reference.'
+  - kind: notes
     title: Tables
     items:
     - 'Rows: unique nonempty string row; optional literal label/detail/stats; interval coordinates

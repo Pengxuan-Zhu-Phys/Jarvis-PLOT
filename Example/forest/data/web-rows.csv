@@ -1,0 +1,5 @@
+row,label,detail,stats,lower,q1,median,q3,upper
+eligible,Eligible group,n=5,CV=0.2,-4,-2,0,2,4
+flagged,Flagged observation,n=3,CV=0.4,-3,-1,1,2,3
+thin,Thin group,n=2,CV unavailable,,,,,
+singleton,Singleton,n=1,Spread unavailable,,,,,

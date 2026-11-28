@@ -245,6 +245,7 @@ def _dryrun_config(
                 if isinstance(share, str) and share.strip():
                     incomplete_sources.add(share.strip())
             if obs is not None:
+                obs.allow_empty = web_rect and layer.get('method') == 'hist'
                 observations.append(obs)
             if twin_meta:
                 twins[f"{fig_name}/{obs.layer if obs else layer_index}"] = twin_meta

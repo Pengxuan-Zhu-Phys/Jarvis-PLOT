@@ -1,8 +1,10 @@
 """Native wedges and content-sized Swiss-column layout for a pie layer."""
+from copy import copy
 from itertools import accumulate
-from math import atan2, cos, degrees, hypot, pi, radians, sin
+from math import atan2, ceil, cos, degrees, hypot, pi, radians, sin
 
 from matplotlib.backends.backend_agg import RendererAgg
+from matplotlib.patheffects import Stroke
 from matplotlib.path import Path
 from matplotlib.patches import PathPatch, Wedge
 
@@ -10,7 +12,7 @@ from ..font_runtime import pin_figure_fonts
 from ..forest_text import wrap_text
 from ..pie_contract import load_pie_slices
 from ..utils.pathing import resolve_project_path
-from ..web_style import CSS_DPI
+from ..web_style import CSS_DPI, WEB_VERTICAL_CONTENT, set_web_canvas_height
 from .legend_runtime import apply_legend
 
 
@@ -440,7 +442,8 @@ def render_pie(fig, spec):
         patches = round_web_slices(canvas, ax, patches, spec, pie_style)
     anchors = [slice_anchor(patch, spec.inner_radius) for patch in patches]
     if spec.labels == 'inside':
-        draw_inside_labels(canvas, ax, slices, patches, anchors, settings, label_box=spec.label_box)
+        draw_inside_labels(canvas, ax, slices, patches, anchors, settings, label_box=spec.label_box,
+                           label_overflow=spec.label_overflow)
     if spec.interaction:
         from .interaction import pie_interaction
 
@@ -453,6 +456,7 @@ def place_pie(figure, ax, title, legend, layout, context):
     renderer = RendererAgg(int(figure.bbox.width), int(figure.bbox.height), figure.dpi)
     mm_per_px = 25.4 / figure.dpi
     web = 'width_px' in layout
+    compact = web and layout.get('vertical_fit') == WEB_VERTICAL_CONTENT
     if web:
         mm_per_css_px = 25.4 / CSS_DPI
         width = layout['width_px'] * mm_per_css_px
@@ -516,9 +520,19 @@ def place_pie(figure, ax, title, legend, layout, context):
         legend_height = bounds.height * mm_per_px
         legend_width = bounds.width * mm_per_px
 
-    bottom = margin + (legend_height + legend_gap if legend is not None and not side_gap else 0)
+    foot = max(margin, 16 * mm_per_css_px) if compact else margin
+    bottom = foot + (legend_height + legend_gap if legend is not None and not side_gap else 0)
     top = margin + (title_height + title_gap if title is not None else 0)
-    if web:
+    if compact:
+        side_width = legend_width + side_gap if side_gap else 0
+        scale = min((content_width - side_width) / xspan, (height - 2 * margin) / yspan)
+        block_height = max(scale * yspan, legend_height if side_gap else 0)
+        height_px = ceil((top + block_height + bottom) / mm_per_css_px)
+        height = height_px * mm_per_css_px
+        set_web_canvas_height(figure, height_px)
+        available_height = height - bottom - top
+        chart_bottom = bottom + (available_height - scale * yspan) / 2
+    elif web:
         available_height = height - bottom - top
         if available_height <= 0:
             raise ValueError(f'{context}: title and legend leave no room for the pie; use a taller web size or hide labels')
@@ -538,7 +552,8 @@ def place_pie(figure, ax, title, legend, layout, context):
         title.set_position((margin / width, 1 - margin / height))
     if legend is not None:
         legend_x = chart_left + chart_width + side_gap if side_gap else margin
-        legend_y = margin + ((available_height + legend_height) / 2 if side_gap else legend_height)
+        legend_y = (bottom + (available_height + legend_height) / 2
+                    if side_gap else foot + legend_height)
         legend.set_bbox_to_anchor((legend_x / width, legend_y / height),
                                   transform=figure.transFigure)
 
@@ -565,8 +580,30 @@ def inside_label_color(facecolor, background):
     return 'black' if luminance >= (1.05 * 0.05) ** 0.5 - 0.05 else 'white'
 
 
-def draw_inside_labels(figure, ax, slices, patches, anchors, settings, *, label_box):
-    """Keep only labels whose measured box fits in the sector."""
+def _keep_label_on_canvas(text, item, renderer):
+    """Fit to the canvas only, keeping the slice midpoint as the preferred anchor."""
+    pad = renderer.points_to_pixels(1)
+    canvas = text.get_figure().bbox.padded(-pad)
+    bounds = text.get_window_extent(renderer).padded(pad)
+    if canvas.contains(*bounds.min) and canvas.contains(*bounds.max):
+        return
+    x, y = text.get_transform().transform(text.get_position())
+    centered_width = 2 * min(x - canvas.xmin, canvas.xmax - x)
+    width = max(canvas.width / 2, centered_width)
+    if bounds.width > width:
+        prop = text.get_fontproperties()
+        budget = width - 2 * pad
+        lines = wrap_text(item.label, prop.get_size_in_points(), prop.get_family()[0], prop.get_weight(),
+                          budget * 25.4 / renderer.dpi, prop=prop)
+        text.set_text('\n'.join([*split_long_lines(lines, renderer, prop, budget), item.percent]))
+        bounds = text.get_window_extent(renderer).padded(pad)
+    dx = max(0, canvas.xmin - bounds.xmin) - max(0, bounds.xmax - canvas.xmax)
+    dy = max(0, canvas.ymin - bounds.ymin) - max(0, bounds.ymax - canvas.ymax)
+    text.set_position(text.get_transform().inverted().transform((x + dx, y + dy)))
+
+
+def draw_inside_labels(figure, ax, slices, patches, anchors, settings, *, label_box, label_overflow):
+    """Draw readable labels at the slice midpoints, with optional sector containment."""
     from matplotlib.font_manager import FontProperties
 
     settings = settings if isinstance(settings, dict) else {}
@@ -575,19 +612,30 @@ def draw_inside_labels(figure, ax, slices, patches, anchors, settings, *, label_
     renderer = RendererAgg(int(figure.bbox.width), int(figure.bbox.height), figure.dpi)
     texts = []
     for item, patch, anchor in zip(slices, patches, anchors):
-        if patch.theta1 == patch.theta2:
+        if patch.theta1 == patch.theta2 and label_overflow == 'hide':
             continue
         background = figure.get_facecolor()
         appearance = ({'bbox': {'facecolor': background, 'edgecolor': 'none', 'pad': 1}}
                       if label_box else {'color': inside_label_color(patch.get_facecolor(), background)})
         text = ax.text(*anchor, f'{item.label}\n{item.percent}', ha='center', va='center',
                        fontproperties=FontProperties(**font), parse_math=False, usetex=False, **appearance)
-        texts.append((text, patch))
+        texts.append((text, item, patch))
     pin_figure_fonts(figure)
-    for text, patch in texts:
+    for text, item, patch in texts:
+        if label_overflow == 'show':
+            _keep_label_on_canvas(text, item, renderer)
         bounds = text.get_window_extent(renderer).padded(figure.dpi / 72)
         probes = [(x, y) for x in (bounds.xmin, (bounds.xmin + bounds.xmax) / 2, bounds.xmax)
                   for y in (bounds.ymin, (bounds.ymin + bounds.ymax) / 2, bounds.ymax)]
         path = patch.get_path().transformed(patch.get_transform())
-        if not path.contains_points(probes).all():
+        if path.contains_points(probes).all():
+            continue
+        if label_overflow == 'hide':
             text.remove()
+        elif not label_box:
+            # Keep the native text above the contour so SVG backends still export the label as text.
+            outline = copy(text)
+            contrast = '#202823' if text.get_color() == 'white' else '#ffffff'
+            outline.set_path_effects([Stroke(linewidth=1.4, foreground=contrast, alpha=0.85)])
+            outline.set_zorder(text.get_zorder() - 0.1)
+            ax.add_artist(outline)

@@ -1,0 +1,15 @@
+id,cv
+rib,0.018
+loin,0.026
+striploin,0.035
+tenderloin,0.043
+brisket,0.05
+chuck,0.058
+blade,0.065
+round,0.077
+silverside,0.083
+knuckle,0.097
+shank,0.112
+trim,0.14
+fat,0.19
+outlier_product,0.35

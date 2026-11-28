@@ -28,6 +28,11 @@ def svg_path(path, transform):
     return ' '.join(commands)
 
 
+def svg_view_box(width, height):
+    # Match the SVG backend's six-decimal dimensions for consumers comparing viewBoxes.
+    return [0, 0, round(float(width), 6), round(float(height), 6)]
+
+
 def pie_interaction(name, figure, ax, series, slices, patches, anchors):
     ax.apply_aspect()
     points_per_pixel = 72 / figure.dpi
@@ -48,7 +53,7 @@ def pie_interaction(name, figure, ax, series, slices, patches, anchors):
     return {
         'schema_version': 1,
         'figure': name,
-        'view_box': [0, 0, width, height],
+        'view_box': svg_view_box(width, height),
         'axes': {'ax': {'bounds': [float(x), float(y), bounds.width * points_per_pixel,
                                   bounds.height * points_per_pixel]}},
         'marks': marks,

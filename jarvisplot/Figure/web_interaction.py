@@ -13,8 +13,8 @@ from matplotlib.markers import MarkerStyle
 from matplotlib.path import Path as ArtistPath
 from matplotlib.transforms import Affine2D, Bbox
 
-from ..web_style import WEB_RIGHT_AXIS
-from .interaction import svg_path
+from ..web_style import CSS_DPI, WEB_RIGHT_AXIS
+from .interaction import svg_path, svg_view_box
 
 
 @dataclass
@@ -28,6 +28,7 @@ class MarkSeries:
     artist: object
     options: dict
     grid_indices: object = None
+    histogram: dict | None = None
 
 
 def validate_mark_ids(values, count, series, axis_id):
@@ -50,6 +51,8 @@ def mark_records(axes, layer, style, ids, artist, df):
     axis = layer['layer_spec']['axes']
     series = layer.get('series_key', layer['name'])
     options = layer['layer_spec'].get('interaction', {})
+    if kind == 'hist':
+        return _histogram_records(axes, axis, series, style, artist, options, df)
     grid_indices = None
     keys = {
         'plot': ('x', 'y'), 'scatter': ('x', 'y', 'c', 's'), 'bar': ('x', 'height', 'bottom'),
@@ -70,6 +73,62 @@ def mark_records(axes, layer, style, ids, artist, df):
     if kind in ('imshow', 'pcolor', 'pcolormesh') and isinstance(artist, list):
         return []
     return [MarkSeries(axes, axis, series, kind, ids, channels, artist, options, grid_indices)]
+
+
+def _histogram_records(axes, axis_id, name, style, result, options, frame):
+    """Keep Matplotlib's exact bins and patches, with raw membership counts."""
+    from matplotlib.container import BarContainer
+
+    heights, edges, artists = result
+    containers = [artists] if isinstance(artists, BarContainer) else list(artists)
+    if not all(isinstance(artist, BarContainer) for artist in containers):
+        raise ValueError(f'layer {name!r}: interactive hist requires histtype: bar or barstacked')
+    x = style['x']
+    if len(containers) == 1:
+        groups = [np.asarray(x).reshape(-1)]
+    elif isinstance(x, np.ndarray) and x.ndim == 2:
+        groups = list(x.T)
+    else:
+        groups = [np.asarray(values).reshape(-1) for values in x]
+    native_heights = np.asarray(heights).reshape(len(containers), -1)
+    keys = list(frame) if isinstance(frame, dict) else list(range(len(containers)))
+    records = []
+    for group, (values, container) in enumerate(zip(groups, containers)):
+        convert = axes.convert_yunits if style.get('orientation') == 'horizontal' else axes.convert_xunits
+        values = np.asarray(convert(values), dtype=float)
+        series = f'{name}:{keys[group]}' if len(containers) > 1 or isinstance(frame, dict) else name
+        counts, _ = np.histogram(values, bins=edges)
+        finite = values[np.isfinite(values)]
+        bins = []
+        ids = []
+        occurrences = {}
+        for index, (left, right, count) in enumerate(zip(edges[:-1], edges[1:], counts)):
+            row_id = f'bin:{float(left).hex()}:{float(right).hex()}'
+            occurrence = occurrences.get(row_id, 0)
+            occurrences[row_id] = occurrence + 1
+            if occurrence:
+                row_id += f':{occurrence}'
+            digest = sha256(repr((series, axis_id, row_id)).encode('utf-8')).hexdigest()[:24]
+            ids.append(row_id)
+            bins.append({'id': f'jp-bin-{digest}', 'index': index, 'left': float(left), 'right': float(right),
+                         'left_closed': True, 'right_closed': index == len(edges) - 2,
+                         'count': int(count), 'height': float(native_heights[group, index])})
+        channels = {'x': (edges[:-1] + edges[1:]) / 2, 'height': [p.get_height() for p in container.patches],
+                    'bottom': [p.get_y() for p in container.patches],
+                    'left': edges[:-1], 'right': edges[1:], 'count': counts}
+        if style.get('orientation') == 'horizontal':
+            channels.update(x=[p.get_width() for p in container.patches],
+                            y=channels.pop('x'), bottom=[p.get_x() for p in container.patches])
+            channels.pop('height')
+        histogram = {'series': series, 'axes': axis_id, 'bins': bins,
+                     'orientation': style.get('orientation', 'vertical'), 'sample_count': len(values),
+                     'nonfinite_count': int(len(values) - len(finite)),
+                     'underflow_count': int(np.sum(finite < edges[0])),
+                     'overflow_count': int(np.sum(finite > edges[-1])),
+                     'included_count': int(counts.sum())}
+        records.append(MarkSeries(axes, axis_id, series, 'hist', ids, channels, container, options,
+                                  histogram=histogram))
+    return records
 
 
 def _number(value):
@@ -232,7 +291,34 @@ def _visible_path(path, box, anchor, fill, stroke):
     return path, center, True
 
 
-def rect_interaction(fig):
+def _right_legend_rows(fig, renderer, to_svg, conversion):
+    panel = fig._geometry.get('right_legend')
+    legend = fig.ax.ax.get_legend()
+    if not panel or legend is None or not getattr(legend, '_jarvis_bindings', None):
+        return []
+
+    # The right legend is always a single column. Assign the space between
+    # entries at its midpoint so wrapped labels and swatches share one target.
+    texts = [text.get_window_extent(renderer) for text in legend.get_texts()]
+    box = legend.get_window_extent(renderer)
+    edges = [box.ymax, *((a.ymin + b.ymax) / 2 for a, b in zip(texts, texts[1:])), box.ymin]
+    left, right = [x * 72 / CSS_DPI for x in panel['legend_x_px']]
+    series_by_artist = {id(mark.artist): mark.series for mark in fig._web_marks}
+    rows = []
+    for index, (key, label, artists) in enumerate(legend._jarvis_bindings):
+        series = list(dict.fromkeys(series_by_artist[id(artist)] for artist in artists
+                                    if id(artist) in series_by_artist))
+        if not series:
+            continue
+        top, bottom = edges[index:index + 2]
+        digest = sha256(repr((key, series)).encode('utf-8')).hexdigest()[:24]
+        rows.append({'id': f'jp-legend-{digest}', 'label': label, 'series': series,
+                     'bounds': [left, float(to_svg.transform((0, top))[1]), right - left,
+                                (top - bottom) * conversion]})
+    return rows
+
+
+def rect_interaction(fig, renderer):
     figure = fig.fig
     width, height = figure.get_size_inches() * 72
     conversion = 72 / figure.dpi
@@ -255,12 +341,13 @@ def rect_interaction(fig):
                    'pcolor': _mesh_shapes, 'pcolormesh': _mesh_shapes}
     seen = {}
     for series in fig._web_marks:
-        artist = series.artist.patches[0] if series.kind == 'bar' and series.artist.patches else series.artist
-        if series.kind != 'bar':
+        rectangular = series.kind in ('bar', 'hist')
+        artist = series.artist.patches[0] if rectangular and series.artist.patches else series.artist
+        if not rectangular:
             alpha = artist.get_alpha()
             if not artist.get_visible() or (alpha is not None and not np.any(np.asarray(alpha) > 0)):
                 continue
-        if series.kind == 'bar' and not series.artist.patches:
+        if rectangular and not series.artist.patches:
             continue
         if artist.get_clip_on():
             box = series.axes.get_window_extent()
@@ -268,7 +355,7 @@ def rect_interaction(fig):
         else:
             box = figure.bbox
             clip_bounds = [0, 0, width, height]
-        shapes = _bar_shapes(series) if series.kind == 'bar' else draw_shapes[series.kind](series)
+        shapes = _bar_shapes(series) if rectangular else draw_shapes[series.kind](series)
         for index, values, path, anchor, fill, stroke in shapes:
             visible = _visible_path(path, box, anchor, fill, stroke)
             if visible is None:
@@ -294,8 +381,15 @@ def rect_interaction(fig):
                           'values': values, 'units': series.options.get('units', {}),
                           'svg_point': point, 'label_anchor': to_svg.transform(center).tolist(),
                           'hit_region': hit, 'accessible': series.options.get('accessible', False)})
-    return {'schema_version': 1, 'figure': fig.name, 'view_box': [0, 0, width, height],
-            'axes': axes, 'marks': marks}
+            if series.histogram is not None:
+                marks[-1]['bin'] = series.histogram['bins'][index]
+    payload = {'schema_version': 1, 'figure': fig.name, 'view_box': svg_view_box(width, height),
+               'axes': axes, 'marks': marks}
+    if rows := _right_legend_rows(fig, renderer, to_svg, conversion):
+        payload['legend'] = rows
+    if histograms := [series.histogram for series in fig._web_marks if series.histogram is not None]:
+        payload['histograms'] = histograms
+    return payload
 
 
 def add_svg_targets(path, payload):
@@ -323,6 +417,10 @@ def add_svg_targets(path, payload):
             target.set('role', 'img')
             values = ', '.join(f"{key} {value} {mark['units'].get(key, '')}".rstrip()
                                for key, value in mark['values'].items())
+            if 'bin' in mark:
+                bin_info = mark['bin']
+                end = ']' if bin_info['right_closed'] else ')'
+                values += f", bin [{bin_info['left']}, {bin_info['right']}{end}, count {bin_info['count']}"
             ET.SubElement(target, 'title').text = f"{mark['series']} · {mark['row_id']} · {values}"
     path = Path(path)
     xml = path.read_text(encoding='utf-8')

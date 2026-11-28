@@ -5,7 +5,7 @@ but it can also be used as a **standalone scientific plotting tool**.
 
 It provides a simple command-line interface (CLI) to generate publication-quality figures from YAML configuration files, with most layout and style decisions handled by predefined profiles and style cards.
 
-Current source candidate: **2.1.15** (`jplot -v` reports the installed version).
+Current source candidate: **2.1.16** (`jplot -v` reports the installed version).
 Release history: [CHANGELOG.md](https://github.com/Pengxuan-Zhu-Phys/Jarvis-PLOT/blob/main/CHANGELOG.md). Design documents and specifications: [Jarvis-Books `Docs/Jarvis-PLOT/`](https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/README.md).
 
 ---
@@ -408,13 +408,44 @@ keeps the original Web dimensions. Export DPI changes raster resolution
 while preserving vector geometry. The resolved presets and nominal sizes
 are listed by `jplot cap styles --json`.
 
+For the 1136 CSS px BeefCOT **report** content area, explicitly choose
+`web_grid: beefcot_report` (introduced in source candidate 2.1.16). It uses
+80 px columns, 16 px gutters and an 8 px vertical baseline:
+
+| Span | Style | Width (CSS px) |
+| --- | --- | ---: |
+| 3c | `[web4x1, rect]` | 272 |
+| 4c | `[web3x1, rect]` | 368 |
+| 6c | `[web2x1, rect]` | 560 |
+| 12c | `[web1x1, rect]` | 1136 |
+
+The existing `beefcot` selector retains its 1232 px desktop content width.
+Both BeefCOT grids choose rectangular-axis ticks from the final plot size
+and measured labels. Histograms use their native bin edges, count axes use
+integers, and authored positions, labels and formats take priority. Defaults
+are 5 CSS px outward major ticks, 2.5 px minor ticks and 1 px strokes.
+See the [272/560 px tick examples](Example/web/ticks/plots.yaml) and
+[SVG/PNG comparison page](Example/web/ticks/reference.html).
+Dense categorical labels in the report grid rotate vertically when needed;
+the canvas grows to fit their measured height. SVG units are points
+(`CSS px × 72/96`); display a raster at its CSS width rather than its
+high-DPI bitmap width. Both the SVG and its interaction overlay use the
+same final viewBox. See the [Web format contract](https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/specs/WEB_STYLE.md).
+
 Web cards use a light chart surface, titles sized for each span, and
 13 px tick and legend text. Rectangular plots place the legend in the
 header and use light horizontal guides. Pies place the legend beside the
 chart on wide cards and below it on compact cards. Labels inside a Web pie
-use contrasting text without a box by default. Use `web_green` for a
+use contrasting text without a box by default. With `labels: inside`, Web
+pies display every positive slice's name and percentage, even when labels
+cross a slice edge or overlap. Long names wrap at the canvas edge. Set
+`label_overflow: hide` in the layer's `style` to omit labels that do not fit
+their slice. Use `web_green` for a
 sequential color scale or `web_balance` with symmetric limits for a signed
 scale centered on zero.
+
+With `labels: inside`, a quoted CSV label can contain line breaks. The
+percentage is appended on its own line after the label.
 
 `[web1x1, rect]` and the smaller Web `rect` cards accept a native right
 Y axis through `frame.ax_right`. Use `axes: ax` or `axes: ax_right` on
@@ -429,6 +460,23 @@ Use `enable: false` on a Web rectangular layer to hide its marks and
 legend item. Explicit limits stay in effect. Chart height can grow to
 fit long or rotated X labels.
 
+On `[web1x1, rect]` with `web_grid: beefcot`, set
+`web_layout: right_legend` for a 192 px legend column. On the 1232 px
+canvas, the chart occupies x = 0–1024 and the legend x = 1040–1232.
+The plot runs from x = 104 to 1024 with one Y axis, or to 920 when
+`frame.ax_right` occupies the last chart column. Native legend items
+start at the top of the plot and wrap to one item per row. Layer
+visibility and axis limits do not change the horizontal layout.
+
+Set `web_vertical_fit: content` on a BeefCOT `rect`, `rectcmap` or
+`half_pie` figure to fit the height while keeping its CSS width. It
+can be combined with `web_layout: right_legend`. A rectangular plot
+with no header starts at 18 px. Equal-aspect plots derive their height
+from the visible X and Y spans, and the colorbar follows the plot
+vertically. Half pies fit the canvas around the arc, title and legend.
+Choose `frame.axes.ax.aspect: equal` for a heatmap with square cells
+on a unit-spaced grid. Omit the option for the card's standard layout.
+
 The `[web1x1, rectcmap]` and `[web2x1, rectcmap]` styles provide a
 vertical `axc`. Bind `imshow` or `scatter` with `colorbar: axc` and set
 `frame.axc.color` for a shared color scale. Use `frame.axc.label.ylabel`
@@ -437,6 +485,14 @@ An image accepts a 2D matrix or a table carrying grid metadata. Missing
 cells are transparent. Set `style.radius_px` on a `bar`, `pcolor` or
 `pcolormesh` layer for rounded exposed column ends or isolated mesh
 cells. Use zero for square corners. Shared edges stay flush.
+
+On a Web `bar` layer, use `style: {segment_gap_px: 2, radius_px: 4}`
+for gaps between stacked segments and four rounded corners per segment.
+Pass the original `height` and `bottom` values. Each touching pair with the
+same column width splits the gap evenly, using the larger request from the
+two layers. Zero-height segments are skipped, and short segments reduce
+the gap and radius to fit. The stack's outer bounds and exported values
+stay at the original coordinates. The default gap is `0`.
 
 With `output.interaction: true`, web rectangular plots export SVG hit
 targets and a matching `.interaction.json` for columns, image or mesh
@@ -454,6 +510,28 @@ use the chart's own data transform and rectangular viewport.
 The host can group marks by `row_id`, transform anchors with the SVG's
 screen matrix, and clamp its own tooltip to its container.
 
+Native Web `hist` layers also export `histograms[].bins`, including stable
+IDs, `left`/`right` boundaries, `left_closed`/`right_closed`, `count` and
+native `height`. Bins are left-closed and right-open except for the final
+right-closed bin. Zero-count bins remain in this metadata and have no
+visible hit area. Empty input preserves axes and threshold layers. Supply
+fixed `style.bins` to keep bin identities across filters. Interactive
+`histtype` supports `bar` and `barstacked`; step histograms remain static.
+
+The report examples include a [3c feature histogram](Example/web/report/input-features.yaml),
+a [6c product dispersion histogram with threshold](Example/web/report/product-dispersion.yaml),
+and a [4r forest table with shared header](Example/web/report/forest-table.yaml).
+They use reproducible synthetic fixtures and write to `Workshop/web-report/`.
+
+With `web_layout: right_legend`, the interaction JSON also includes a
+`legend` array when its entries have interactive series. Each row has an
+`id`, the original `label`, a `series` array matching `marks[].series`, and
+`bounds` (`x, y, width, height` in viewBox units). To highlight a series on
+hover or keyboard focus, place SVG hit areas over the legend rows and draw
+the matching mark paths with their original clipping. This works when the
+chart SVG is displayed as an `<img>` with an interactive overlay.
+See the [browser overlay example](Example/web/desktop/legend-hover.js).
+
 Run `jplot doctor Example/web/desktop/plots.yaml --json` followed by
 `jplot Example/web/desktop/plots.yaml` to build SVG, PNG, PDF and JPEG.
 Open the [1440 px reference page](Example/web/desktop/reference.html) after
@@ -464,6 +542,16 @@ rendering the [desktop examples](Example/web/desktop/plots.yaml).
 MIT License
 
 Create a continuous forest figure with `type: forest`, a generic row table, optional points and multiple supplied intervals per row. Native YAML supports class-specific interval lanes, CSV value annotations, explicit `x.ticks`, opt-in MathText, header notes and a shared-format legend. The default Swiss-column card uses 82.5 mm width and 5.5 mm row pitch; every row shares one numerical x domain. See [the forest contract](https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/specs/FOREST.md), [native examples](Example/forest/README.md), or `jplot man forest --json`.
+
+For an HTML table, add `web_rows: {width_px: 560, row_height_px: 32}` to
+the forest figure. The native canvas also exports `<name>.web/header.svg`
+and one SVG per row. `<name>.layout.json` provides `web_rows.rows`, a stable
+mapping from source row keys to filenames, plus the shared `x_to_css`
+transform and plot bounds. The HTML table supplies group labels and summary
+values. Build from the complete target data, then reuse these assets during
+sorting, filtering and pagination. If rendering a subset again, pass the
+saved `shared_domain` and `shared_ticks` as `x.lim` and `x.ticks` to retain
+the scale. See [the Web row example](Example/forest/web-rows.yaml).
 
 AI agents: start with `jplot man agent-readme --json` for the official-package YAML workflow and missing-feature reporting instructions. Feature requests include the installed version from `jplot --version`; the CLI does not send email automatically.
 

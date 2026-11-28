@@ -42,6 +42,10 @@ class ForestFigure(Figure):
         errors = list(config_validator().iter_errors({'DataSet': [], 'Figures': [info]}))
         if errors:
             raise ValueError(f'figure {self.name!r}: {errors[0].message}')
+        if 'web_rows' in info:
+            from ..forest_web import web_forest_info
+
+            info = web_forest_info(info)
         self.info = info
         self.style = info.get('style', ['forest', 'swiss_column'])
         self.debug = info.get('debug', False)
@@ -58,7 +62,7 @@ class ForestFigure(Figure):
             logo = merge(logo, logo_override)
         self._frame = {'figure': {'figsize': [g['width_mm']/25.4, g['height_mm']/25.4]},
                        'axes': {'ax': {'rect': [0, 0, 1, 1]}}}
-        if not self.print:
+        if not self.print and 'web_rows' not in info:
             self._frame['axlogo'] = logo
             size = g['geometry']['logo_size_mm']
             self._frame['axes']['axlogo'] = {'rect': [g['geometry']['margin_left_mm']/g['width_mm'], g['geometry']['logo_bottom_mm']/g['height_mm'], g['geometry']['grid_unit_mm']/g['width_mm'], size/g['height_mm']], 'frameon': False, 'xticks': [], 'yticks': []}
@@ -147,7 +151,8 @@ class ForestFigure(Figure):
         for key, column in (('number', 0), ('year', 9), ('place', 10)):
             text(g['grid_lines_mm'][column], g['meta_y_mm'], meta.get(key, ''), fonts['meta_pt'], font_role='caption', color=style['rows']['accent'] if key == 'number' else style['rows']['text_color'], slot=(g['grid_lines_mm'][column], g['grid_lines_mm'][10 if key=='year' else 12], 0, g['title_y_mm']-1.5))
         xlabel = info.get('x', {}).get('label', '')
-        text(origin, g['x_label_y_mm'], xlabel, fonts['header_pt'], font_role='axis_label', slot=(origin, g['plot_right_mm'], g['x_label_y_mm']-1.5, g['column_header_y_mm']-1.5))
+        label_top = 0 if 'web_rows' in info else g['x_label_y_mm']-1.5
+        text(origin, g['x_label_y_mm'], xlabel, fonts['header_pt'], font_role='axis_label', slot=(origin, g['plot_right_mm'], label_top, g['column_header_y_mm']-1.5))
         handles = {}
         class_index = {layer['legend']['object']: i for i, layer in enumerate(layout['legend_layers'])}
         def cell_x(column):
@@ -163,7 +168,8 @@ class ForestFigure(Figure):
             for value in ticks:
                 # Numerical annotations follow the exact tick coordinate, just
                 # like the data marks; the modular grid governs layout edges.
-                artist = text(to_x(value), y, f"{value:g}{style['axis']['tick_suffix']}", fonts['tick_pt'], font_role='tick', ha=style['axis']['tick_align'], color=style['rows']['secondary_color'], slot=(0, width, y-1, y+1))
+                band = 2 if 'web_rows' in info else 1
+                artist = text(to_x(value), y, f"{value:g}{style['axis']['tick_suffix']}", fonts['tick_pt'], font_role='tick', ha=style['axis']['tick_align'], color=style['rows']['secondary_color'], slot=(0, width, y-band, y+band))
                 tick_artists.append(artist)
         tick_labels(g['top_tick_y_mm'])
         base = g['header_mm']+layout['row_count']*g['row_pitch_mm']
@@ -180,10 +186,14 @@ class ForestFigure(Figure):
             for index, value in enumerate(grid_values):
                 line, = ax.plot([to_x(value)]*2, [g['top_axis_y_mm'],base], color=grid['color'], linewidth=grid['linewidth_pt'], alpha=grid['alpha'], linestyle=grid['linestyle'], zorder=1)
                 line.set_gid(f'forest-numerical-grid-{index:02d}')
+        self._forest_reference = None
         if 'reference' in info.get('x', {}):
             ref = style['reference']
             line, = ax.plot([to_x(info['x']['reference'])]*2, [g['top_axis_y_mm'],base], color=ref['color'], linewidth=ref['linewidth_pt'], linestyle=ref['linestyle'], zorder=2)
             line.set_gid('forest-reference')
+            self._forest_reference = line
+        if 'web_rows' in info:
+            self._forest_header_artists = set(ax.get_children())
         for index, row in enumerate(layout['rows']):
             top = row['top_mm']
             rows = style['rows']
@@ -487,10 +497,17 @@ class ForestFigure(Figure):
                 if any(box.overlaps(other) for _, other in groups[i+1:]):
                     raise ValueError(f'row {row!r}: interval lanes overlap ({name}); adjust glyph_offset_mm/offset_mm and point_band_mm')
         layout['verification'] = {'text_and_legend_bounds': 'passed', 'graphic_bounds': 'passed', 'annotation_collisions': 'passed', 'all_points_once': True, 'all_intervals_once': True, 'packing': 'deterministic_physical_mm', 'numeric_x_preserved': True, 'tick_label_count': len(tick_artists), 'axis_tick_count': len(ticks), 'grid_line_count': len(grid_values)}
+        if 'web_rows' in info:
+            self._forest_row_artists = {key: [artist for artists in groups.values() for artist in artists]
+                                        for key, groups in row_graphics.items()}
 
     def savefig(self):
         import matplotlib as mpl
         with mpl.rc_context({'svg.fonttype': 'none', 'text.hinting': 'none', 'text.usetex': False}):
             super().savefig()
+        if 'web_rows' in self.info:
+            from ..forest_web import export_web_rows
+
+            self.forest_layout['web_rows'] = export_web_rows(self)
         path = Path(self.dir) / f'{self.name}.layout.json'
         path.write_text(json.dumps(self.forest_layout, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')

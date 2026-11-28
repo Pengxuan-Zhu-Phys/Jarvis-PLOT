@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Mapping
 
 from ..pie_contract import has_pie_layer, is_pie_style, pie_input, pie_style_tokens
-from ..web_style import WEB_FAMILIES, validate_web_figure, web_layer_visible
+from ..web_style import WEB_FAMILIES, WEB_HOST_GRIDS, WEB_RIGHT_LEGEND, validate_web_figure, web_layer_visible
 from .style_runtime import normalize_style_tokens
 
 
@@ -71,14 +71,21 @@ def apply_figure_config(fig, info: Mapping) -> bool:
         interaction = fig.config.get('output', {}).get('interaction', False)
         fig._web_right = validate_web_figure(info, family, variant, interaction=interaction)
         fig._web_grid = info.get('web_grid', 'legacy')
+        fig._web_panel_layout = info.get('web_layout')
         fig._web_rect = family in WEB_FAMILIES and variant in ('rect', 'rectcmap')
-        fig._web_layout = fig._web_rect and (fig._web_grid == 'beefcot' or fig._web_right or variant == 'rectcmap')
+        fig._web_layout = fig._web_rect and (fig._web_grid in WEB_HOST_GRIDS or fig._web_right or variant == 'rectcmap')
         legend = (info.get('frame') or {}).get('ax', {}).get('legend')
-        fig._web_header_legend = not (isinstance(legend, dict) and {'loc', 'bbox_to_anchor'} & legend.keys())
+        legend_options = legend if isinstance(legend, dict) else {}
+        fig._web_header_legend = (fig._web_panel_layout != WEB_RIGHT_LEGEND
+                                  and not ({'loc', 'bbox_to_anchor'} & legend_options.keys()))
+        fig._web_header_auto_columns = not ({'ncol', 'ncols'} & legend_options.keys())
         fig._web_marks = [] if fig._web_rect and interaction else None
         fig._web_bars = []
         fig._web_cells = []
+        fig._web_histograms = []
         fig.style = style_tokens
+        if 'web_vertical_fit' in info:
+            fig._geometry['vertical_fit'] = info['web_vertical_fit']
         is_web = style_tokens[0] in WEB_FAMILIES
         if is_web and 'dpi' not in fig.config.get('output', {}):
             fig.dpi = fig.frame['figure']['dpi']

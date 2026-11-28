@@ -45,6 +45,7 @@ class PieInput:
     sweep: float
     labels: str
     label_box: bool
+    label_overflow: str
     row_id: str | None
     color: str | None
     series: str
@@ -109,8 +110,11 @@ def pie_input(figure, config, *, styles=None):
             or not all(isinstance(name, str) and name.strip() for name in coordinates.values())):
         raise ValueError(f'{context}: coordinates require literal label and value columns, with optional id and color')
     options = layer.get('style', {})
-    if not isinstance(options, dict) or set(options) - {'inner_radius', 'start_angle', 'sweep', 'labels', 'label_box'}:
-        raise ValueError(f'{context}: pie layer style accepts inner_radius, start_angle, sweep, labels and label_box')
+    if not isinstance(options, dict) or set(options) - {
+        'inner_radius', 'start_angle', 'sweep', 'labels', 'label_box', 'label_overflow'
+    }:
+        raise ValueError(f'{context}: pie layer style accepts inner_radius, start_angle, sweep, labels, '
+                         'label_box and label_overflow')
     if style[0] in WEB_FAMILIES:
         if styles is None:
             from .core_assets import load_styles
@@ -138,6 +142,11 @@ def pie_input(figure, config, *, styles=None):
     label_box = options.get('label_box', style[0] not in WEB_FAMILIES)
     if not isinstance(label_box, bool):
         raise ValueError(f'{context}: style.label_box must be a boolean')
+    label_overflow = options.get('label_overflow', 'show' if style[0] in WEB_FAMILIES else 'hide')
+    if label_overflow not in ('show', 'hide'):
+        raise ValueError(f'{context}: style.label_overflow must be show or hide')
+    if label_overflow == 'show' and style[0] not in WEB_FAMILIES:
+        raise ValueError(f'{context}: style.label_overflow: show requires a Web pie card')
     output = config.get('output')
     interaction = output.get('interaction', False) if isinstance(output, dict) else False
     if not isinstance(interaction, bool):
@@ -146,7 +155,7 @@ def pie_input(figure, config, *, styles=None):
     if interaction and (not isinstance(series, str) or not series.strip() or 'id' not in coordinates):
         raise ValueError(f'{context}: output.interaction requires a layer name and coordinates.id')
     return PieInput(context, dataset, coordinates['label'], coordinates['value'], float(radius), start,
-                    float(sweep), labels, label_box, coordinates.get('id'), coordinates.get('color'),
+                    float(sweep), labels, label_box, label_overflow, coordinates.get('id'), coordinates.get('color'),
                     series or 'pie', interaction)
 
 

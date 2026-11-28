@@ -1,7 +1,7 @@
 """Size the dashboard style in CSS pixels before handing it to Matplotlib."""
 
 import json
-from math import floor
+from math import floor, inf, nextafter
 from pathlib import Path
 
 
@@ -9,9 +9,14 @@ CSS_DPI = 96
 WEB_VARIANTS = ('1x1', '2x1', '3x1', '4x1', '6x1')
 WEB_FAMILIES = tuple(f'web{size}' for size in WEB_VARIANTS)
 WEB_PIE_CARDS = ('pie', 'half_pie')
-WEB_GRID_PRESETS = ('legacy', 'beefcot')
+WEB_GRID_PRESETS = ('legacy', 'beefcot', 'beefcot_report')
+WEB_HOST_GRIDS = ('beefcot', 'beefcot_report')
 WEB_RIGHT_AXIS = 'ax_right'
-WEB_MARK_METHODS = ('bar', 'imshow', 'pcolor', 'pcolormesh', 'plot', 'scatter')
+WEB_RIGHT_LEGEND = 'right_legend'
+WEB_VERTICAL_CONTENT = 'content'
+WEB_VERTICAL_CARDS = ('rect', 'rectcmap', 'half_pie')
+WEB_CONTENT_TOP_PX = 18
+WEB_MARK_METHODS = ('bar', 'hist', 'imshow', 'pcolor', 'pcolormesh', 'plot', 'scatter')
 WEB_GRID_COLUMNS = (
     '__grid_ix__', '__grid_iy__', '__grid_nx__', '__grid_ny__', '__grid_bin__',
     '__grid_xmin__', '__grid_xmax__', '__grid_ymin__', '__grid_ymax__',
@@ -68,12 +73,32 @@ def validate_web_figure(info, family, variant, *, interaction=False):
     web = family in WEB_FAMILIES
     context = f"figure {info.get('name')!r}"
     if 'web_grid' in info and (not web or info['web_grid'] not in WEB_GRID_PRESETS):
-        raise ValueError(f'{context}: web_grid must be legacy or beefcot on a web style card')
-    if info.get('web_grid') == 'beefcot' and (
+        raise ValueError(f'{context}: web_grid must be legacy, beefcot or beefcot_report on a web style card')
+    if 'web_vertical_fit' in info:
+        if info['web_vertical_fit'] != WEB_VERTICAL_CONTENT:
+            raise ValueError(f'{context}: web_vertical_fit must be {WEB_VERTICAL_CONTENT!r}')
+        if not web or variant not in WEB_VERTICAL_CARDS or info.get('web_grid') not in WEB_HOST_GRIDS or info.get('type'):
+            raise ValueError(f'{context}: web_vertical_fit: content requires a web rect, rectcmap or half_pie card with web_grid: beefcot or beefcot_report')
+        if variant in ('rect', 'rectcmap'):
+            axes = frame.get('axes', {})
+            ax = axes.get('ax', {})
+            if (set(axes) - {'ax', 'axc'} or ax.get('box_aspect') is not None
+                    or ax.get('adjustable') == 'datalim'
+                    or (secondary and ax.get('aspect', 'auto') != 'auto')):
+                raise ValueError(f'{context}: web_vertical_fit requires the card axes and a fixed plot box')
+    if 'web_layout' in info:
+        if info['web_layout'] != WEB_RIGHT_LEGEND:
+            raise ValueError(f'{context}: web_layout must be {WEB_RIGHT_LEGEND!r}')
+        if (family, variant) != ('web1x1', 'rect') or info.get('web_grid') not in WEB_HOST_GRIDS or info.get('type'):
+            raise ValueError(f'{context}: web_layout: right_legend requires [web1x1, rect] with web_grid: beefcot or beefcot_report')
+        axes = frame.get('axes', {})
+        if set(axes) - {'ax'} or axes.get('ax', {}).get('aspect', 'auto') != 'auto':
+            raise ValueError(f'{context}: web_layout: right_legend requires the fixed rectangular ax plot')
+    if info.get('web_grid') in WEB_HOST_GRIDS and (
         'figsize' in frame.get('figure', {}) or 'rect' in frame.get('axes', {}).get('ax', {})
         or 'rect' in frame.get('axes', {}).get('axc', {})
     ):
-        raise ValueError(f'{context}: the beefcot preset owns the canvas and axes rectangles')
+        raise ValueError(f'{context}: the {info["web_grid"]} preset owns the canvas and axes rectangles')
     if secondary and (not web or variant != 'rect'):
         raise ValueError(f'{context}: axes {WEB_RIGHT_AXIS!r} requires a web rect style')
     if secondary:
@@ -119,6 +144,11 @@ def validate_web_figure(info, family, variant, *, interaction=False):
             if (not web or method not in ('bar', 'pcolor', 'pcolormesh') or isinstance(radius, bool)
                     or not isinstance(radius, (int, float)) or not isfinite(radius) or radius < 0):
                 raise ValueError(f'{where}: style.radius_px needs a nonnegative number on a web bar or mesh layer')
+        if 'segment_gap_px' in style:
+            gap = style['segment_gap_px']
+            if (not web or variant not in ('rect', 'rectcmap') or method != 'bar'
+                    or type(gap) not in (int, float) or (isinstance(gap, float) and not isfinite(gap)) or gap < 0):
+                raise ValueError(f'{where}: style.segment_gap_px needs a finite nonnegative CSS pixel value on a web bar layer')
         if 'interaction' in layer and (not web or variant not in ('rect', 'rectcmap') or method not in WEB_MARK_METHODS):
             raise ValueError(f'{where}: layer interaction settings require a supported web rectangular mark')
         if interaction and web and method in WEB_MARK_METHODS:
@@ -127,6 +157,8 @@ def validate_web_figure(info, family, variant, *, interaction=False):
                 raise ValueError(f'{where}: interactive {method} does not support {sorted(unsupported)}')
             if method == 'imshow' and style.get('interpolation', 'nearest') not in ('nearest', 'none'):
                 raise ValueError(f'{where}: interactive image cells need nearest or none interpolation')
+            if method == 'hist' and style.get('histtype', 'bar') not in ('bar', 'barstacked'):
+                raise ValueError(f'{where}: interactive hist requires histtype: bar or barstacked')
         if secondary:
             unsupported = {'transform', 'clip_path', 'clip_expr', 'clip_where', 'xerr', 'yerr'} & (
                 set(style) | set(layer.get('coordinates') or {})
@@ -161,7 +193,27 @@ def validate_web_figure(info, family, variant, *, interaction=False):
     return secondary
 
 
-def size_web_card(card, preset='legacy', *, right_axis=False):
+def right_legend_geometry(geometry):
+    track = geometry['track_width_px']
+    gap = geometry['column_gap_px']
+    width = geometry['width_px']
+    legend_left = width - (2 * track + gap)
+    chart_right = legend_left - gap
+    left = track + gap
+    return {'chart_x_px': [0, chart_right],
+            'legend_x_px': [legend_left, width],
+            'plot_x_px': [left, chart_right],
+            'dual_y_plot_x_px': [left, chart_right - left],
+            'legend_columns': 1}
+
+
+def set_web_canvas_height(figure, height_px):
+    """Resize the fixed-width canvas. Guard integer raster sizes from rounding down."""
+    height = nextafter(height_px / CSS_DPI, inf)
+    figure.set_size_inches(figure.get_figwidth(), height, forward=False)
+
+
+def size_web_card(card, preset='legacy', *, right_axis=False, panel_layout=None):
     geometry = card['Geometry']
     columns = geometry['columns']
     height = geometry['height_px']
@@ -172,11 +224,16 @@ def size_web_card(card, preset='legacy', *, right_axis=False):
     if preset == 'beefcot':
         inset, gap, tracks = 104, 16, 14
         track_width = 88
+    elif preset == 'beefcot_report':
+        page_width, inset, gap, tracks, track_width = 1136, 0, 16, 12, 80
+        height = ((height + 7) // 8) * 8
+        geometry['baseline_px'] = 8
     else:
         track_width = (page_width - 2 * inset - 11 * gap) / tracks
     css_width = columns * track_width + (columns - 1) * gap
     width = floor(css_width + 0.5)
-    geometry.update(grid_preset=preset, css_width_px=css_width, width_px=width,
+    geometry.update(grid_preset=preset, css_width_px=css_width, width_px=width, height_px=height,
+                    page_width_px=page_width,
                     page_inset_px=inset, column_gap_px=gap, page_columns=tracks,
                     track_width_px=track_width)
 
@@ -186,13 +243,17 @@ def size_web_card(card, preset='legacy', *, right_axis=False):
     if 'axes_insets_px' in geometry:
         left, bottom, right, top = geometry['axes_insets_px']
         colorbar = 'axc' in frame['axes']
-        if preset == 'beefcot':
-            left = 104 if columns == 12 else max(left, 54)
+        if preset in WEB_HOST_GRIDS:
+            left = track_width + gap if columns == 12 else max(left, 54)
             right = max(right, 16)
             for options in frame['ax']['labels'].values():
                 options['fontsize'] = max(options.get('fontsize', 0), 9.75)
         if right_axis or colorbar:
-            right = 104 if preset == 'beefcot' and columns == 12 else max(right, 84)
+            right = track_width + gap if preset in WEB_HOST_GRIDS and columns == 12 else max(right, 84)
+        if panel_layout == WEB_RIGHT_LEGEND:
+            panel = geometry['right_legend'] = right_legend_geometry(geometry)
+            left, plot_right = panel['dual_y_plot_x_px' if right_axis else 'plot_x_px']
+            right = width - plot_right
         geometry['resolved_insets_px'] = [left, bottom, right, top]
         axes = frame['axes']
         axes['ax']['rect'] = [left / width, bottom / height,
@@ -244,6 +305,11 @@ def apply_web_appearance(frame, geometry):
     ticks = axis['ticks']['both']
     ticks.update(labelsize=size, labelcolor=appearance['muted'], length=0, pad=7)
     axis['ticks']['minor'] = {'which': 'minor', 'length': 0}
+    if geometry['grid_preset'] in WEB_HOST_GRIDS:
+        ticks.update(direction='out', length=5 * point_per_px, width=point_per_px,
+                     color=appearance['baseline'], pad=4 * point_per_px)
+        axis['ticks']['minor'].update(length=2.5 * point_per_px, width=point_per_px,
+                                      color=appearance['baseline'])
     for label in axis['labels'].values():
         label.update(fontsize=size, color=appearance['muted'])
     axis['legend']['ncols'] = 2 if geometry['columns'] >= 4 else 1

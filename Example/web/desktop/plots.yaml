@@ -97,6 +97,18 @@ Figures:
         legend: {object: average, label: Average weight}
         interaction: {units: {y: kg/piece}}
   - <<: *cut_weights
+    name: cut_weights_right_legend
+    web_layout: right_legend
+  - <<: *cut_weights
+    name: cut_weights_content
+    web_layout: right_legend
+    web_vertical_fit: content
+    frame:
+      <<: *cut_frame
+      ax:
+        <<: *cut_x
+        title: null
+  - <<: *cut_weights
     name: cut_weights_zoom
     frame:
       <<: *cut_frame
@@ -148,6 +160,17 @@ Figures:
         data: [{source: heat}]
         coordinates: {id: {expr: cell_id}, z: {expr: value}}
         interaction: {accessible: true, units: {z: kg}}
+  - <<: *heatmap
+    name: heatmap_content
+    web_vertical_fit: content
+    frame:
+      <<: *heat_frame
+      axes:
+        ax: {aspect: equal, adjustable: box}
+      ax:
+        <<: *heat_axes
+        title: null
+        labels: {x: Cut}
   - <<: *heatmap
     name: heatmap_two_up
     style: [web2x1, rectcmap]
@@ -230,6 +253,10 @@ Figures:
     layers:
       - <<: *weight_share
         coordinates: {id: id, label: label, value: loss, color: color}
+  - <<: *ring
+    name: half_ring_content
+    web_vertical_fit: content
+    frame: {ax: {}}
 output:
   dir: ./figures
   formats: [svg, png, pdf, jpeg]

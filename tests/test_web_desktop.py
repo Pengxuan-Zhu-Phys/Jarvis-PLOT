@@ -57,7 +57,9 @@ def desktop(tmp_path_factory):
 def test_desktop_web_exports(desktop):
     figures = desktop / 'figures'
     widths = {'profit': 1232, 'profit_right_only': 1232, 'constant_lines': 608,
-              'cut_weights': 1232, 'cut_weights_zoom': 1232, 'stacked_columns': 608,
+              'cut_weights': 1232, 'cut_weights_right_legend': 1232,
+              'cut_weights_content': 1232, 'heatmap_content': 1232, 'half_ring_content': 400,
+              'cut_weights_zoom': 1232, 'stacked_columns': 608,
               'heatmap': 1232, 'heatmap_two_up': 608, 'heatmap_zoom': 608,
               'heatmap_zero': 608, 'heatmap_cells': 608, 'bubble': 608, 'bubble_full': 1232,
               'half_ring_a': 400, 'half_ring_b': 400, 'half_ring_c': 400}
@@ -77,10 +79,30 @@ def test_desktop_web_exports(desktop):
         assert (x, x + width) == pytest.approx((104, 1128))
     assert sidecar(figures, 'cut_weights')['view_box'][3] > sidecar(figures, 'profit')['view_box'][3]
     assert (figures / 'cut_weights.svg').read_text().count('Purchase price (AUD/kg)') == 1
+    dual_sidebar = sidecar(figures, 'cut_weights_right_legend')
+    assert dual_sidebar['axes']['ax']['bounds'] == dual_sidebar['axes']['ax_right']['bounds']
+    left, _, width, _ = css_bounds(dual_sidebar['axes']['ax']['bounds'])
+    assert (left, left + width) == pytest.approx((104, 920))
+    rows = dual_sidebar['legend']
+    assert len(rows) == 2
+    axes_by_series = {mark['series']: mark['axes'] for mark in dual_sidebar['marks']}
+    assert [axes_by_series[row['series'][0]] for row in rows] == ['ax', 'ax_right']
+    first, second = (css_bounds(row['bounds']) for row in rows)
+    assert first[0:3] == pytest.approx((1040, css_bounds(dual_sidebar['axes']['ax']['bounds'])[1], 192))
+    assert second[1] == pytest.approx(first[1] + first[3])
+    assert 'legend' not in sidecar(figures, 'cut_weights')
 
     catalogue = json.loads(cli(desktop, 'cap', 'styles', '--json'))['data']['styles']
     for item in catalogue:
         family = item['bundle']
+        if item['style'] == ['web1x1', 'rect']:
+            layout = item['web_layouts']['right_legend']
+            assert layout['plot_x_px'] == [104, 1024]
+            assert layout['dual_y_plot_x_px'] == [104, 920]
+            assert layout['legend_x_px'] == [1040, 1232]
+            assert item['web_vertical_fit']['compatible_web_layouts'] == ['right_legend']
+        else:
+            assert 'web_layouts' not in item
         if not family.startswith('web'):
             assert 'secondary_y' not in item and 'web_grids' not in item
             continue
@@ -196,6 +218,84 @@ def test_native_color_and_clipped_hit_shapes(desktop):
             assert np.max(np.abs(np.array(empty) - [251, 250, 247])) <= tolerance
 
 
+def test_stacked_segment_gaps_use_final_css_geometry(tmp_path):
+    from copy import deepcopy
+
+    layers = []
+    for index, (name, heights, bottoms, color) in enumerate([
+        ('base', [8, 8, 8], [0, 0, 0], '#1f4d3a'),
+        ('middle', [20, 0, .05], [8, 8, 8], '#56806b'),
+        ('top', [20, 20, 20], [28, 8, 8.05], '#a56b42'),
+    ]):
+        layers.append({'name': name, 'axes': 'ax', 'method': 'bar', 'interaction': {'accessible': True},
+                       'coordinates': {'x': [0, 1, 2], 'id': ['full', 'zero', 'short'],
+                                       'height': heights, 'bottom': bottoms},
+                       'style': {'width': .68, 'radius_px': 4, 'segment_gap_px': 2, 'color': color,
+                                 'edgecolor': color if index == 1 else 'none', 'linewidth': 2}})
+    chart = {'name': 'stack', 'style': ['web1x1', 'rect'], 'web_grid': 'beefcot', 'layers': layers,
+             'frame': {'ax': {'xlim': [-.5, 2.5], 'ylim': [0, 52]}}}
+    zoom = deepcopy(chart)
+    zoom.update(name='zoom', frame={'ax': {'xlim': [-.18, 1.5], 'ylim': [4, 42]}})
+    filtered = deepcopy(chart)
+    filtered['name'] = 'filtered'
+    filtered['layers'][1]['enable'] = False
+    filtered['layers'][2]['coordinates']['bottom'] = [8, 8, 8]
+    config = {'DataSet': [], 'Figures': [chart, zoom, filtered],
+              'output': {'dir': 'figures', 'formats': ['svg', 'png', 'pdf', 'jpeg'], 'interaction': True}}
+    plot = tmp_path / 'plots.yaml'
+    plot.write_text(yaml.safe_dump(config))
+    assert json.loads(cli(tmp_path, 'doctor', plot.name, '--json'))['ok']
+    cli(tmp_path, plot.name)
+    figures = tmp_path / 'figures'
+
+    def bounds(mark):
+        coords = [float(value) for value in mark['hit_region']['d'].split() if value not in 'MLQCZ']
+        stroke = mark['hit_region'].get('stroke_width', 0)
+        return np.array([min(coords[1::2]) - stroke / 2, max(coords[1::2]) + stroke / 2])
+
+    for name in ('stack', 'zoom', 'filtered'):
+        payload = sidecar(figures, name)
+        root = svg_root(figures, name)
+        assert [float(value) for value in root.get('viewBox').split()] == payload['view_box']
+        sizes = tuple(round(value) for value in css_bounds(payload['view_box'])[2:])
+        for suffix in ('png', 'jpeg'):
+            with Image.open(figures / f'{name}.{suffix}') as image:
+                assert image.size == sizes
+        box = re.search(rb'/MediaBox\s*\[([^]]+)\]', (figures / f'{name}.pdf').read_bytes())[1]
+        assert [float(value) for value in box.split()] == payload['view_box']
+        for row, expected in [('full', [(8, 0), (20, 8), (20, 28)]), ('zero', [(8, 0), (20, 8)])]:
+            if name == 'filtered':
+                expected = [(8, 0), (20, 8)]
+            marks = [mark for mark in payload['marks'] if mark['row_id'] == row]
+            assert [(mark['values']['y'], mark['values']['bottom']) for mark in marks] == expected
+            for mark in marks:
+                hit = mark['hit_region']
+                assert hit['d'].count(' Q ') == 4
+                target = root.find(f'.//svg:path[@id="{mark["id"]}"]', SVG)
+                assert target.get('d') == hit['d']
+                assert f'y {mark["values"]["y"]}' in target.find('svg:title', SVG).text
+                assert f'bottom {mark["values"]["bottom"]}' in target.find('svg:title', SVG).text
+            for lower, upper in zip(marks, marks[1:]):
+                assert css_bounds([bounds(lower)[0] - bounds(upper)[1]])[0] == pytest.approx(2)
+            transform = payload['axes']['ax']['data_to_svg'][1]
+            assert bounds(marks[0])[1] == pytest.approx(transform[2])
+            total = sum(height for height, _ in expected)
+            assert bounds(marks[-1])[0] == pytest.approx(transform[1] * total + transform[2])
+        if name == 'zoom':
+            assert all(mark['hit_region']['clip_bounds'] == payload['axes']['ax']['bounds']
+                       for mark in payload['marks'] if mark['row_id'] == 'full')
+        if name == 'stack':
+            lower, short, upper = [mark for mark in payload['marks'] if mark['row_id'] == 'short']
+            assert bounds(short)[1] > bounds(short)[0]
+            assert 0 < css_bounds([bounds(lower)[0] - bounds(short)[1]])[0] < 2
+            assert 0 < css_bounds([bounds(short)[0] - bounds(upper)[1]])[0] < 2
+
+    layers[0]['style']['segment_gap_px'] = -1
+    plot.write_text(yaml.safe_dump(config))
+    invalid = json.loads(cli(tmp_path, 'doctor', plot.name, '--json', ok=False))
+    assert any('style.segment_gap_px' in item['message'] for item in invalid['diagnostics'])
+
+
 def test_doctor_reports_axis_and_layer_errors(desktop, tmp_path):
     config = yaml.safe_load((desktop / 'plots.yaml').read_text())
     config['DataSet'] = config['DataSet'][:1]
@@ -211,3 +311,82 @@ def test_doctor_reports_axis_and_layer_errors(desktop, tmp_path):
     file.write_text(yaml.safe_dump(config))
     report = json.loads(cli(tmp_path, 'doctor', file.name, '--json', ok=False))
     assert any('ax_right' in d['message'] and 'Y ticks' in d['message'] for d in report['diagnostics'])
+
+
+def test_web_right_sidebar_wraps_and_retains_the_plot_during_zoom(desktop, tmp_path):
+    from copy import deepcopy
+
+    config = yaml.safe_load((desktop / 'plots.yaml').read_text())
+    source = next(fig for fig in config['Figures'] if fig['name'] == 'bubble_full')
+    layer = source['layers'][0]
+    layer.pop('colorbar')
+    layer['coordinates'].pop('c')
+    layer['style']['color'] = '#1f4d3a'
+    layer['legend'] = {'object': 'weights', 'label': 'Average primal cut weight per retail piece over the measured period'}
+    source.update(style=['web1x1', 'rect'], web_layout='right_legend')
+    source['frame'].pop('axc')
+    zoom = deepcopy(source)
+    zoom.update(name='zoom')
+    zoom['frame']['ax']['xlim'] = [1, 1.5]
+    config['Figures'] = [source, zoom]
+    config['DataSet'] = [item for item in config['DataSet'] if item['name'] == 'cuts']
+    shutil.copy(desktop / 'cuts.csv', tmp_path)
+    file = tmp_path / 'plots.yaml'
+    file.write_text(yaml.safe_dump(config))
+    cli(tmp_path, file.name)
+    figures = tmp_path / 'figures'
+    initial = sidecar(figures, source['name'])
+    zoomed = sidecar(figures, 'zoom')
+    for name, payload in ((source['name'], initial), ('zoom', zoomed)):
+        x, _, width, _ = css_bounds(payload['axes']['ax']['bounds'])
+        assert (x, x + width) == pytest.approx((104, 1024))
+        svg = svg_root(figures, name)
+        legend = svg.find('.//svg:g[@id="web-right-legend"]', SVG)
+        label_lines = [value for node in legend.findall('.//svg:g', SVG)
+                       if (value := node.get('transform', '')).startswith('translate(')
+                       and float(value.split()[0].removeprefix('translate(')) > 780]
+        assert len(label_lines) >= 2
+        assert all(float(value.split()[0].removeprefix('translate(')) < 924 for value in label_lines)
+    assert len(zoomed['marks']) == 1
+    mark = zoomed['marks'][0]
+    assert mark['id'] == next(m['id'] for m in initial['marks'] if m['row_id'] == 'brisket')
+    assert mark['hit_region']['clip_bounds'] == zoomed['axes']['ax']['bounds']
+    assert initial['legend'] == zoomed['legend']
+    row, = zoomed['legend']
+    assert row['label'] == layer['legend']['label'] and row['series'] == [mark['series']]
+    assert css_bounds(row['bounds'])[3] > 26  # Includes both lines of the wrapped label.
+
+    source['web_grid'] = 'legacy'
+    file.write_text(yaml.safe_dump(config))
+    invalid = json.loads(cli(tmp_path, 'doctor', file.name, '--json', ok=False))
+    assert any(d['path'].endswith('.web_layout') and 'web_grid: beefcot' in d['message']
+               for d in invalid['diagnostics'])
+
+
+def test_beefcot_content_fit_tracks_geometry(desktop, tmp_path):
+    figures = desktop / 'figures'
+    for name in ('heatmap_content', 'half_ring_content', 'cut_weights_content'):
+        payload = sidecar(figures, name)
+        assert [float(value) for value in svg_root(figures, name).attrib['viewBox'].split()] == payload['view_box']
+    heat = sidecar(figures, 'heatmap_content')
+    ax, ramp = (heat['axes'][name] for name in ('ax', 'axc'))
+    assert css_bounds(ax['bounds']) == pytest.approx((104, 18, 1024, 256))
+    assert ramp['bounds'][1::2] == pytest.approx(ax['bounds'][1::2])
+    assert css_bounds(heat['view_box'])[3] < 340
+    assert ax['data_to_svg'][0][0] == pytest.approx(-ax['data_to_svg'][1][1])
+
+    ring = sidecar(figures, 'half_ring_content')
+    assert css_bounds(ring['view_box'])[2:] == pytest.approx((400, 216))
+    assert css_bounds(ring['axes']['ax']['bounds'])[1] == pytest.approx(14)
+
+    dual = sidecar(figures, 'cut_weights_content')
+    assert dual['axes']['ax']['bounds'] == dual['axes']['ax_right']['bounds']
+    x, y, width, _ = css_bounds(dual['axes']['ax']['bounds'])
+    assert (x, y, x + width) == pytest.approx((104, 18, 920))
+    assert svg_root(figures, 'cut_weights_content').find('.//svg:g[@id="web-right-legend"]', SVG) is not None
+
+    file = tmp_path / 'invalid.yaml'
+    file.write_text('DataSet: []\nFigures:\n- name: wrong_grid\n  style: [web1x1, rect]\n  web_vertical_fit: content\n')
+    report = json.loads(cli(tmp_path, 'doctor', file.name, '--json', ok=False))
+    assert any(d['path'].endswith('.web_vertical_fit') and 'web_grid: beefcot' in d['message']
+               for d in report['diagnostics'])

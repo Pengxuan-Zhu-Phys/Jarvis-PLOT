@@ -1,0 +1,82 @@
+# Reproducible synthetic input. Widths are CSS pixels; 192 dpi doubles bitmap pixels.
+DataSet:
+  - {name: samples, path: samples.csv, type: csv}
+Figures:
+  - &side
+    name: side-weight-272
+    style: [web4x1, rect]
+    web_grid: beefcot_report
+    web_vertical_fit: content
+    frame:
+      ax: {title: Side weight, xlim: [100, 250], labels: {x: Weight (kg), y: Animals}}
+    layers:
+      - name: histogram
+        axes: ax
+        method: hist
+        data: [{source: samples}]
+        coordinates: {x: {expr: side_weight}}
+        style: {bins: [100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200, 210, 220, 230, 240, 250]}
+  - <<: *side
+    name: side-weight-560
+    style: [web2x1, rect]
+  - &p8
+    <<: *side
+    name: p8-272
+    frame:
+      ax: {title: P8, xlim: [0, 40], labels: {x: P8 (mm), y: Animals}}
+    layers:
+      - name: histogram
+        axes: ax
+        method: hist
+        data: [{source: samples}]
+        coordinates: {x: {expr: p8}}
+        style: {bins: [0, 8, 16, 24, 32, 40]}
+  - <<: *p8
+    name: p8-560
+    style: [web2x1, rect]
+  - &unequal
+    <<: *side
+    name: unequal-272
+    frame:
+      ax: {title: Unequal bins, xlim: [200, 500], labels: {x: Weight (kg), y: Animals}}
+    layers:
+      - name: histogram
+        axes: ax
+        method: hist
+        data: [{source: samples}]
+        coordinates: {x: {expr: weight}}
+        style: {bins: [200, 250, 300, 325, 350, 400, 500]}
+  - <<: *unequal
+    name: unequal-560
+    style: [web2x1, rect]
+  - &continuous
+    <<: *side
+    name: continuous-272
+    frame:
+      ax: {title: Continuous values, xlim: [0, 100], ylim: [-0.03, 0.05], labels: {x: Input value, y: Relative error}}
+    layers:
+      - name: observations
+        axes: ax
+        method: scatter
+        data: [{source: samples}]
+        coordinates: {x: {expr: signal}, y: {expr: error}}
+        style: {s: 16}
+  - <<: *continuous
+    name: continuous-560
+    style: [web2x1, rect]
+  - <<: *continuous
+    name: decimals-272
+    frame:
+      ax: {title: Decimal range, xlim: [-0.0003, 0.0005], ylim: [-0.03, 0.05], labels: {x: Relative deviation, y: Relative error}}
+    layers:
+      - name: observations
+        axes: ax
+        method: scatter
+        data: [{source: samples}]
+        coordinates: {x: {expr: signal / 125000 - 0.0003}, y: {expr: error}}
+        style: {s: 16}
+output:
+  dir: ../../../Workshop/web-ticks
+  formats: [svg, png]
+  dpi: 192
+  interaction: true

@@ -1,0 +1,12 @@
+row,id,x,class
+eligible,001,-4,normal
+eligible,002,-2,normal
+eligible,003,0,normal
+eligible,004,2,normal
+eligible,005,4,normal
+flagged,006,0,normal
+flagged,007,3,normal
+flagged,008,35,outlier
+thin,009,-2,unrated
+thin,010,0,unrated
+singleton,011,0,singleton

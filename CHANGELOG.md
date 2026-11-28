@@ -6,8 +6,22 @@ CLI `jplot`). User guides and reference documentation are available in
 
 ## Unreleased
 
+## 2.1.16
+
 ### Added
 
+- Add the explicit `beefcot_report` Web grid: 1136 CSS px content width,
+  80 px columns, 16 px gutters and an 8 px vertical baseline. Preserve the
+  existing `beefcot` desktop geometry.
+- Export native Web histogram bin IDs, unequal edges, interval closure,
+  counts and exact SVG hit paths; retain zero-count bin metadata and support
+  empty histograms with axes and threshold layers.
+- Include runnable 3c input-feature, 6c product-dispersion and 4r shared-axis
+  forest-table examples for BeefCOT report integration.
+- Add opt-in Web forest row SVGs with CSS pixel sizing, a shared header
+  axis, and stable row-key filenames recorded in the layout receipt.
+- Add `style.segment_gap_px` for Web stacked bars. Insets and rounded
+  segment paths use CSS pixels and match the exported hover targets.
 - Add the optional BeefCOT desktop grid preset for Web rectangles, pies,
   half pies, and the new full-width and two-up colorbar cards.
 - Add a native right Y axis to Web rectangular plots. Line and bar layers
@@ -19,9 +33,18 @@ CLI `jplot`). User guides and reference documentation are available in
 - Allow plain inside pie labels with `label_box: false` and automatic
   contrast against the slice.
 - Include runnable desktop examples and a 1440 px reference layout.
+- Add the optional `right_legend` layout for full-width BeefCOT Web
+  rectangles, with a fixed 192 px legend column and room for a right Y axis.
+- Add opt-in content height for BeefCOT Web rectangles, colorbar plots
+  and half pies. Keep square heatmap cells at the visible aspect ratio.
+- Export right legend row bounds and their linked series for hover and
+  keyboard highlights in Web Apps.
 
 ### Changed
 
+- Select BeefCOT Web ticks from the final plot size and measured label
+  bounds. Use native histogram boundaries, integer count labels, visible
+  5 px major and 2.5 px minor ticks, and preserve authored ticks and formats.
 - Restyle Web charts for screen reading with a clearer title and legend,
   quieter axes, and legends beside pies on wide cards. Add coordinated
   sequential and diverging Web color ramps.
@@ -29,6 +52,11 @@ CLI `jplot`). User guides and reference documentation are available in
 
 ### Fixed
 
+- Fit all ten category labels on narrow report cards without dropping ticks.
+- Keep names and percentages visible on small Web pie slices with inside
+  labels. Set `label_overflow: hide` to omit labels that exceed their slice.
+- Right-align rectangular Web legends with the plot and use a single
+  row when it fits. Limit bubble key size to keep legend labels clear.
 - Bind a Web `imshow` layer directly to its native colorbar, including
   signed values, missing cells, and all-zero color ranges.
 

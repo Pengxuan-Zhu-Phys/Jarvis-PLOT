@@ -508,6 +508,12 @@ def _render_styles(console: Console, payload: list[dict[str, Any]], *, prog: str
             "—" if usable else _short(entry.get("error"), 120),
         )
     console.print(table)
+    layouts = [f"{entry['bundle']} / {entry['token']}   web_grid: {item['web_grid']}   web_layout: {name}"
+               for entry in payload for name, item in entry.get('web_layouts', {}).items()]
+    if any(entry.get('web_vertical_fit') for entry in payload):
+        layouts.append("web_vertical_fit: content   BeefCOT rect, rectcmap and half_pie")
+    if layouts:
+        _panel(console, "Web layouts", layouts)
     console.print(Text(_NAV_LEGEND, style="dim"))
 
 

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://jarvis-plot.org/schema/v2/methods/hist.json",
   "title": "method: hist",
-  "description": "Coordinate contract for layers[].method='hist' (matplotlib: hist). Required axes must appear under coordinates.",
+  "description": "Native Matplotlib hist. Web rectangles with output.interaction export per-bin membership counts, edges, closure and exact bar hit paths (histtype bar/barstacked). Zero-count bins remain in metadata; empty input retains axes.",
   "x-jarvis-zone": "closed",
   "x-jarvis-method": "hist",
   "x-jarvis-mpl": "hist",

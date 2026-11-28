@@ -2,6 +2,8 @@
 
 - `interval.yaml`: generic supplied estimates/bounds, string IDs with leading zeros.
 - `box.yaml`: generic supplied quartiles/whiskers and observations, including a point-only row.
+- `web-rows.yaml`: 560 by 32 CSS pixel SVG rows and one shared header axis
+  for an HTML table, with eligible, flagged, thin and singleton groups.
 - `multi-interval.yaml`: two supplied boxes, ten original points per row, three interval classes,
   field-based values, lane offsets, a black common mean ± SD legend key, explicit ticks,
   MathText row/cut labels and a caller-supplied header note.
@@ -9,6 +11,15 @@
 - `real-demo.yaml`: producer-exported generic tables, 97 rows/241 points. This fixture preserves supplied box coordinates, classification and annotations. Producer-specific metadata in CSV is inspectable and never used by the renderer.
 
 Run `jplot doctor Example/forest/real-demo.yaml --json`, then `jplot Example/forest/real-demo.yaml --report`. Outputs go to `Workshop/forest_native/`; each native PNG/SVG has a `.layout.json` receipt with shared limits/ticks, physical positions, annotations, styles and verification. Generated images/reports are not package assets.
+
+For the Web example, run `jplot Example/forest/web-rows.yaml`. The receipt
+in `Workshop/forest-web-rows/` maps each row key to its SVG under
+`web-distributions.web/`. Each row uses the same drawable width and x
+transform as `header.svg`. The host table reuses these assets when sorting,
+filtering out the flagged row, or changing pages. `web_rows.width_px` and
+`web_rows.row_height_px` set the host cell dimensions. The axis label and
+supplied units are rendered in the header. The source row/observation
+IDs, classes, box coordinates and missing quartiles stay in the receipt.
 
 The two multi-interval examples write PNG/PDF and receipts only to
 `/tmp/jarvisplot-forest-examples`. They select the commonly installed DejaVu Sans font;

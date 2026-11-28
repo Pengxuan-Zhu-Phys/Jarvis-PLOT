@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Web tick reading · JarvisPLOT</title>
+<style>
+* { box-sizing:border-box } body { width:1136px; margin:32px auto; background:#f1f0eb; color:#1c2923; font:13px/1.4 "Helvetica Neue",Helvetica,Arial,sans-serif }
+h1 { font-size:32px; margin:0 0 8px } h2 { font-size:17px; margin:24px 0 8px }
+p,figcaption { color:#53635b } .row { display:grid; grid-template-columns:repeat(12,80px); gap:16px; align-items:start }
+figure { margin:0; grid-column:span 3 } figure.wide { grid-column:span 6 }
+img { width:100%; height:auto; display:block; border-radius:8px } figcaption { margin:8px 0 }
+button { font:inherit; background:#fbfaf7; color:inherit; border:1px solid #a6b3a6; padding:6px 14px; border-radius:4px; cursor:pointer }
+</style>
+<h1>Web tick reading</h1>
+<p>Native bin boundaries, measured labels and visible tick marks. The same chart geometry in SVG and 192 dpi PNG.</p>
+<button id="format">Show PNG</button>
+<h2>Side weight · bins every 10 kg</h2>
+<div class="row"><figure><img src="../../../Workshop/web-ticks/side-weight-272.svg" alt="Side weight at 272 CSS pixels"><figcaption>3c · 272 CSS px</figcaption></figure><figure class="wide"><img src="../../../Workshop/web-ticks/side-weight-560.svg" alt="Side weight at 560 CSS pixels"><figcaption>6c · 560 CSS px</figcaption></figure></div>
+<h2>P8 · boundaries 0, 8, 16, 24, 32, 40 mm</h2>
+<div class="row"><figure><img src="../../../Workshop/web-ticks/p8-272.svg" alt="P8 at 272 CSS pixels"><figcaption>All six boundaries labelled</figcaption></figure><figure class="wide"><img src="../../../Workshop/web-ticks/p8-560.svg" alt="P8 at 560 CSS pixels"><figcaption>Same bin geometry at 560 CSS px</figcaption></figure></div>
+<h2>Unequal bins · 200, 250, 300, 325, 350, 400, 500 kg</h2>
+<div class="row"><figure><img src="../../../Workshop/web-ticks/unequal-272.svg" alt="Unequal bins at 272 CSS pixels"><figcaption>Short ticks preserve unlabelled boundaries</figcaption></figure><figure class="wide"><img src="../../../Workshop/web-ticks/unequal-560.svg" alt="Unequal bins at 560 CSS pixels"><figcaption>The 300–325 bin has half the width of 200–250</figcaption></figure></div>
+<h2>Continuous numerical axes</h2>
+<div class="row"><figure><img src="../../../Workshop/web-ticks/continuous-272.svg" alt="Continuous axis at 272 CSS pixels"><figcaption>3c · measured spacing</figcaption></figure><figure class="wide"><img src="../../../Workshop/web-ticks/continuous-560.svg" alt="Continuous axis at 560 CSS pixels"><figcaption>6c · more labels where space permits</figcaption></figure></div>
+<h2>Small decimals</h2>
+<div class="row"><figure><img src="../../../Workshop/web-ticks/decimals-272.svg" alt="Small decimal values at 272 CSS pixels"><figcaption>Distinct labels; zero has no negative sign</figcaption></figure></div>
+<script>
+let png=false;
+document.querySelector('#format').onclick=()=>{png=!png; for(const img of document.querySelectorAll('img')) img.src=img.src.replace(/\.(svg|png)$/,png?'.png':'.svg'); document.querySelector('#format').textContent=png?'Show SVG':'Show PNG'};
+</script></html>

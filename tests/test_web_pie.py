@@ -93,10 +93,20 @@ def test_web_cli_exports_and_stable_hit_regions(tmp_path):
     assert [mark['row_id'] for mark in sidecar['marks']] == ['001']
     assert sidecar['axes']['ax']['bounds'][2] == pytest.approx(2 * sidecar['axes']['ax']['bounds'][3])
 
-    (tmp_path / 'shares.csv').write_text('id,label,weight,color\n001,Wide,10000,gray\n002,' + 'Long' * 40 + ',1,gray\n')
+    long_label = 'Long' * 40
+    (tmp_path / 'shares.csv').write_text(f'id,label,weight,color\n001,Wide,10000,gray\n002,{long_label},1,gray\n')
+    cli('plot.yaml')
+    svg = (figures / 'web3x1.svg').read_text()
+    assert ''.join(re.findall(r'<!-- ([Long]+) -->', svg)) == long_label
+    assert long_label not in svg  # Long labels wrap at the canvas edge.
+    geometry = (figures / 'web3x1.interaction.json').read_bytes()
+
+    cfg['Figures'][0]['layers'][0]['style']['label_overflow'] = 'hide'
+    (tmp_path / 'plot.yaml').write_text(yaml.safe_dump(cfg))
     cli('plot.yaml')
     svg = (figures / 'web3x1.svg').read_text()
     assert 'Wide' in svg and 'LongLong' not in svg
+    assert (figures / 'web3x1.interaction.json').read_bytes() == geometry
     sidecar = json.loads((figures / 'web3x1.interaction.json').read_text())
     assert [mark['row_id'] for mark in sidecar['marks']] == ['001', '002']
 
@@ -112,6 +122,17 @@ def test_web_cli_exports_and_stable_hit_regions(tmp_path):
     assert all('id="patch_' not in label for label in labels)
     assert '<!-- Light -->' in labels[0]
     assert '<!-- Dark -->' in labels[1] and 'fill: #ffffff' in labels[1]
+
+    cfg['Figures'][0]['layers'][0]['style']['label_overflow'] = 'show'
+    (tmp_path / 'plot.yaml').write_text(yaml.safe_dump(cfg))
+    (tmp_path / 'shares.csv').write_text(
+        'id,label,weight,color\n001,"Chuck 4 Rib\n(Inc, Blade/Neck/PE Brisket)",1,gray\n'
+        '002,Butt,1,gray\n'
+    )
+    assert json.loads(cli('doctor', 'plot.yaml', '--json'))['ok'] is True
+    cli('plot.yaml')
+    labels = re.findall(r'<!-- (.*?) -->', (figures / 'web3x1.svg').read_text())
+    assert labels[-5:] == ['Chuck 4 Rib', '(Inc, Blade/Neck/PE Brisket)', '50.0%', 'Butt', '50.0%']
 
 
 def test_web_slices_inset_the_whole_border_and_round_the_corners():

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<title>BeefCOT report · JarvisPLOT Web examples</title>
+<style>
+:root { color:#1c2923; background:#f1f0eb; font:13px/1.35 "Helvetica Neue",Helvetica,Arial,sans-serif }
+* { box-sizing:border-box } body { margin:32px auto; width:1136px }
+h1 { font-size:32px; margin:0 0 8px } p { margin:8px 0 24px; color:#53635b }
+.grid { display:grid; grid-template-columns:repeat(12,80px); gap:16px; align-items:start }
+.card { background:#faf9f6; border-radius:8px; overflow:hidden }
+.feature { grid-column:span 3 }.dispersion { grid-column:span 6 }
+object { display:block; width:100%; height:auto; aspect-ratio:560/360 }
+.hint { display:block; min-height:40px; padding:8px 16px; color:#53635b; overflow-wrap:anywhere }
+section { margin-top:24px } h2 { font-size:20px; margin:0 0 16px }
+button,input { font:inherit; border:1px solid #c1cac3; background:#faf9f6; border-radius:4px; padding:6px 10px }
+button { cursor:pointer }.controls { display:flex; align-items:center; gap:12px; margin-bottom:16px }
+[role=row] { display:grid; grid-template-columns:272px 80px 176px 560px; column-gap:16px; align-items:center }
+[role=columnheader] { font-size:11px; font-weight:700 } [role=cell] { overflow:hidden; white-space:nowrap }
+.data-row { height:32px; border-bottom:1px solid #e5e6df }
+.forest-plot { display:block; width:560px; height:32px }.forest-axis { display:block; width:560px; height:48px }
+#status { margin-left:auto; color:#53635b } #error { color:#a23a32 }
+</style>
+<h1>Report graphics</h1>
+<p>1136 CSS px · 12 columns · 16 px gutters · 8 px baseline. Synthetic integration fixtures.</p>
+<div class="grid">
+  <article class="card feature"><object id="feature" type="image/svg+xml" aria-label="Input feature histogram"></object><output class="hint" id="feature-hint">Hover or focus a bin.</output></article>
+  <article class="card dispersion"><object id="dispersion" type="image/svg+xml" aria-label="Product dispersion and threshold"></object><output class="hint" id="dispersion-hint">The dashed line marks the 5% threshold.</output></article>
+</div>
+<section>
+  <h2>Shared-axis forest table</h2>
+  <div class="controls">
+    <button id="sort">Reverse order</button>
+    <label><input type="checkbox" id="outlier"> Hide outlier group</label>
+    <button id="previous">Previous</button><button id="next">Next</button>
+    <span id="status" aria-live="polite"></span>
+  </div>
+  <div role="table" aria-label="Group distributions">
+    <div role="row"><span role="columnheader">Group</span><span role="columnheader">N</span><span role="columnheader">Host statistics</span><img id="header" class="forest-axis" alt="Relative deviation shared axis"></div>
+    <div id="rows" role="rowgroup"></div>
+  </div>
+</section>
+<p id="error"></p>
+<script type="module">
+// Serve the repository root, after rendering all three YAMLs:
+// python -m http.server 8769 --bind 127.0.0.1
+const base='../../../Workshop/web-report/';
+async function json(path) { const r=await fetch(base+path); if(!r.ok) throw Error(`Render the report YAMLs first: ${path}`); return r.json() }
+async function histogram(id,name) {
+  const meta=await json(name+'.interaction.json');
+  const object=document.getElementById(id);
+  object.style.aspectRatio=`${meta.view_box[2]} / ${meta.view_box[3]}`;
+  object.addEventListener('load',()=>{
+    const svg=object.contentDocument;
+    const show=e=>{ const mark=meta.marks.find(m=>m.id===e.target.id); if(!mark?.bin) return;
+      const b=mark.bin; document.getElementById(id+'-hint').textContent=`[${b.left}, ${b.right}${b.right_closed?']':')'} ${mark.units.x??''} · ${b.count} ${mark.units.count??'observations'}`;
+    };
+    svg.addEventListener('pointerover',show); svg.addEventListener('focusin',show);
+  });
+  object.data=base+name+'.svg';
+}
+try {
+  await Promise.all([histogram('feature','input-features-3c'),histogram('dispersion','product-dispersion-6c')]);
+  const layout=await json('forest-table-4r.layout.json');
+  const web=layout.web_rows;
+  document.getElementById('header').src=base+web.header;
+  // These annotations belong to the host; JarvisPLOT receives only supplied plot coordinates.
+  const labels={eligible:['Eligible group','CV=0.2'],flagged:['Flagged observation','CV=0.4'],thin:['Thin group','CV unavailable'],singleton:['Singleton','Spread unavailable']};
+  let reverse=false,page=0; const pageSize=2;
+  function render() {
+    let rows=layout.rows.filter(row=>!document.getElementById('outlier').checked || row.row!=='flagged');
+    if(reverse) rows.reverse(); page=Math.max(0,Math.min(page,Math.ceil(rows.length/pageSize)-1));
+    document.getElementById('rows').replaceChildren(...rows.slice(page*pageSize,(page+1)*pageSize).map(row=>{
+      const line=document.createElement('div'); line.setAttribute('role','row'); line.className='data-row'; line.dataset.row=row.row;
+      for(const text of [labels[row.row][0],row.points.length,labels[row.row][1]]) {
+        const cell=document.createElement('span'); cell.setAttribute('role','cell'); cell.textContent=text; line.append(cell);
+      }
+      const image=document.createElement('img'); image.className='forest-plot'; image.src=base+web.rows[row.row]; image.alt=labels[row.row][0]+' distribution'; line.append(image); return line;
+    }));
+    document.getElementById('status').textContent=`Page ${page+1} / ${Math.ceil(rows.length/pageSize)}`;
+    document.getElementById('previous').disabled=page===0; document.getElementById('next').disabled=(page+1)*pageSize>=rows.length;
+  }
+  document.getElementById('sort').onclick=()=>{reverse=!reverse; render()};
+  document.getElementById('outlier').onchange=()=>{page=0;render()};
+  document.getElementById('previous').onclick=()=>{page--;render()};
+  document.getElementById('next').onclick=()=>{page++;render()};
+  render();
+} catch(error) { document.getElementById('error').textContent=error.message }
+</script>
+</html>

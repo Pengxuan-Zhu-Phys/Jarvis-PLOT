@@ -62,6 +62,10 @@ def appearance(info):
     if errors:
         error = errors[0]
         raise ValueError(f"forest.{'.'.join(map(str, error.path))}: {error.message}")
+    if 'web_rows' in info:
+        from .forest_web import size_web_forest
+
+        size_web_forest(info, geometry, typography)
     for name, settings in style['scatter']['classes'].items():
         missing = {'color', 'marker', 'fill'} - set(settings)
         if missing:
@@ -349,6 +353,10 @@ def pack_points(points, domain, geometry, scatter, row):
 
 def solve_forest(info, frames):
     """Validate generic tables and return JSON-serializable solved scene metadata."""
+    if 'web_rows' in info:
+        from .forest_web import web_forest_info
+
+        info = web_forest_info(info)
     g, typography, style, card = appearance(info)
     if (info.get('header_note') and any(info.get('meta', {}).values()) and
             g['header_note_y_mm'] == g['meta_y_mm']):

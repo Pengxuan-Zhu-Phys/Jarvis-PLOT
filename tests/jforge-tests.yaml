@@ -1,0 +1,418 @@
+# JarvisPLOT acceptance card for jforge test (Jarvis-Forge 1.2.0 or later).
+# Card format: Jarvis-Books Docs/Jarvis-Forge/CHECKER.md; acceptance rules:
+# Docs/Ecosystem/JARVIS_ACCEPTANCE.md.
+#
+#   jforge test run tests/jforge-tests.yaml                       # daily
+#   jforge test run tests/jforge-tests.yaml --profile acceptance
+#   jforge test status tests/jforge-tests.yaml
+#
+# Same order as CI: tools/check_release.py first, then pytest. A failed
+# source release check blocks unit.
+schema_version: 2
+kind: checker
+id: jarvis-plot
+project: ..
+profiles:
+  daily: [unit]
+  acceptance: [unit]
+  release: [unit, wheel-smoke]
+default_profile: daily
+coverage:
+  paths: [tests/test_*.py]
+groups:
+  # tests/conftest.py puts the repository root on sys.path.
+  - id: unit
+    needs: [release-check]
+    match: [tests/test_*.py]
+    inputs:
+      - jarvisplot/**/*.py
+      - jarvisplot/**/*.json
+      - jarvisplot/**/*.yaml
+      - jarvisplot/**/*.png
+      - tests/**/*.py
+      - Example/**/*.yaml
+      - Example/**/*.csv
+      - Example/**/*.json
+      - Example/**/*.md
+      - Example/**/*.html
+      - Example/**/*.svg
+      - tools/*.py
+      - pyproject.toml
+      - VERSION
+      - README.md
+      - CHANGELOG.md
+    distributions: [JarvisPLOT]
+    # test_interp_natural_neighbor.py reads vpl200.csv from a sibling
+    # Jarvis-Examples checkout (Eggbox/images/EggBox_Dynesty_Operas/), outside
+    # this repository. The file is not in every workspace.
+    skip_allow:
+      - "^example data file not available in this workspace$"
+    timeout_seconds: 3600
+
+# Focused playlists select these groups individually; full acceptance stays unit.
+  - id: web
+    needs:
+    - release-check
+    match:
+    - tests/test_web_desktop.py
+    - tests/test_web_pie.py
+    - tests/test_web_report.py
+    - tests/test_web_ticks.py
+    inputs:
+    - jarvisplot/**/*.py
+    - jarvisplot/**/*.json
+    - jarvisplot/**/*.yaml
+    - jarvisplot/**/*.png
+    - tests/**/*.py
+    - Example/**/*.yaml
+    - Example/**/*.csv
+    - Example/**/*.json
+    - Example/**/*.md
+    - Example/**/*.html
+    - Example/**/*.svg
+    - tools/*.py
+    - pyproject.toml
+    - VERSION
+    - README.md
+    - CHANGELOG.md
+    distributions:
+    - JarvisPLOT
+    skip_allow:
+    - ^example data file not available in this workspace$
+    timeout_seconds: 3600
+  - id: forest
+    needs:
+    - release-check
+    match:
+    - tests/test_forest.py
+    - tests/test_forest_examples.py
+    - tests/test_forest_legend.py
+    - tests/test_forest_text.py
+    - tests/test_forest_web.py
+    inputs:
+    - jarvisplot/forest_contract.py
+    - jarvisplot/forest_text.py
+    - jarvisplot/forest_web.py
+    - jarvisplot/Figure/forest_runtime.py
+    - jarvisplot/Figure/forest_legend.py
+    - jarvisplot/Figure/forest_debug.py
+    - jarvisplot/cards/forest/**/*.json
+    - jarvisplot/schema/types/forest.json
+    - jarvisplot/manual_cards/type-forest.yaml
+    - Example/forest/**/*.yaml
+    - Example/forest/**/*.csv
+    - Example/forest/**/*.md
+    - tests/test_forest.py
+    - tests/test_forest_examples.py
+    - tests/test_forest_legend.py
+    - tests/test_forest_text.py
+    - tests/test_forest_web.py
+    - tests/conftest.py
+    - pyproject.toml
+    distributions:
+    - JarvisPLOT
+    skip_allow:
+    - ^example data file not available in this workspace$
+    timeout_seconds: 3600
+  - id: pie
+    needs:
+    - release-check
+    match:
+    - tests/test_pie.py
+    inputs:
+    - jarvisplot/pie_contract.py
+    - jarvisplot/Figure/pie_runtime.py
+    - jarvisplot/Figure/pie_debug.py
+    - jarvisplot/cards/pie/**/*.json
+    - jarvisplot/schema/methods/pie.json
+    - Example/pie/**/*.yaml
+    - Example/pie/**/*.csv
+    - tests/test_pie.py
+    - tests/conftest.py
+    - pyproject.toml
+    distributions:
+    - JarvisPLOT
+    skip_allow:
+    - ^example data file not available in this workspace$
+    timeout_seconds: 3600
+  - id: data
+    needs:
+    - release-check
+    match:
+    - tests/test_add_column.py
+    - tests/test_column_existence.py
+    - tests/test_column_pruning.py
+    - tests/test_data_access.py
+    - tests/test_data_describe.py
+    - tests/test_data_head_eval.py
+    - tests/test_data_loader_contracts.py
+    - tests/test_data_pipelines.py
+    - tests/test_parse_data_metadata.py
+    - tests/test_row_ledger.py
+    inputs:
+    - jarvisplot/**/*.py
+    - jarvisplot/**/*.json
+    - jarvisplot/**/*.yaml
+    - jarvisplot/**/*.png
+    - tests/**/*.py
+    - Example/**/*.yaml
+    - Example/**/*.csv
+    - Example/**/*.json
+    - Example/**/*.md
+    - Example/**/*.html
+    - Example/**/*.svg
+    - tools/*.py
+    - pyproject.toml
+    - VERSION
+    - README.md
+    - CHANGELOG.md
+    distributions:
+    - JarvisPLOT
+    skip_allow:
+    - ^example data file not available in this workspace$
+    timeout_seconds: 3600
+  - id: transforms
+    needs:
+    - release-check
+    match:
+    - tests/test_adaptive_cdf.py
+    - tests/test_density_cell_transform.py
+    - tests/test_distribution_1d_transform.py
+    - tests/test_expression_semantics.py
+    - tests/test_interp_2d_transform.py
+    - tests/test_interp_natural_neighbor.py
+    - tests/test_posterior_hpd.py
+    - tests/test_profile_runtime.py
+    - tests/test_transform_contracts.py
+    inputs:
+    - jarvisplot/**/*.py
+    - jarvisplot/**/*.json
+    - jarvisplot/**/*.yaml
+    - jarvisplot/**/*.png
+    - tests/**/*.py
+    - Example/**/*.yaml
+    - Example/**/*.csv
+    - Example/**/*.json
+    - Example/**/*.md
+    - Example/**/*.html
+    - Example/**/*.svg
+    - tools/*.py
+    - pyproject.toml
+    - VERSION
+    - README.md
+    - CHANGELOG.md
+    distributions:
+    - JarvisPLOT
+    skip_allow:
+    - ^example data file not available in this workspace$
+    timeout_seconds: 3600
+  - id: cli-config
+    needs:
+    - release-check
+    match:
+    - tests/test_agent_digest.py
+    - tests/test_agent_envelope.py
+    - tests/test_capabilities.py
+    - tests/test_cli_help.py
+    - tests/test_cli_verbs.py
+    - tests/test_config_addressing.py
+    - tests/test_config_edit.py
+    - tests/test_config_expand.py
+    - tests/test_debug_config.py
+    - tests/test_diagnostic_guidance.py
+    - tests/test_doctor_partial.py
+    - tests/test_explain.py
+    - tests/test_fonts_cli.py
+    - tests/test_man_cli.py
+    - tests/test_release_contract.py
+    - tests/test_schema_catalog.py
+    - tests/test_suggest.py
+    - tests/test_suggest_axes.py
+    - tests/test_template_catalog.py
+    - tests/test_validation_imports.py
+    - tests/test_version.py
+    inputs:
+    - jarvisplot/**/*.py
+    - jarvisplot/**/*.json
+    - jarvisplot/**/*.yaml
+    - jarvisplot/**/*.png
+    - tests/**/*.py
+    - Example/**/*.yaml
+    - Example/**/*.csv
+    - Example/**/*.json
+    - Example/**/*.md
+    - Example/**/*.html
+    - Example/**/*.svg
+    - tools/*.py
+    - pyproject.toml
+    - VERSION
+    - README.md
+    - CHANGELOG.md
+    distributions:
+    - JarvisPLOT
+    skip_allow:
+    - ^example data file not available in this workspace$
+    timeout_seconds: 3600
+  - id: cache
+    needs:
+    - release-check
+    match:
+    - tests/test_cache_cleanup.py
+    - tests/test_cache_policy.py
+    - tests/test_cache_registry.py
+    inputs:
+    - jarvisplot/**/*.py
+    - jarvisplot/**/*.json
+    - jarvisplot/**/*.yaml
+    - jarvisplot/**/*.png
+    - tests/**/*.py
+    - Example/**/*.yaml
+    - Example/**/*.csv
+    - Example/**/*.json
+    - Example/**/*.md
+    - Example/**/*.html
+    - Example/**/*.svg
+    - tools/*.py
+    - pyproject.toml
+    - VERSION
+    - README.md
+    - CHANGELOG.md
+    distributions:
+    - JarvisPLOT
+    skip_allow:
+    - ^example data file not available in this workspace$
+    timeout_seconds: 3600
+  - id: rendering
+    needs:
+    - release-check
+    match:
+    - tests/test_axis_title.py
+    - tests/test_card_debug_shape.py
+    - tests/test_cmaps.py
+    - tests/test_correlation_runtime.py
+    - tests/test_corrplot.py
+    - tests/test_debug_switches.py
+    - tests/test_debug_yaml_override.py
+    - tests/test_design_runtime.py
+    - tests/test_examples_validate.py
+    - tests/test_figure_contracts.py
+    - tests/test_figure_type_expander.py
+    - tests/test_flowchart_renderer.py
+    - tests/test_font_runtime.py
+    - tests/test_fonts.py
+    - tests/test_generated_data.py
+    - tests/test_imshow_adapter.py
+    - tests/test_interpolator_contracts.py
+    - tests/test_jpcontour_methods.py
+    - tests/test_layer_legend.py
+    - tests/test_legend_cards.py
+    - tests/test_legend_runtime.py
+    - tests/test_method_contracts.py
+    - tests/test_pathing_contracts.py
+    - tests/test_render_defects.py
+    - tests/test_render_health.py
+    - tests/test_render_lifecycle.py
+    - tests/test_review_regressions.py
+    - tests/test_savefig_provenance.py
+    - tests/test_ternary_debug.py
+    inputs:
+    - jarvisplot/**/*.py
+    - jarvisplot/**/*.json
+    - jarvisplot/**/*.yaml
+    - jarvisplot/**/*.png
+    - tests/**/*.py
+    - Example/**/*.yaml
+    - Example/**/*.csv
+    - Example/**/*.json
+    - Example/**/*.md
+    - Example/**/*.html
+    - Example/**/*.svg
+    - tools/*.py
+    - pyproject.toml
+    - VERSION
+    - README.md
+    - CHANGELOG.md
+    distributions:
+    - JarvisPLOT
+    skip_allow:
+    - ^example data file not available in this workspace$
+    timeout_seconds: 3600
+# Catalog is the contract. feature_gate stays false until registered figure
+# bytes are stable; acceptance remains the unit group until then.
+feature_gate: false
+features:
+  - id: forest
+    title: Forest plot
+    groups: [forest]
+    gates: [acceptance]
+    outputs:
+      - id: forest-figure
+        kind: figure
+        required: true
+      - id: forest-layout
+        kind: json
+        required: true
+      - id: forest-pdf
+        kind: pdf
+        required: false
+  - id: pie
+    title: Pie
+    groups: [pie]
+    gates: [acceptance]
+    outputs:
+      - id: pie-figure
+        kind: figure
+        required: true
+  - id: web
+    title: Web
+    groups: [web]
+    gates: [acceptance]
+  - id: data
+    title: Data
+    groups: [data]
+    gates: [acceptance]
+  - id: transforms
+    title: Transforms
+    groups: [transforms]
+    gates: [acceptance]
+  - id: cli-config
+    title: CLI and config
+    groups: [cli-config]
+    gates: [acceptance]
+  - id: cache
+    title: Cache
+    groups: [cache]
+    gates: [acceptance]
+  - id: rendering
+    title: Rendering
+    groups: [rendering]
+    gates: [acceptance]
+  - id: wheel
+    title: Installed wheel
+    checks: [wheel-smoke]
+    gates: [release]
+feature_sets:
+  figures:
+    title: Forest and pie figures
+    features: [forest, pie]
+checks:
+  # Source-only release gate (version, VERSION, README, CHANGELOG); it never
+  # builds or publishes.
+  - id: release-check
+    argv: ["${python}", tools/check_release.py]
+    inputs:
+      - tools/check_release.py
+      - pyproject.toml
+      - VERSION
+      - README.md
+      - CHANGELOG.md
+  # Probes the installed JarvisPLOT in the selected environment; an editable
+  # install fails by design. Run the release profile with --env <wheel env>.
+  - id: wheel-smoke
+    check:
+      package:
+        distribution: JarvisPLOT
+        modules: [jarvisplot]
+        commands:
+          - [jplot, --version]
+          - [jplot, -h]
