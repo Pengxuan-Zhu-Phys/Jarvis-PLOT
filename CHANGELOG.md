@@ -6,6 +6,12 @@ CLI `jplot`). User guides and reference documentation are available in
 
 ## Unreleased
 
+### Fixed
+
+- Preserve the calculated size of large flowcharts instead of squeezing them
+  into a fixed page cap. Keep logos and node icons at their original pixel
+  aspect ratio without compressing the main diagram.
+
 ## 2.1.16
 
 ### Added

@@ -12,6 +12,9 @@ from .utils.pathing import resolve_project_path
 
 
 DEFAULT_FLOWCHART_CARD = "&JP/jarvisplot/cards/flowchart/default.json"
+# Former page caps. They no longer change the figure; crossing them logs a warning.
+_LARGE_FIGURE_WIDTH_IN = 24.0
+_LARGE_FIGURE_HEIGHT_IN = 16.0
 _OUTPUT_FILE_Y_OFFSET = -0.18
 _OUTPUT_FILE_GROUP_GAP = 0.22
 
@@ -174,8 +177,10 @@ class FlowchartRenderer:
         graph = _ClassicGraph(self.scene, self.card)
         graph.layout()
         self._classic_logo_y = graph.logo_y
+        fig_w, fig_h = graph.figure_size()
+        self._warn_if_figure_is_large(fig_w, fig_h)
 
-        fig, ax = plt.subplots(figsize=graph.figure_size())
+        fig, ax = plt.subplots(figsize=(fig_w, fig_h))
         ax.set_axis_off()
         ax.set_xlim(graph.xlim)
         ax.set_ylim(graph.ylim)
@@ -194,6 +199,65 @@ class FlowchartRenderer:
         if self.logger:
             self.logger.warning(f"JarvisPLOT flowchart rendered -> {output}")
 
+    def _warn_if_figure_is_large(self, width: float, height: float) -> None:
+        if self.logger is None:
+            return
+        if width <= _LARGE_FIGURE_WIDTH_IN and height <= _LARGE_FIGURE_HEIGHT_IN:
+            return
+        self.logger.warning(
+            "Flowchart figure is "
+            f"{width:.2f} x {height:.2f} in, above "
+            f"{_LARGE_FIGURE_WIDTH_IN:.0f} x {_LARGE_FIGURE_HEIGHT_IN:.0f} in. "
+            "Rendering at the calculated size."
+        )
+
+    def _data_x_inches(self, ax) -> float:
+        x0, x1 = ax.get_xlim()
+        span = abs(x1 - x0)
+        if span == 0:
+            return 0.0
+        return ax.get_position().width * ax.figure.get_figwidth() / span
+
+    def _draw_classic_icon(self, ax, image, extent, zorder: float) -> None:
+        # Same rule as the figure logo: coordinates come from the source pixel
+        # size, so the PNG is not resampled into a blurry thumbnail or pinned
+        # to a stale 1024 box. Page width follows the layout extent; page height
+        # follows the image's own pixel aspect.
+        import numpy as np
+
+        arr = np.asarray(image)
+        image_height, image_width = arr.shape[:2]
+        x0, x1, y0, y1 = (float(value) for value in extent)
+        width_in = abs(x1 - x0) * self._data_x_inches(ax)
+        height_in = width_in * image_height / image_width if image_width else width_in
+        fig = ax.figure
+        center = fig.transFigure.inverted().transform(
+            ax.transData.transform(((x0 + x1) / 2.0, (y0 + y1) / 2.0))
+        )
+        fig_w = fig.get_figwidth()
+        fig_h = fig.get_figheight()
+        icon_ax = fig.add_axes(
+            [
+                center[0] - width_in / fig_w / 2.0,
+                center[1] - height_in / fig_h / 2.0,
+                width_in / fig_w,
+                height_in / fig_h,
+            ],
+            zorder=zorder,
+        )
+        icon_ax.set_axis_off()
+        icon_ax.patch.set_alpha(0)
+        icon_ax.imshow(
+            arr,
+            extent=(0.0, float(image_width), float(image_height), 0.0),
+            origin="upper",
+            interpolation="none",
+            clip_on=False,
+            aspect="auto",
+        )
+        icon_ax.set_xlim(0.0, float(image_width))
+        icon_ax.set_ylim(float(image_height), 0.0)
+
     def _draw_classic_logo(self, ax, Image) -> None:
         icons = self.card.get("icons", {})
         logo_path = icons.get("logo", "&JP/jarvisplot/cards/icons/flowchart/JarvisHEP.png")
@@ -203,7 +267,12 @@ class FlowchartRenderer:
         try:
             with Image.open(resolve_project_path(logo_path)) as image:
                 arr = image.convert("RGBA")
-                ax.imshow(arr, extent=[0.25, 0.25 + logo_size, self._classic_logo_y - logo_half, self._classic_logo_y + logo_half], zorder=100)
+                self._draw_classic_icon(
+                    ax,
+                    arr,
+                    [0.25, 0.25 + logo_size, self._classic_logo_y - logo_half, self._classic_logo_y + logo_half],
+                    100,
+                )
                 ax.text(0.32 + logo_size, self._classic_logo_y + float(classic.get("logo_text_dy", 0.14)), "Jarvis-HEP", ha="left", va="top", color="#0F66C3", fontsize=7.5, fontweight="bold")
         except Exception:
             ax.text(0.25, self._classic_logo_y, "Jarvis-HEP", ha="left", va="center", color="#0F66C3", fontsize=8, fontweight="bold")
@@ -237,7 +306,7 @@ class FlowchartRenderer:
         try:
             with Image.open(resolve_project_path(icon_path)) as image:
                 arr = image.convert("RGBA")
-                ax.imshow(arr, extent=[x - size / 2, x + size / 2, y - size / 2, y + size / 2], zorder=90)
+                self._draw_classic_icon(ax, arr, [x - size / 2, x + size / 2, y - size / 2, y + size / 2], 90)
         except Exception:
             from matplotlib.patches import FancyBboxPatch
 
@@ -255,8 +324,7 @@ class FlowchartRenderer:
         try:
             with Image.open(resolve_project_path(icon_path)) as image:
                 arr = image.convert("RGBA")
-                extent = [x - 0.25, x + 0.25, y - 0.25, y + 0.25]
-                ax.imshow(arr, extent=extent, zorder=95)
+                self._draw_classic_icon(ax, arr, [x - 0.25, x + 0.25, y - 0.25, y + 0.25], 95)
         except Exception:
             from matplotlib.patches import FancyBboxPatch
 
@@ -609,8 +677,8 @@ class _ClassicGraph:
         height_units = self.ylim[1] - self.ylim[0]
         units_per_inch = float(self.classic.get("units_per_inch", 1.25))
         return (
-            min(float(self.classic.get("max_width", 24.0)), max(float(self.classic.get("min_width", 8.0)), width_units / units_per_inch)),
-            min(float(self.classic.get("max_height", 16.0)), max(float(self.classic.get("min_height", 3.5)), height_units / units_per_inch)),
+            max(float(self.classic.get("min_width", 8.0)), width_units / units_per_inch),
+            max(float(self.classic.get("min_height", 3.5)), height_units / units_per_inch),
         )
 
     def anchor(self, node_id: str, direction: str, role: str) -> tuple[float, float] | None:

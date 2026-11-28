@@ -187,6 +187,99 @@ def test_render_flowchart_public_api_accepts_scene_mapping(tmp_path):
     assert output_path.stat().st_size > 0
 
 
+def test_flowchart_figure_size_is_not_capped_and_large_pages_warn():
+    from types import SimpleNamespace
+
+    from jarvisplot.flowchart import load_flowchart_card
+
+    card = load_flowchart_card()
+    assert "max_width" not in card["classic"]
+    assert "max_height" not in card["classic"]
+    graph = _ClassicGraph({"layers": [], "nodes": [], "edges": []}, card)
+    graph.xlim = (0.0, 35.35)
+    graph.ylim = (0.0, 447.17)
+    width, height = graph.figure_size()
+    assert width == pytest.approx(35.35 / 1.25)
+    assert height == pytest.approx(447.17 / 1.25)
+
+    messages: list[str] = []
+    renderer = FlowchartRenderer(
+        {"layers": [], "nodes": [], "edges": []},
+        card,
+        logger=SimpleNamespace(warning=messages.append),
+    )
+    renderer._warn_if_figure_is_large(width, height)
+    assert len(messages) == 1
+    assert f"{width:.2f} x {height:.2f} in" in messages[0]
+    messages.clear()
+    renderer._warn_if_figure_is_large(10.0, 6.0)
+    assert messages == []
+
+
+def test_flowchart_icons_keep_axes_aspect_auto():
+    from PIL import Image
+    import matplotlib.pyplot as plt
+
+    from jarvisplot.flowchart import load_flowchart_card
+
+    var_ids = [f"var::v{i}" for i in range(40)]
+    scene = {
+        "schema": "jarvisplot.scene/v1",
+        "scene_type": "flowchart",
+        "layers": [{"id": "layer_1", "index": 1, "nodes": ["Calc", *var_ids]}],
+        "nodes": [
+            {
+                "id": "Calc",
+                "kind": "module",
+                "role": "operas",
+                "label": "Calc",
+                "layer": "layer_1",
+                "metadata": {"module_type": "Operas"},
+            },
+            *(
+                {"id": var_id, "kind": "variable", "role": "observable", "label": var_id, "layer": "layer_1"}
+                for var_id in var_ids
+            ),
+        ],
+        "edges": [
+            {"source": {"node": "Calc"}, "target": {"node": var_id}, "role": "dataflow"}
+            for var_id in var_ids
+        ],
+    }
+    card = load_flowchart_card()
+    graph = _ClassicGraph(scene, card)
+    graph.layout()
+    renderer = FlowchartRenderer(scene, card)
+    fig, ax = plt.subplots(figsize=graph.figure_size())
+    try:
+        ax.set_axis_off()
+        ax.set_xlim(graph.xlim)
+        ax.set_ylim(graph.ylim)
+        renderer._classic_logo_y = graph.logo_y
+        renderer._draw_classic_logo(ax, Image)
+        renderer._draw_classic_nodes(ax, graph, Image)
+        icon_axes = [artist for artist in fig.axes if artist is not ax]
+        assert icon_axes
+        fig.canvas.draw()
+        assert ax.get_aspect() == "auto"
+        assert ax.get_position().width > 0.5
+        _, y_data0 = ax.transData.transform((0.0, 0.0))
+        _, y_data1 = ax.transData.transform((0.0, 0.5))
+        crushed_height = abs(y_data1 - y_data0)
+        for icon_ax in icon_axes:
+            image = icon_ax.images[0]
+            image_height, image_width = image.get_array().shape[:2]
+            assert icon_ax.get_xlim() == pytest.approx((0.0, image_width))
+            assert icon_ax.get_ylim() == pytest.approx((image_height, 0.0))
+            assert image.get_interpolation() == "none"
+            assert image.get_extent() == pytest.approx((0.0, image_width, image_height, 0.0))
+            bbox = icon_ax.get_window_extent()
+            assert bbox.height == pytest.approx(bbox.width * image_height / image_width, rel=0.02)
+            assert bbox.height > crushed_height * 1.5
+    finally:
+        plt.close(fig)
+
+
 def test_flowchart_synthesizes_missing_bridge_for_cross_layer_file_input():
     scene = {
         "schema": "jarvisplot.scene/v1",
