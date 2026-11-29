@@ -23,6 +23,9 @@ CLI `jplot`). User guides and reference documentation are available in
   empty domain; `continuous` retains decimals. Authored ticks and limits win.
 - Include three runnable minimal YAML examples and a real Dataset Report
   comparison tool that retains full-size SVG/PNG output beside compact cards.
+  The comparison checks each product bin against the saved BeefCOT cover
+  and the filtered animal weights, diagnostic coordinates against their
+  source rows, and dispersion counts against the eligible groups.
   Existing Web, forest-table, A4 paper and GAMBIT formats remain opt-in compatible.
 
 ## 2.1.15
