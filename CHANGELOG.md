@@ -6,33 +6,48 @@ CLI `jplot`). User guides and reference documentation are available in
 
 ## Unreleased
 
-- Size classic flowchart figures and default PNG exports directly from the layout
-  bounds and `units_per_inch`. Nodes, icons and connections share one full-figure Axes.
-  Match the right margin of output labels to the visible parameter icon’s left margin.
-  Reduce default variable row spacing from 0.22 to 0.20 layout units. Incoming
-  curves meet their markers at the center, with a 5 pt gap to each measured label.
-
 ## 2.1.16
 
-### Added
+### Web report cards
 
-- Add opt-in `web_preset: diagnostic` cards on the `beefcot_report` grid:
-  368 × 232 CSS px with measured titles, legends and native layer symbols.
-  Preserve authored animal-ID ticks by growing in 8 px steps; retain constant
-  reference-line positions when selecting automatic numeric labels.
-- Add `web_preset: hist_cover`: a 368 × 200 CSS px histogram cover with a
-  fixed 312 × 128 plot at (40, 28), an accessible SVG title, configurable
-  colors and native histogram bin counts. At 192 dpi, PNGs are 736 × 400.
-  Both new presets export matching CSS-pixel SVG and interaction coordinates.
-- Add explicit per-axis `ticks.x.semantic` / `ticks.y.semantic` on BeefCOT
-  Web rectangles. `count` selects nonnegative integers and supplies a 0–1
-  empty domain; `continuous` retains decimals. Authored ticks and limits win.
-- Include three runnable minimal YAML examples and a real Dataset Report
-  comparison tool that retains full-size SVG/PNG output beside compact cards.
-  The comparison checks each product bin against the saved BeefCOT cover
-  and the filtered animal weights, diagnostic coordinates against their
-  source rows, and dispersion counts against the eligible groups.
-  Existing Web, forest-table, A4 paper and GAMBIT formats remain opt-in compatible.
+- Two opt-in presets are available for `style: [web3x1, rect]` with
+  `web_grid: beefcot_report`. Existing YAML keeps its current layout.
+- `web_preset: diagnostic` fits a diagnostic plot into a 368 × 232 CSS px
+  card. It grows in 8 px steps when animal-ID labels need more room.
+  Legends use each layer’s marker, color and line style, and automatic
+  tick selection accounts for threshold lines.
+- `web_preset: hist_cover` draws a 368 × 200 CSS px histogram cover using
+  the original histogram data, filters and bin edges. The plot spans
+  (40, 28) to (352, 156) CSS px. Colors are configurable and the SVG
+  includes an accessible title. Both presets align SVG and interaction
+  coordinates. At 192 dpi the cover PNG is 736 × 400 pixels.
+- On both BeefCOT Web grids, set `frame.ax.ticks.y.semantic: count`
+  (or the corresponding X-axis key) for nonnegative integer ticks.
+  An empty count axis defaults to 0 and 1, including plots containing
+  only a threshold line. Explicit ticks and ranges take precedence.
+  Use `continuous` for fractional values.
+
+### Classic flowcharts
+
+- `jplot flowchart` now sizes the canvas from the layout bounds and
+  `units_per_inch`. The default PNG uses those dimensions. Icons, text
+  and connections share one full-canvas Axes, so horizontal file links
+  meet the module icons even on wide, shallow diagrams.
+- The right margin after the output labels matches the left margin before
+  the visible Parameters icon. The default `classic.variable_gap` is now
+  `0.20` layout units (previously `0.22`).
+- Variable markers sit **5 pt** from the measured label edge. Incoming
+  lines meet the marker centers for both short and long variable names.
+
+### Examples and validation
+
+- The three runnable YAML examples cover a diagnostic card, a histogram
+  cover and an empty count plot with a threshold. [Web report card examples](https://github.com/Pengxuan-Zhu-Phys/Jarvis-PLOT/tree/main/Example/web/report-cards)
+- Checked 26 diagnostic plots, two product covers and two dispersion plots
+  against the Core3 and 12-feature RF BeefCOT Dataset Reports. Checks cover
+  source coordinates, filtered histogram counts and eligible groups.
+  All 18 classic flowchart regression tests passed, including marker
+  spacing in PNG, SVG and PDF.
 
 ## 2.1.15
 
