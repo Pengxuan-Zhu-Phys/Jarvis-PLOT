@@ -216,6 +216,82 @@ def test_flowchart_figure_size_is_not_capped_and_large_pages_warn():
     assert messages == []
 
 
+def test_small_flowchart_exports_calculated_page_size(tmp_path, monkeypatch):
+    from matplotlib.figure import Figure
+    from PIL import Image
+    from jarvisplot.flowchart import load_flowchart_card
+
+    scene = {
+        "schema": "jarvisplot.scene/v1",
+        "scene_type": "flowchart",
+        "layers": [{"id": "layer", "nodes": ["Calc"]}],
+        "nodes": [{"id": "Calc", "kind": "module", "layer": "layer"}],
+        "edges": [],
+    }
+    card = load_flowchart_card()
+    graph = _ClassicGraph(scene, card)
+    graph.layout()
+    scale = card["classic"]["units_per_inch"]
+    width = (graph.xlim[1] - graph.xlim[0]) / scale
+    height = (graph.ylim[1] - graph.ylim[0]) / scale
+    assert width < 8 and height < 3.5
+    assert graph.figure_size() == pytest.approx((width, height))
+    output = tmp_path / "small.png"
+    savefig = Figure.savefig
+
+    def check_canvas(fig, *args, **kwargs):
+        assert len(fig.axes) == 1
+        assert fig.axes[0].get_position().bounds == pytest.approx((0, 0, 1, 1))
+        fig.canvas.draw()
+        label = next(t for t in fig.axes[0].texts if t.get_text() == "Calc")
+        assert label.get_window_extent().y0 >= fig.bbox.y0
+        return savefig(fig, *args, **kwargs)
+
+    monkeypatch.setattr(Figure, "savefig", check_canvas)
+    FlowchartRenderer(scene, card).render(output)
+    dpi = card["savefig"]["dpi"]
+    with Image.open(output) as image:
+        assert image.size == pytest.approx((width * dpi, height * dpi), abs=1)
+
+
+@pytest.mark.parametrize("dpi", [96, 300])
+def test_output_margin_matches_visible_source_icon(tmp_path, dpi):
+    import numpy as np
+    from PIL import Image
+    from jarvisplot.flowchart import load_flowchart_card
+
+    # Asymmetric transparent padding distinguishes the visible edge from the
+    # image box. The wide caption must not set the reference margin.
+    icon = Image.new("RGBA", (100, 100))
+    icon.paste((220, 20, 140, 255), (20, 10, 80, 90))
+    icon_path = tmp_path / "source.png"
+    icon.save(icon_path)
+    scene = {
+        "schema": "jarvisplot.scene/v1", "scene_type": "flowchart",
+        "layers": [{"id": "input", "nodes": ["Parameters"]},
+                   {"id": "result", "nodes": ["Calc", "var::Xf"]}],
+        "nodes": [
+            {"id": "Parameters", "kind": "source", "label": "Input Parameters", "layer": "input"},
+            {"id": "Calc", "kind": "module", "layer": "result"},
+            {"id": "var::Xf", "kind": "variable", "label": "Xf", "layer": "result"},
+        ],
+        "edges": [{"source": {"node": "Calc"}, "target": {"node": "var::Xf"}, "role": "dataflow"}],
+    }
+    card = load_flowchart_card()
+    card["icons"]["sampler"] = str(icon_path)
+    card["savefig"]["dpi"] = dpi
+    output = tmp_path / "balanced.png"
+    FlowchartRenderer(scene, card).render(output)
+    with Image.open(output) as image:
+        rgb = np.asarray(image.convert("RGB"))
+    icon_mask = (rgb == (220, 20, 140)).all(axis=2)
+    left = np.nonzero(icon_mask)[1].min()
+    text_mask = (rgb < 100).all(axis=2)
+    last_ink = np.nonzero(text_mask)[1].max()
+    right = rgb.shape[1] - 1 - last_ink
+    assert right == pytest.approx(left, abs=2)
+
+
 def test_flowchart_icons_keep_axes_aspect_auto():
     from PIL import Image
     import matplotlib.pyplot as plt
@@ -250,7 +326,8 @@ def test_flowchart_icons_keep_axes_aspect_auto():
     graph = _ClassicGraph(scene, card)
     graph.layout()
     renderer = FlowchartRenderer(scene, card)
-    fig, ax = plt.subplots(figsize=graph.figure_size())
+    # Exercise icon aspect preservation even on a deliberately wide canvas.
+    fig, ax = plt.subplots(figsize=(12, 4))
     try:
         ax.set_axis_off()
         ax.set_xlim(graph.xlim)
@@ -258,24 +335,15 @@ def test_flowchart_icons_keep_axes_aspect_auto():
         renderer._classic_logo_y = graph.logo_y
         renderer._draw_classic_logo(ax, Image)
         renderer._draw_classic_nodes(ax, graph, Image)
-        icon_axes = [artist for artist in fig.axes if artist is not ax]
-        assert icon_axes
         fig.canvas.draw()
+        assert fig.axes == [ax]
+        assert len(ax.images) == 2  # logo and module
         assert ax.get_aspect() == "auto"
-        assert ax.get_position().width > 0.5
-        _, y_data0 = ax.transData.transform((0.0, 0.0))
-        _, y_data1 = ax.transData.transform((0.0, 0.5))
-        crushed_height = abs(y_data1 - y_data0)
-        for icon_ax in icon_axes:
-            image = icon_ax.images[0]
-            image_height, image_width = image.get_array().shape[:2]
-            assert icon_ax.get_xlim() == pytest.approx((0.0, image_width))
-            assert icon_ax.get_ylim() == pytest.approx((image_height, 0.0))
+        for image in ax.images:
+            height, width = image.get_array().shape[:2]
+            bbox = image.get_window_extent()
+            assert bbox.height == pytest.approx(bbox.width * height / width)
             assert image.get_interpolation() == "none"
-            assert image.get_extent() == pytest.approx((0.0, image_width, image_height, 0.0))
-            bbox = icon_ax.get_window_extent()
-            assert bbox.height == pytest.approx(bbox.width * image_height / image_width, rel=0.02)
-            assert bbox.height > crushed_height * 1.5
     finally:
         plt.close(fig)
 
@@ -433,11 +501,37 @@ def test_flowchart_uses_triangle_for_file_output_variables():
     graph.layout()
 
     assert graph.variables["var::result"]["marker_style"] == "<"
-    assert graph.variables["var::result"]["marker_dx"] == 0.04
-    assert graph.anchor("var::result", "in", "fileflow") == (
-        graph.variables["var::result"]["pos"][0]
-        - graph.variables["var::result"]["width"]
-        - 0.1
-        + 0.04,
-        graph.variables["var::result"]["pos"][1],
-    )
+
+
+@pytest.mark.parametrize(("extension", "dpi"), [("png", 96), ("png", 300), ("pdf", 300), ("svg", 96)])
+def test_variable_marker_gap_and_incoming_endpoints(tmp_path, monkeypatch, extension, dpi):
+    from jarvisplot.flowchart_port import VariablePort
+
+    labels = ["Xf", "neutralino_relic_density"]
+    variables = [f"var::{name}" for name in labels]
+    scene = {
+        "schema": "jarvisplot.scene/v1", "scene_type": "flowchart",
+        "layers": [{"id": "layer", "nodes": ["Calc", *variables]}],
+        "nodes": [{"id": "Calc", "kind": "module", "layer": "layer"},
+                  *({"id": vid, "kind": "variable", "label": name, "layer": "layer"}
+                    for vid, name in zip(variables, labels))],
+        "edges": [{"source": {"node": "Calc"}, "target": {"node": vid}, "role": "dataflow"}
+                  for vid in variables],
+    }
+    draw = VariablePort.draw
+    checked = set()
+
+    def check(port, renderer):
+        draw(port, renderer)
+        marker = port.marker
+        marker_right = marker.get_window_extent(renderer).x1
+        marker_right += renderer.points_to_pixels(marker.get_markeredgewidth() / 2)
+        gap = port.label.get_window_extent(renderer).x0 - marker_right
+        assert gap == pytest.approx(renderer.points_to_pixels(5))
+        edge, = port.incoming_lines
+        assert edge.get_xydata()[-1] == pytest.approx(marker.get_xydata()[0])
+        checked.add(port.label.get_text())
+
+    monkeypatch.setattr(VariablePort, "draw", check)
+    render_flowchart(scene, tmp_path / f"variables.{extension}", style_override={"savefig": {"dpi": dpi}})
+    assert checked == set(labels)

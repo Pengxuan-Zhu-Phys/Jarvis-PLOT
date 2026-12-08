@@ -6,6 +6,12 @@ CLI `jplot`). User guides and reference documentation are available in
 
 ## Unreleased
 
+- Size classic flowchart figures and default PNG exports directly from the layout
+  bounds and `units_per_inch`. Nodes, icons and connections share one full-figure Axes.
+  Match the right margin of output labels to the visible parameter icon’s left margin.
+  Reduce default variable row spacing from 0.22 to 0.20 layout units. Incoming
+  curves meet their markers at the center, with a 5 pt gap to each measured label.
+
 ## 2.1.16
 
 ### Added

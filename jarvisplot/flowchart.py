@@ -15,6 +15,8 @@ DEFAULT_FLOWCHART_CARD = "&JP/jarvisplot/cards/flowchart/default.json"
 # Former page caps. They no longer change the figure; crossing them logs a warning.
 _LARGE_FIGURE_WIDTH_IN = 24.0
 _LARGE_FIGURE_HEIGHT_IN = 16.0
+_MODULE_LABEL_PT = 8.2
+_FILE_LABEL_PT = 6.2
 _OUTPUT_FILE_Y_OFFSET = -0.18
 _OUTPUT_FILE_GROUP_GAP = 0.22
 
@@ -178,26 +180,52 @@ class FlowchartRenderer:
         graph.layout()
         self._classic_logo_y = graph.logo_y
         fig_w, fig_h = graph.figure_size()
-        self._warn_if_figure_is_large(fig_w, fig_h)
 
-        fig, ax = plt.subplots(figsize=(fig_w, fig_h))
+        fig = plt.figure(figsize=(fig_w, fig_h))
+        ax = fig.add_axes((0, 0, 1, 1))
         ax.set_axis_off()
         ax.set_xlim(graph.xlim)
         ax.set_ylim(graph.ylim)
 
         self._draw_classic_logo(ax, Image)
+        source_left = self._draw_classic_nodes(ax, graph, Image)
         self._draw_classic_edges(ax, graph)
-        self._draw_classic_nodes(ax, graph, Image)
+        if source_left is not None:
+            self._align_output_margin(ax, graph, source_left)
+        self._warn_if_figure_is_large(*fig.get_size_inches())
 
         output = Path(output_path)
         output.parent.mkdir(parents=True, exist_ok=True)
         savefig = dict(self.card.get("savefig", {}))
-        savefig.setdefault("bbox_inches", "tight")
-        savefig.setdefault("pad_inches", 0.05)
         fig.savefig(output, **savefig)
         plt.close(fig)
         if self.logger:
             self.logger.warning(f"JarvisPLOT flowchart rendered -> {output}")
+
+    @staticmethod
+    def _align_output_margin(ax, graph, source_left: float) -> None:
+        from matplotlib.backends.backend_agg import RendererAgg
+
+        source_x = min(item["pos"][0] for item in graph.mains.values()
+                       if item["node"].get("kind") == "source")
+        labels = [text for text in ax.texts if text.get_position()[0] > source_x]
+        if not labels:
+            return
+
+        # Text metrics do not require a raster buffer the size of the diagram.
+        fig = ax.figure
+        renderer = RendererAgg(1, 1, fig.dpi)
+        right_px = max(text.get_window_extent(renderer).x1 for text in labels)
+        right = ax.transData.inverted().transform((right_px, 0))[0]
+        left = graph.xlim[0]
+        margin = source_left - left
+        if margin <= 0:
+            return
+        # A terminal module or file can have a caption narrower than its icon.
+        icon_right = max((image.get_extent()[1] for image in ax.images), default=right)
+        graph.xlim = (left, max(right + margin, icon_right))
+        ax.set_xlim(graph.xlim)
+        fig.set_figwidth(graph.figure_size()[0])
 
     def _warn_if_figure_is_large(self, width: float, height: float) -> None:
         if self.logger is None:
@@ -211,52 +239,24 @@ class FlowchartRenderer:
             "Rendering at the calculated size."
         )
 
-    def _data_x_inches(self, ax) -> float:
-        x0, x1 = ax.get_xlim()
-        span = abs(x1 - x0)
-        if span == 0:
-            return 0.0
-        return ax.get_position().width * ax.figure.get_figwidth() / span
-
     def _draw_classic_icon(self, ax, image, extent, zorder: float) -> None:
-        # Same rule as the figure logo: coordinates come from the source pixel
-        # size, so the PNG is not resampled into a blurry thumbnail or pinned
-        # to a stale 1024 box. Page width follows the layout extent; page height
-        # follows the image's own pixel aspect.
         import numpy as np
 
-        arr = np.asarray(image)
-        image_height, image_width = arr.shape[:2]
-        x0, x1, y0, y1 = (float(value) for value in extent)
-        width_in = abs(x1 - x0) * self._data_x_inches(ax)
-        height_in = width_in * image_height / image_width if image_width else width_in
-        fig = ax.figure
-        center = fig.transFigure.inverted().transform(
-            ax.transData.transform(((x0 + x1) / 2.0, (y0 + y1) / 2.0))
+        pixels = np.asarray(image)
+        height, width = pixels.shape[:2]
+        left, right, bottom, top = extent
+        center_y = (bottom + top) / 2
+        # Preserve the source aspect even when X and Y use different scales.
+        screen_left, screen_y = ax.transData.transform((left, center_y))
+        screen_right, _ = ax.transData.transform((right, center_y))
+        half_height = abs(screen_right - screen_left) * height / (2 * width)
+        to_data = ax.transData.inverted()
+        bottom = to_data.transform((screen_left, screen_y - half_height))[1]
+        top = to_data.transform((screen_left, screen_y + half_height))[1]
+        ax.imshow(
+            pixels, extent=(left, right, bottom, top), origin="upper",
+            interpolation="none", aspect="auto", zorder=zorder,
         )
-        fig_w = fig.get_figwidth()
-        fig_h = fig.get_figheight()
-        icon_ax = fig.add_axes(
-            [
-                center[0] - width_in / fig_w / 2.0,
-                center[1] - height_in / fig_h / 2.0,
-                width_in / fig_w,
-                height_in / fig_h,
-            ],
-            zorder=zorder,
-        )
-        icon_ax.set_axis_off()
-        icon_ax.patch.set_alpha(0)
-        icon_ax.imshow(
-            arr,
-            extent=(0.0, float(image_width), float(image_height), 0.0),
-            origin="upper",
-            interpolation="none",
-            clip_on=False,
-            aspect="auto",
-        )
-        icon_ax.set_xlim(0.0, float(image_width))
-        icon_ax.set_ylim(float(image_height), 0.0)
 
     def _draw_classic_logo(self, ax, Image) -> None:
         icons = self.card.get("icons", {})
@@ -277,11 +277,14 @@ class FlowchartRenderer:
         except Exception:
             ax.text(0.25, self._classic_logo_y, "Jarvis-HEP", ha="left", va="center", color="#0F66C3", fontsize=8, fontweight="bold")
 
-    def _draw_classic_nodes(self, ax, graph, Image) -> None:
+    def _draw_classic_nodes(self, ax, graph, Image) -> float | None:
+        source_left = None
         for item in graph.files.values():
             self._draw_classic_file(ax, item, Image)
         for item in graph.mains.values():
-            self._draw_classic_main(ax, item, Image)
+            icon_left = self._draw_classic_main(ax, item, Image)
+            if icon_left is not None:
+                source_left = icon_left if source_left is None else min(source_left, icon_left)
         for item in graph.bridges.values():
             self._draw_classic_bridge(ax, item)
         for item in graph.variables.values():
@@ -289,7 +292,9 @@ class FlowchartRenderer:
         for item in graph.selections.values():
             self._draw_classic_selection(ax, item)
 
-    def _draw_classic_main(self, ax, item, Image) -> None:
+        return source_left
+
+    def _draw_classic_main(self, ax, item, Image) -> float | None:
         icons = self.card.get("icons", {})
         node = item["node"]
         metadata = node.get("metadata") if isinstance(node.get("metadata"), Mapping) else {}
@@ -303,17 +308,26 @@ class FlowchartRenderer:
         icon_path = icons.get(icon_key, f"&JP/jarvisplot/cards/icons/flowchart/{icon_key}.png")
         x, y = item["pos"]
         size = float(self.card.get("classic", {}).get("module_icon_size", 0.9))
+        source_left = None
         try:
             with Image.open(resolve_project_path(icon_path)) as image:
                 arr = image.convert("RGBA")
                 self._draw_classic_icon(ax, arr, [x - size / 2, x + size / 2, y - size / 2, y + size / 2], 90)
+                if icon_key == "sampler":
+                    bounds = arr.getchannel("A").getbbox()
+                    if bounds:
+                        source_left = x - size / 2 + size * bounds[0] / arr.width
         except Exception:
             from matplotlib.patches import FancyBboxPatch
 
             patch = FancyBboxPatch((x - 0.42, y - 0.42), 0.84, 0.84, boxstyle="round,pad=0.03,rounding_size=0.08", facecolor="#2383D6", edgecolor="none", zorder=90)
             ax.add_patch(patch)
+            if icon_key == "sampler":
+                source_left = patch.get_path().get_extents().x0
         label_dy = float(self.card.get("classic", {}).get("module_label_dy", -0.55))
-        ax.text(x, y + label_dy, str(node.get("label") or node.get("id")), ha="center", va="top", fontfamily="sans-serif", fontsize=8.2, fontweight="bold", zorder=110)
+        ax.text(x, y + label_dy, str(node.get("label") or node.get("id")), ha="center", va="top", fontfamily="sans-serif", fontsize=_MODULE_LABEL_PT, fontweight="bold", zorder=110)
+
+        return source_left
 
     def _draw_classic_file(self, ax, item, Image) -> None:
         icons = self.card.get("icons", {})
@@ -332,25 +346,20 @@ class FlowchartRenderer:
             ax.add_patch(patch)
         label_dy = float(self.card.get("classic", {}).get("file_label_dy", -0.34))
         # Use "normal" not "light": many systems have no light weight → findfont noise.
-        ax.text(x, y + label_dy, item.get("file_label") or item["node"].get("label") or "", ha="center", va="top", fontfamily="sans-serif", fontsize=6.2, fontweight="normal", zorder=110)
+        ax.text(x, y + label_dy, item.get("file_label") or item["node"].get("label") or "", ha="center", va="top", fontfamily="sans-serif", fontsize=_FILE_LABEL_PT, fontweight="normal", zorder=110)
 
     def _draw_classic_variable(self, ax, item) -> None:
+        from .flowchart_port import VariablePort
+
         x, y = item["pos"]
         label = str(item["node"].get("label") or item["node"].get("id", "").replace("var::", ""))
         align = item.get("align", "right")
-        if align == "left":
-            ha = "left"
-            text_x = x + 0.12
-            marker_x = x
-        else:
-            ha = "right"
-            text_x = x
-            marker_x = x - item.get("width", 0.42) - 0.1
-        marker_x += float(item.get("marker_dx", 0.0))
-        ax.text(text_x, y, label, ha=ha, va="center", fontfamily="monospace", fontsize=6.4, fontweight="bold", color="#111111", zorder=115)
-        marker = item.get("marker_style") or ("s" if item["node"].get("role") == "parameter" else "o")
-        ax.plot(marker_x, y, marker, markersize=3.4, color="#3B4DC0", alpha=1.0, zorder=118)
-        item["marker"] = (marker_x, y)
+        text_x = x + 0.12 if align == "left" else x
+        text = ax.text(text_x, y, label, ha=align, va="center", fontfamily="monospace",
+                       fontsize=6.4, fontweight="bold", color="#111111", zorder=115)
+        shape = item.get("marker_style") or ("s" if item["node"].get("role") == "parameter" else "o")
+        marker, = ax.plot(x, y, shape, markersize=3.4, color="#3B4DC0", zorder=118)
+        item["port"] = ax.add_artist(VariablePort(text, marker))
 
     def _draw_classic_bridge(self, ax, item) -> None:
         x, y = item["pos"]
@@ -400,6 +409,7 @@ class FlowchartRenderer:
             end = graph.anchor(target_id, "in", role)
             if start is None or end is None:
                 continue
+            line = None
             if role == "selectionflow":
                 self._classic_gradient_curve(ax, start, end, lw=1.7, start_color="#3994E3", end_color="#58F271", alpha=0.95)
                 ax.plot(start[0] + 0.06, start[1], "s", color="darkgray", markersize=2.6, zorder=80)
@@ -420,21 +430,24 @@ class FlowchartRenderer:
                     start = (start[0], start[1] + _OUTPUT_FILE_Y_OFFSET)
                 self._classic_curve(ax, start, end, color="#3B4DC0", lw=2.2, alpha=0.95)
             elif role == "fileflow" and graph.is_file(source_id) and graph.is_var(target_id):
-                self._classic_curve(ax, start, end, color="#3B4DC0", lw=0.75, alpha=0.7)
+                line = self._classic_curve(ax, start, end, color="#3B4DC0", lw=0.75, alpha=0.7)
             elif role == "dataflow" and (graph.is_var(source_id) or graph.is_bridge(source_id)) and graph.is_main(target_id):
                 self._classic_gradient_curve(ax, start, end, lw=1.7)
                 ax.plot(start[0] + 0.06, start[1], "s", color="darkgray", markersize=2.6, zorder=80)
                 ax.plot(start[0] + 0.03, start[1], "s", color="gray", markersize=2.0, zorder=79)
             elif role == "parameterflow":
-                self._classic_curve(ax, start, end, color="#3B4DC0", lw=0.9, alpha=0.7)
+                line = self._classic_curve(ax, start, end, color="#3B4DC0", lw=0.9, alpha=0.7)
             elif role == "bridgeflow":
                 ax.plot(start[0] + 0.06, start[1], "s", color="darkgray", markersize=2.6, zorder=80)
                 ax.plot(start[0] + 0.03, start[1], "s", color="gray", markersize=2.0, zorder=79)  
-                self._classic_curve(ax, start, end, color="#3B4DC0", lw=1.4, alpha=0.75)
+                line = self._classic_curve(ax, start, end, color="#3B4DC0", lw=1.4, alpha=0.75)
             else:
-                self._classic_curve(ax, start, end, color="#3B4DC0", lw=1.0, alpha=0.78)
+                line = self._classic_curve(ax, start, end, color="#3B4DC0", lw=1.0, alpha=0.78)
 
-    def _classic_curve(self, ax, start, end, *, color, lw, alpha=1.0, linestyle="-") -> None:
+            if line is not None and target_id in graph.variables:
+                graph.variables[target_id]["port"].incoming_lines.append(line)
+
+    def _classic_curve(self, ax, start, end, *, color, lw, alpha=1.0, linestyle="-"):
         import numpy as np
 
         x0, y0 = start
@@ -442,7 +455,8 @@ class FlowchartRenderer:
         tt = np.linspace(-0.5 * np.pi, 0.5 * np.pi, 80)
         xx = np.linspace(x0, x1, 80)
         yy = y0 + ((np.sin(np.sin(tt)) / 2 / 0.8414709848078965) + 0.5) * (y1 - y0)
-        ax.plot(xx, yy, linestyle=linestyle, color=color, lw=lw, alpha=alpha, zorder=30)
+        line, = ax.plot(xx, yy, linestyle=linestyle, color=color, lw=lw, alpha=alpha, zorder=30)
+        return line
 
     def _classic_gradient_curve(self, ax, start, end, *, lw, start_color=None, end_color=None, alpha=0.88) -> None:
         import numpy as np
@@ -485,7 +499,7 @@ class _ClassicGraph:
             self._synthesize_missing_bridges()
         self.layer_gap = float(self.classic.get("layer_gap", 6.0))
         self.group_gap = float(self.classic.get("group_gap", 1.0))
-        self.var_gap = float(self.classic.get("variable_gap", 0.22))
+        self.var_gap = float(self.classic.get("variable_gap", 0.20))
         self.input_file_dx = float(self.classic.get("input_file_dx", 1.1))
         self.output_file_dx = float(self.classic.get("output_file_dx", 1.1))
         self.variable_dx = float(self.classic.get("variable_dx", 2.55))
@@ -676,10 +690,7 @@ class _ClassicGraph:
         width_units = self.xlim[1] - self.xlim[0]
         height_units = self.ylim[1] - self.ylim[0]
         units_per_inch = float(self.classic.get("units_per_inch", 1.25))
-        return (
-            max(float(self.classic.get("min_width", 8.0)), width_units / units_per_inch),
-            max(float(self.classic.get("min_height", 3.5)), height_units / units_per_inch),
-        )
+        return width_units / units_per_inch, height_units / units_per_inch
 
     def anchor(self, node_id: str, direction: str, role: str) -> tuple[float, float] | None:
         if role == "selectionflow" and direction == "in" and node_id in self.selections:
@@ -687,10 +698,11 @@ class _ClassicGraph:
         if node_id in self.variables:
             item = self.variables[node_id]
             x, y = item["pos"]
-            width = item.get("width", 0.35)
-            marker = (x - width - 0.1 + float(item.get("marker_dx", 0.0)), y)
             if direction == "in":
-                return marker
+                # The output renderer resolves the incoming X coordinate when
+                # it measures the label. Until then use the variable position.
+                port = item.get("port")
+                return (port.marker.get_xdata()[0] if port is not None else x, y)
             return (x + 0.12, y)
         if node_id in self.bridges:
             item = self.bridges[node_id]
@@ -857,17 +869,14 @@ class _ClassicGraph:
         node = self.nodes.get(node_id)
         if not node:
             return
-        label = str(node.get("label") or node_id.replace("var::", ""))
         self.variables[node_id] = {
             "node": node,
             "pos": (x, y),
             "align": align,
-            "width": max(0.28, len(label) * 0.095),
             # A file's named output is a file handle, not an observable.
             # Render it as a triangular endpoint so it is distinguishable
             # from the circular observable endpoints.
             "marker_style": "<" if self._is_file_output_variable(node_id) else None,
-            "marker_dx": 0.04 if self._is_file_output_variable(node_id) else 0.0,
         }
 
     def _is_file_output_variable(self, variable_id: str) -> bool:
@@ -906,12 +915,25 @@ class _ClassicGraph:
         logo_size = float(self.classic.get("logo_size", 0.5))
         logo_y_offset = float(self.classic.get("logo_y_offset", 0.45))
         logo_top_margin = float(self.classic.get("logo_top_margin", 0.08))
-        content_ymin = min(ys)
+        ymin = min(ys) - bottom_margin
+        # Node/file labels are top-aligned below their anchors. Include their
+        # height when the lowest node has no lower port to provide clearance.
+        units_per_point = float(self.classic.get("units_per_inch", 1.25)) / 72
+        for items, dy, font_pt in (
+            (self.mains, self.classic.get("module_label_dy", -0.55), _MODULE_LABEL_PT),
+            (self.files, self.classic.get("file_label_dy", -0.34), _FILE_LABEL_PT),
+        ):
+            for item in items.values():
+                node = item["node"]
+                label = str(item.get("file_label") or node.get("label") or node.get("id"))
+                line_count = label.count("\n") + 1
+                label_height = line_count * 1.25 * font_pt * units_per_point
+                ymin = min(ymin, item["pos"][1] + float(dy) - label_height)
         content_ymax = max(ys)
         self.logo_y = content_ymax + logo_y_offset
         logo_top = self.logo_y + logo_size / 2.0 + logo_top_margin
         self.xlim = (min(xs) - left_margin, max(xs) + right_margin)
-        self.ylim = (content_ymin - bottom_margin, max(content_ymax + top_margin, logo_top))
+        self.ylim = (ymin, max(content_ymax + top_margin, logo_top))
 
     @staticmethod
     def _spread_y(center: float, count: int, gap: float) -> list[float]:

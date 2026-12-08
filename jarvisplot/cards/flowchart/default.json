@@ -1,12 +1,10 @@
 {
   "classic": {
-    "min_width": 8.0,
-    "min_height": 3.5,
     "units_per_inch": 1.25,
     "synthesize_missing_bridges": true,
     "layer_gap": 6.0,
     "group_gap": 0.1,
-    "variable_gap": 0.22,
+    "variable_gap": 0.20,
     "input_file_dx": 1.1,
     "output_file_dx": 1.1,
     "variable_dx": 2.55,
