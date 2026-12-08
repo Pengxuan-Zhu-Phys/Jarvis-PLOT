@@ -95,6 +95,9 @@ the card automatically; explicit YAML fonts and sizes take precedence.
 When Helvetica is absent, Jarvis-PLOT selects the first installed similar family:
 Arial, Liberation Sans, Nimbus Sans, then DejaVu Sans. `check` and `resolve`
 report the actual font and substitution reason.
+The A4 paper, GAMBIT and correlation cards that specify Fira Code require
+that font to be installed (`fonts-firacode` on Ubuntu or
+`brew install --cask font-fira-code` on macOS).
 
 ```bash
 jplot fonts                         # role card: title, labels, ticks, legend, text, annotations, caption

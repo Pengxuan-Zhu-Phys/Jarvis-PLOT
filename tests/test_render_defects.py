@@ -333,7 +333,9 @@ def test_gambit_rectcmap_colorbar_label_clears_the_ticks_and_the_page(tmp_path, 
     ]
 
     assert ticks
-    assert label.x0 >= max(box.x1 for box in ticks)
+    # FreeType glyph metrics are quantized to 1/64 of a display pixel.
+    # Touching bounds can round to opposite sides of that boundary.
+    assert max(box.x1 for box in ticks) - label.x0 <= 1 / 64
     assert label.x1 <= fig.fig.bbox.x1
 
 

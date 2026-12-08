@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import os
 import tempfile
-from copy import deepcopy
+from copy import copy, deepcopy
 from pathlib import Path
 from typing import Any, Mapping
 
@@ -181,7 +181,9 @@ class FlowchartRenderer:
         self._classic_logo_y = graph.logo_y
         fig_w, fig_h = graph.figure_size()
 
-        fig = plt.figure(figsize=(fig_w, fig_h))
+        savefig = dict(self.card.get("savefig", {}))
+        dpi = savefig.get("dpi", matplotlib.rcParams["savefig.dpi"])
+        fig = plt.figure(figsize=(fig_w, fig_h), dpi=None if dpi == "figure" else dpi)
         ax = fig.add_axes((0, 0, 1, 1))
         ax.set_axis_off()
         ax.set_xlim(graph.xlim)
@@ -196,7 +198,6 @@ class FlowchartRenderer:
 
         output = Path(output_path)
         output.parent.mkdir(parents=True, exist_ok=True)
-        savefig = dict(self.card.get("savefig", {}))
         fig.savefig(output, **savefig)
         plt.close(fig)
         if self.logger:
@@ -215,7 +216,7 @@ class FlowchartRenderer:
         # Text metrics do not require a raster buffer the size of the diagram.
         fig = ax.figure
         renderer = RendererAgg(1, 1, fig.dpi)
-        right_px = max(text.get_window_extent(renderer).x1 for text in labels)
+        right_px = FlowchartRenderer._rightmost_label_ink(labels, renderer)
         right = ax.transData.inverted().transform((right_px, 0))[0]
         left = graph.xlim[0]
         margin = source_left - left
@@ -226,6 +227,32 @@ class FlowchartRenderer:
         graph.xlim = (left, max(right + margin, icon_right))
         ax.set_xlim(graph.xlim)
         fig.set_figwidth(graph.figure_size()[0])
+
+    @staticmethod
+    def _rightmost_label_ink(labels, renderer):
+        """Find the last painted column, excluding a glyph's trailing side bearing."""
+        import math
+        import numpy as np
+        from matplotlib.backends.backend_agg import RendererAgg
+        from matplotlib.transforms import Affine2D
+
+        boxes = [(label, label.get_window_extent(renderer)) for label in labels]
+        right = None
+        for label, box in sorted(boxes, key=lambda pair: pair[1].x1, reverse=True):
+            pad = math.ceil(renderer.points_to_pixels(label.get_fontsize()))
+            if right is not None and box.x1 + pad < right:
+                continue
+            x, y = math.floor(box.x0) - pad, math.floor(box.y0) - pad
+            tile = RendererAgg(math.ceil(box.x1) - x + pad, math.ceil(box.y1) - y + pad, renderer.dpi)
+            probe = copy(label)
+            probe.set_clip_on(False)
+            probe.set_transform(label.get_transform() + Affine2D().translate(-x, -y))
+            probe.draw(tile)
+            columns = np.flatnonzero(np.asarray(tile.buffer_rgba())[:, :, 3].any(axis=0))
+            if columns.size:
+                edge = x + int(columns[-1]) + 1
+                right = edge if right is None else max(right, edge)
+        return right if right is not None else max(box.x1 for _, box in boxes)
 
     def _warn_if_figure_is_large(self, width: float, height: float) -> None:
         if self.logger is None:
