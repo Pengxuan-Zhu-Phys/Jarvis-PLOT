@@ -292,6 +292,55 @@ def test_output_margin_matches_visible_source_icon(tmp_path, dpi):
     assert right == pytest.approx(left, abs=2)
 
 
+@pytest.mark.parametrize("missing_icon", [False, True])
+def test_classic_logo_attribution(tmp_path, missing_icon):
+    import numpy as np
+    from PIL import Image
+    import matplotlib.pyplot as plt
+    from jarvisplot.flowchart import load_flowchart_card
+    from jarvisplot.utils.pathing import resolve_project_path
+
+    card = load_flowchart_card()
+    shared_icon = "&JP/jarvisplot/cards/icons/JarvisHEP.png"
+    assert card["icons"]["logo"] == shared_icon
+    if missing_icon:
+        card["icons"]["logo"] = str(tmp_path / "missing.png")
+    renderer = FlowchartRenderer({}, card)
+    renderer._classic_logo_y = 0.6
+    fig = plt.figure(figsize=(4, 1), dpi=200)
+    ax = fig.add_axes((0, 0, 1, 1))
+    ax.set(xlim=(0, 5), ylim=(0, 1.25))
+    ax.set_axis_off()
+    try:
+        renderer._draw_classic_logo(ax, Image)
+        fig.canvas.draw()
+        assert len(ax.images) == (0 if missing_icon else 1)
+        credit, brand = ax.texts
+        assert (credit.get_text(), brand.get_text()) == ("Powered by", "Jarvis-HEP")
+        assert all(t.get_fontfamily() == ["Fira Code"] for t in ax.texts)
+        assert (credit.get_weight(), brand.get_weight()) == ("normal", "bold")
+
+        pixels = np.asarray(fig.canvas.buffer_rgba())
+        if not missing_icon:
+            with Image.open(resolve_project_path(shared_icon)) as icon:
+                np.testing.assert_array_equal(ax.images[0].get_array(), icon.convert("RGBA"))
+        assert brand.get_fontsize() == pytest.approx(8.2, abs=0.1)
+        icon_right = ax.images[0].get_extent()[1] if ax.images else ax.get_xlim()[0]
+        x = round(ax.transData.transform((icon_right, 0))[0])
+        dark = (pixels[:, x:, :3] < 100).all(axis=2)
+        rows = np.flatnonzero(dark.any(axis=1))
+        upper, lower = np.split(rows, np.flatnonzero(np.diff(rows) > 1) + 1)
+        assert np.where(dark[upper])[1].max() == pytest.approx(np.where(dark[lower])[1].max(), abs=2)
+        if not missing_icon:
+            # Compare the outer edges of the lettering with the rendered icon.
+            icon_rows, icon_cols = np.where((pixels[:, :x, :3] < 230).any(axis=2))
+            assert icon_cols.min() == pytest.approx(icon_rows.min(), abs=1)
+            assert upper[0] == pytest.approx(icon_rows[0], abs=2)
+            assert lower[-1] == pytest.approx(icon_rows[-1], abs=2)
+    finally:
+        plt.close(fig)
+
+
 def test_flowchart_icons_keep_axes_aspect_auto():
     from PIL import Image
     import matplotlib.pyplot as plt

@@ -189,11 +189,11 @@ class FlowchartRenderer:
         ax.set_xlim(graph.xlim)
         ax.set_ylim(graph.ylim)
 
-        self._draw_classic_logo(ax, Image)
         source_left = self._draw_classic_nodes(ax, graph, Image)
         self._draw_classic_edges(ax, graph)
         if source_left is not None:
             self._align_output_margin(ax, graph, source_left)
+        self._draw_classic_logo(ax, Image)
         self._warn_if_figure_is_large(*fig.get_size_inches())
 
         output = Path(output_path)
@@ -286,23 +286,57 @@ class FlowchartRenderer:
         )
 
     def _draw_classic_logo(self, ax, Image) -> None:
-        icons = self.card.get("icons", {})
-        logo_path = icons.get("logo", "&JP/jarvisplot/cards/icons/flowchart/JarvisHEP.png")
-        classic = self.card.get("classic", {}) if isinstance(self.card.get("classic"), Mapping) else {}
-        logo_size = float(classic.get("logo_size", 0.5))
-        logo_half = logo_size / 2.0
+        from matplotlib.font_manager import FontProperties
+        from matplotlib.textpath import TextPath, TextToPath
+        from matplotlib.transforms import offset_copy
+
+        logo_path = self.card.get("icons", {}).get("logo", "&JP/jarvisplot/cards/icons/JarvisHEP.png")
+        classic = self.card.get("classic", {})
+        size = float(classic.get("logo_size", 0.25))
+        center = self._classic_logo_y
+        px_to_pt = 72 / ax.figure.dpi
+        origin_px, center_px = ax.transData.transform((0, center))
+        width_px = ax.transData.transform((size, center))[0] - origin_px
+        width_pt = width_px * px_to_pt
         try:
             with Image.open(resolve_project_path(logo_path)) as image:
-                arr = image.convert("RGBA")
-                self._draw_classic_icon(
-                    ax,
-                    arr,
-                    [0.25, 0.25 + logo_size, self._classic_logo_y - logo_half, self._classic_logo_y + logo_half],
-                    100,
-                )
-                ax.text(0.32 + logo_size, self._classic_logo_y + float(classic.get("logo_text_dy", 0.14)), "Jarvis-HEP", ha="left", va="top", color="#0F66C3", fontsize=7.5, fontweight="bold")
-        except Exception:
-            ax.text(0.25, self._classic_logo_y, "Jarvis-HEP", ha="left", va="center", color="#0F66C3", fontsize=8, fontweight="bold")
+                logo = image.convert("RGBA")
+        except (OSError, ValueError):
+            logo = None
+        height_px = width_px * logo.height / logo.width if logo is not None else width_px
+        height_pt = height_px * px_to_pt
+
+        # Mirror the actual top inset in display space, even if axis scales differ.
+        page = ax.figure.bbox
+        inset_px = page.y1 - (center_px + height_px / 2)
+        left = ax.transData.inverted().transform((page.x0 + inset_px, center_px))[0]
+        right = left
+        if logo is not None:
+            right += size
+            self._draw_classic_icon(ax, logo, (left, right, center - size / 2, center + size / 2), 100)
+
+        # Size and align the painted glyphs; font line boxes include unused space.
+        lines = []
+        for label, weight, fraction in (("Powered by", "normal", 0.37), ("Jarvis-HEP", "bold", 0.57)):
+            font = FontProperties(family="Fira Code", weight=weight, size=height_pt * fraction)
+            ink = TextPath((0, 0), label, prop=font).get_extents()
+            advance = TextToPath().get_text_width_height_descent(label, font, False)[0]
+            lines.append((label, font, ink, advance))
+
+        gap = width_pt * 0.12 if right > left else 0
+        available = (ax.bbox.x1 - ax.transData.transform((right, center))[0]) * px_to_pt
+        longest = max(ink.width for _, _, ink, _ in lines)
+        scale = min(1, max(1, available - gap - 1) / longest)
+        edge = gap + longest * scale
+        center += float(classic.get("logo_text_dy", 0.14)) - 0.14
+        for label, font, ink, advance in lines:
+            font.set_size(font.get_size() * scale)
+            baseline = (height_pt / 2 - ink.y1 * scale if label == "Powered by"
+                        else -height_pt / 2 - ink.y0 * scale)
+            transform = offset_copy(ax.transData, fig=ax.figure, units="points",
+                                    x=edge + (advance - ink.x1) * scale, y=baseline)
+            ax.text(right, center, label, transform=transform, ha="right", va="baseline",
+                    fontproperties=font, color="black")
 
     def _draw_classic_nodes(self, ax, graph, Image) -> float | None:
         source_left = None
@@ -939,7 +973,7 @@ class _ClassicGraph:
         right_margin = float(self.classic.get("x_margin_right", 1.1))
         bottom_margin = float(self.classic.get("y_margin_bottom", 0.45))
         top_margin = float(self.classic.get("y_margin_top", 0.35))
-        logo_size = float(self.classic.get("logo_size", 0.5))
+        logo_size = float(self.classic.get("logo_size", 0.25))
         logo_y_offset = float(self.classic.get("logo_y_offset", 0.45))
         logo_top_margin = float(self.classic.get("logo_top_margin", 0.08))
         ymin = min(ys) - bottom_margin

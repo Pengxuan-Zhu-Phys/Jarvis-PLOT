@@ -19,13 +19,13 @@
     "x_margin_right": 1.1,
     "y_margin_top": 0.35,
     "y_margin_bottom": 0.45,
-    "logo_size": 0.5,
+    "logo_size": 0.25,
     "logo_y_offset": 0.45,
     "logo_top_margin": 0.08,
     "logo_text_dy": 0.14
   },
   "icons": {
-    "logo": "&JP/jarvisplot/cards/icons/flowchart/JarvisHEP.png",
+    "logo": "&JP/jarvisplot/cards/icons/JarvisHEP.png",
     "sampler": "&JP/jarvisplot/cards/icons/flowchart/sampler.png",
     "calculator": "&JP/jarvisplot/cards/icons/flowchart/calculator.png",
     "opera": "&JP/jarvisplot/cards/icons/flowchart/opera.png",

@@ -17,6 +17,11 @@ CLI `jplot`). User guides and reference documentation are available in
 - The A4 2x1 rectcmap card uses 1 pt between the colorbar and its tick
   labels and 1.5 pt between the tick labels and the colorbar title.
 
+- Classic flowcharts use the same Jarvis-HEP icon and Fira Code lettering as
+  the plot cards. The two credit lines align at the right and span the icon height.
+  The badge has equal left and top margins on the exported page. Flowchart
+  bounds account for rendered labels when allocating space around the graph.
+
 ## 2.1.16
 
 ### Web report cards
