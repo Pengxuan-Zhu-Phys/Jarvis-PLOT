@@ -339,11 +339,35 @@ def test_gambit_rectcmap_colorbar_label_clears_the_ticks_and_the_page(tmp_path, 
     assert label.x1 <= fig.fig.bbox.x1
 
 
+def test_paper_linear_ticks_and_manual_positions(tmp_path, figures):
+    from matplotlib.ticker import LogLocator
+
+    layers = [_layer("scatter", {"x": "x", "y": "y", "c": "LogL"})]
+    auto = _figure("auto", layers, style=("a4paper_2x1", "rectcmap"),
+                   frame={"ax": {"xlim": [50, 3150], "ylim": [5.2, 0.8]}})
+    manual = _figure("manual", layers, style=("a4paper_2x1", "rectcmap"), frame={
+        "ax": {"xscale": "log", "ticks": {"y": {"positions": [1, 2], "labels": ["A", "B"]}}},
+        "axc": {"ticks": {"y": {"positions": [-5, -1], "labels": ["low", "high"]}}},
+    })
+    assert _render(tmp_path, [auto, manual]) == 0
+    ordinary, authored = figures
+    ordinary.fig.canvas.draw()
+    for axis in (ordinary.ax.xaxis, ordinary.ax.yaxis, ordinary.axc.yaxis):
+        lo, hi = sorted(axis.get_view_interval())
+        assert 4 <= sum(lo <= t <= hi for t in axis.get_majorticklocs()) <= 6
+    assert isinstance(authored.ax.xaxis.get_major_locator(), LogLocator)
+    for axis, positions, labels in ((authored.ax.yaxis, [1, 2], ["A", "B"]),
+                                    (authored.axc.yaxis, [-5, -1], ["low", "high"])):
+        np.testing.assert_array_equal(axis.get_majorticklocs(), positions)
+        assert [label.get_text() for label in axis.get_ticklabels()] == labels
+
+
 def test_default_dynesty_runplot_renders_alongside_parameter_scatter(tmp_path, figures):
     figs = [
         _figure("samples", [_layer("scatter", {"x": "x", "y": "y", "c": "LogL"})],
                 style=("a4paper_2x1", "rectcmap")),
-        {"name": "runplot", "style": ["a4paper_2x1", "dynesty_runplot"]},
+        {"name": "runplot", "style": ["a4paper_2x1", "dynesty_runplot"],
+         "frame": {"ax1": {"ticks": {"y": {"positions": [0, 1], "labels": ["low", "high"]}}}}},
     ]
 
     assert _render(tmp_path, figs) == 0
@@ -352,6 +376,10 @@ def test_default_dynesty_runplot_renders_alongside_parameter_scatter(tmp_path, f
     assert _png(tmp_path, "samples").is_file()
     assert _png(tmp_path, "runplot").is_file()
     runplot = figures[1]
+    assert [t.get_text() for t in runplot.axes["ax1"].get_yticklabels()] == ["low", "high"]
+    axis = runplot.axes["ax2"].yaxis
+    lo, hi = sorted(axis.get_view_interval())
+    assert 4 <= sum(lo <= t <= hi for t in axis.get_majorticklocs()) <= 6
     assert len(runplot.axes["ax1"].lines) > 0
     assert len(runplot.axes["ax3"].lines) > 0
 

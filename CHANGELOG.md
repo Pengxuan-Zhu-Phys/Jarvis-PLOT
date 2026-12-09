@@ -6,6 +6,17 @@ CLI `jplot`). User guides and reference documentation are available in
 
 ## Unreleased
 
+- Axis headers support `frame.ax.subtitle` alongside `title`. The defaults
+  align titles left and subtitles right and move a colliding subtitle to a
+  second row. The default gap above the axes is 0.5 pt. Both accept
+  Matplotlib Text properties in their own `*_params`.
+
+- A4 paper figures aim for four to six labeled major ticks on automatic linear
+  axes and colorbars. Explicit tick positions and labels take precedence.
+
+- The A4 2x1 rectcmap card uses 1 pt between the colorbar and its tick
+  labels and 1.5 pt between the tick labels and the colorbar title.
+
 ## 2.1.16
 
 ### Web report cards

@@ -1,0 +1,11 @@
+{
+  "title_params": {"position": "top", "fontsize": "small", "clip_on": false},
+  "subtitle_params": {"position": "right", "fontsize": "x-small", "clip_on": false},
+  "positions": {
+    "top":    {"x": 0.005, "y": 1.0, "ha": "left",   "va": "bottom"},
+    "center": {"x": 0.5,   "y": 1.0, "ha": "center", "va": "bottom"},
+    "right":  {"x": 0.995, "y": 1.0, "ha": "right",  "va": "bottom"}
+  },
+  "axis_pad_pt": 0.5,
+  "gap_pt": 2
+}

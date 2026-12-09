@@ -112,6 +112,7 @@ def apply_font_defaults(frame, style, card):
             continue
         if 'title_params' in node or name in frame.get('axes', {}):
             apply(node.setdefault('title_params', {}), 'title')
+            apply(node.setdefault('subtitle_params', {}), 'caption')
         colorbar = name.startswith('axc') and name != 'axcorr'
         if name != 'axcorr' and not colorbar:
             labels = node.get('labels', {})

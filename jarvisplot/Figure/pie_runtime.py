@@ -419,7 +419,7 @@ def render_pie(fig, spec):
     canvas = fig.fig
     patches = fig.ax.pie(slices, spec, layout['colors'], pie_style['separator_pt'], canvas.get_facecolor())
     ax = fig.ax.ax
-    title = next(iter(ax.texts), None)
+    title = fig._layout_title
     if title is not None:
         title.set(transform=canvas.transFigure, ha='left', va='top', clip_on=False)
 
@@ -438,6 +438,9 @@ def render_pie(fig, spec):
         text.set(parse_math=False, usetex=False)
     pin_figure_fonts(canvas)
     place_pie(canvas, ax, title, legend, layout, spec.context)
+    from .axis_titles import fit_axis_headings
+
+    fit_axis_headings(fig)
     if 'width_px' in layout:
         patches = round_web_slices(canvas, ax, patches, spec, pie_style)
     anchors = [slice_anchor(patch, spec.inner_radius) for patch in patches]

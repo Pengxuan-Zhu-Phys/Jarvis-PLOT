@@ -34,7 +34,11 @@ Figures:
     debug: true                      # draw the design-reference dimension overlay
     style: [a4paper_2x1, rect]
     frame:
-      ax: {labels: {x: "$x$", y: "$y$"}}
+      ax:
+        title: Parameter scan
+        subtitle: Layout reference
+        subtitle_params: {fontstyle: italic}
+        labels: {x: "$x$", y: "$y$"}
     layers: []                       # empty -- layout reference only
   - name: a4paper_2x1_rectRatio
     debug: true                      # draw the design-reference dimension overlay

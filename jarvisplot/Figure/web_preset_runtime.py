@@ -19,8 +19,8 @@ def fit_preset(fig):
         ax.set_position([left / width, bottom / height, (width - left - right) / width,
                          (height - bottom - top) / height])
         set_web_canvas_height(figure, height)
-        if fig._web_title is not None:
-            fig._web_title.set(transform=figure.transFigure, x=left / width, y=1 - 8 / height,
+        if fig._layout_title is not None:
+            fig._layout_title.set(transform=figure.transFigure, x=left / width, y=1 - 8 / height,
                                ha='left', va='top')
         return
 

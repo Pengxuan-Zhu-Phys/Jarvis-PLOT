@@ -81,8 +81,8 @@ def pie_input(figure, config, *, styles=None):
     frame = figure.get('frame') or {}
     if not isinstance(frame, dict) or set(frame) - {'ax'} or not isinstance(frame.get('ax', {}), dict):
         raise ValueError(f'{context}: the pie style owns the figure frame; configure title and legend under frame.ax')
-    if set(frame.get('ax', {})) - {'title', 'title_params', 'legend'}:
-        raise ValueError(f'{context}: frame.ax accepts title, title_params and legend for pie')
+    if set(frame.get('ax', {})) - {'title', 'title_params', 'subtitle', 'subtitle_params', 'legend'}:
+        raise ValueError(f'{context}: frame.ax accepts title, subtitle, their text parameters and legend for pie')
     legend = frame.get('ax', {}).get('legend', True)
     if not isinstance(legend, bool) and (
         not isinstance(legend, dict) or set(legend) - {'enabled', 'fontsize', 'prop'}

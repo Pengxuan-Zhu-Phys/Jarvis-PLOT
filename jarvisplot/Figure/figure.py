@@ -11,7 +11,8 @@ from types import MethodType
 from .adapters_rect import StdAxesAdapter
 from .adapters_ternary import TernaryAxesAdapter
 from .method_registry import resolve_callable
-from .style_runtime import normalize_style_tokens, resolve_style_bundle_payload
+from .style_runtime import apply_paper_major_ticks, normalize_style_tokens, resolve_style_bundle_payload
+from .axis_titles import fit_axis_headings
 from .config_runtime import apply_figure_config
 from .design_runtime import draw_design_reference
 from .legend_runtime import apply_legend
@@ -39,6 +40,7 @@ from .layout_runtime import (
     has_manual_ticks,
     hide_log_minor_tick_labels,
     is_numbered_ax,
+    is_rect_ax,
 )
 from .colorbar_runtime import (
     axc_color_config,
@@ -220,6 +222,8 @@ class Figure:
         self._debug_overrides: dict      = {}
         self._debug: bool               = False
         self._default_layers = []
+        self._axis_headings = {}
+        self._paper_ticks = False
         self.print      = False
         self.mode       = "Jarvis"
         # self._jpdatas:  Optional[list]  =   []
@@ -393,6 +397,7 @@ class Figure:
                 "a4paper_2x1 or [a4paper_2x1, rect]; got {!r}".format(value)
             )
         family, selected, bundle = resolve_style_bundle_payload(self.jpstyles, value)
+        self._paper_ticks = family.startswith("a4paper_")
         from ..web_style import (WEB_FAMILIES, WEB_RIGHT_AXIS, apply_web_appearance, apply_web_fonts,
                                  apply_web_preset, apply_web_preset_appearance, size_web_card)
 
@@ -1192,9 +1197,7 @@ class Figure:
                 else:
                     self.ax.text(**txt)
 
-        title = apply_axis_title(self, self.ax, "ax")
-        if getattr(self, '_web_rect', False):
-            self._web_title = title
+        self._layout_title = apply_axis_title(self, self.ax, "ax")
 
 
 
@@ -1409,6 +1412,8 @@ class Figure:
                 from .web_rect_runtime import finalize_web_rect
 
                 finalize_web_rect(self)
+            elif getattr(self, "_pie_input", None) is None:
+                fit_axis_headings(self)
 
     def _render(self):
         """
@@ -1482,6 +1487,13 @@ class Figure:
 
         # ---- Finalize axes that want it ----
         for name, ax in self.axes.items():
+            if self._paper_ticks:
+                if is_colorbar_ax(name):
+                    direction = 'x' if axc_is_horizontal(self.frame, name) else 'y'
+                    apply_paper_major_ticks(ax.xaxis if direction == 'x' else ax.yaxis)
+                elif name == 'ax' or is_rect_ax(name):
+                    apply_paper_major_ticks(ax.xaxis)
+                    apply_paper_major_ticks(ax.yaxis)
             # Auto ticks only if user did not provide manual ticks for this axis
             if name in {'ax', 'axr'}:
                 if not self._has_manual_ticks(name, 'x'):

@@ -5,7 +5,7 @@ import warnings
 
 import numpy as np
 from matplotlib.transforms import blended_transform_factory
-from matplotlib.ticker import MaxNLocator, NullLocator, ScalarFormatter
+from matplotlib.ticker import FixedLocator, MaxNLocator, NullLocator, ScalarFormatter
 from scipy.stats import gaussian_kde
 
 
@@ -346,8 +346,9 @@ def render_dynesty_runplot(fig, df, style):
     nkde = int(style.get("nkde", 1000))
     lnz_error = bool(style.get("lnz_error", True))
     lnz_error_levels = _as_error_levels(style.get("lnz_error_levels", None))
-    max_x_ticks = int(style.get("max_x_ticks", 8))
-    max_y_ticks = int(style.get("max_y_ticks", 3))
+    paper = getattr(fig, "_paper_ticks", False)
+    max_x_ticks = style.get("max_x_ticks", None if paper else 8)
+    max_y_ticks = style.get("max_y_ticks", None if paper else 3)
     ylim_factor = float(style.get("ylim_factor", 1.05))
     use_math_text = bool(style.get("use_math_text", True))
     scatter_only_panels = _as_panel_set(style.get("scatter_panels", ()))
@@ -469,15 +470,14 @@ def render_dynesty_runplot(fig, df, style):
             if np.isfinite(ymin) and np.isfinite(ymax) and ymin != ymax:
                 ax.set_ylim([ymin, ymax])
 
-        if max_x_ticks == 0:
-            ax.xaxis.set_major_locator(NullLocator())
-        else:
-            ax.xaxis.set_major_locator(MaxNLocator(max_x_ticks))
-        if max_y_ticks == 0:
-            ax.yaxis.set_major_locator(NullLocator())
-        else:
-            ax.yaxis.set_major_locator(MaxNLocator(max_y_ticks))
-        ax.yaxis.set_major_formatter(ScalarFormatter(useMathText=use_math_text))
+        for axis, limit in ((ax.xaxis, max_x_ticks), (ax.yaxis, max_y_ticks)):
+            if isinstance(axis.get_major_locator(), FixedLocator):
+                continue  # Keep the positions and labels supplied by the frame.
+            if limit is not None:
+                bins = int(limit)
+                axis.set_major_locator(MaxNLocator(bins) if bins else NullLocator())
+            if axis is ax.yaxis and axis.get_scale() == "linear":
+                axis.set_major_formatter(ScalarFormatter(useMathText=use_math_text))
         if style.get("set_labels", True):
             ax.set_xlabel(r"$-\ln X$", **(style.get("label_kwargs", {}) or {}))
             ax.set_ylabel(ylabel, **(style.get("label_kwargs", {}) or {}))

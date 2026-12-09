@@ -8,6 +8,18 @@ from typing import Any, Mapping, Tuple
 PREFERRED_STYLE_VARIANTS = ("rect", "Ternary", "rect_5x1", "dynesty_runplot", "rectcmap", "TernaryCmap")
 
 
+def apply_paper_major_ticks(axis):
+    """Use round linear steps and aim for four to six visible major ticks."""
+    from matplotlib.ticker import AutoLocator
+
+    locator = axis.get_major_locator()
+    if axis.get_scale() == "linear" and isinstance(locator, AutoLocator):
+        # Five intervals allow six labels when both endpoints are ticks.
+        # Matplotlib counts the ticks inside the view for min_n_ticks.
+        # Single-digit step multiples keep labels short on narrow paper panels.
+        locator.set_params(nbins=5, min_n_ticks=4, steps=[1, 2, 3, 4, 5, 6, 8, 10])
+
+
 def normalize_style_tokens(value):
     """``style: a4paper_2x1`` and ``style: [a4paper_2x1]`` name the same card.
 

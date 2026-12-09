@@ -196,7 +196,7 @@ def _fit_text(text, renderer, budget, scale):
 def _place_header(fig, renderer, width, height, plot_right):
     """Align a chart's title and legend on one line whenever they fit."""
     figure = fig.fig
-    title = fig._web_title
+    title = fig._layout_title
     legend = fig.ax.ax.get_legend() if fig._web_header_legend else None
     if title is None and legend is None:
         return 0
@@ -593,6 +593,9 @@ def finalize_web_rect(fig):
             if np.allclose(previous, fig.ax.ax.bbox.bounds, atol=.1, rtol=0):
                 break
         fit_ticks(fig, _renderer(fig.fig))
+    from .axis_titles import fit_axis_headings
+
+    fit_axis_headings(fig)
     _round_bars(fig)
     _round_isolated_cells(fig)
     if fig._web_marks is not None:

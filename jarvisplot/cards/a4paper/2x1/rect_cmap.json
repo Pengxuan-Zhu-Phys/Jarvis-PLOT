@@ -150,6 +150,7 @@
             },
             "label": {
                 "ylabel": "",
+                "labelpad": 1.5,
                 "loc": "center",
                 "fontsize": 11,
                 "fontfamily": "STIXGeneral"
@@ -157,6 +158,7 @@
             "ticks": {
                 "ticks_position": "right",
                 "both": {
+                    "pad": 1.0,
                     "labelsize": 6,
                     "direction": "in",
                     "labelfontfamily": "sans",

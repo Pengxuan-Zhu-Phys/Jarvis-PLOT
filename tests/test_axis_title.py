@@ -189,7 +189,7 @@ def test_numbered_axis_titles_only_render_on_ax0(axis_name):
     plt.close(raw_fig)
 
 
-def test_title_params_explicit_position_keys_are_ignored_with_warning():
+def test_title_text_coordinates_override_position_preset():
     warnings = []
     raw_fig = plt.figure()
     fig = Figure()
@@ -210,12 +210,84 @@ def test_title_params_explicit_position_keys_are_ignored_with_warning():
     fig.ax = {"rect": [0.1, 0.1, 0.8, 0.8]}
 
     title = fig.axes["ax"].ax.texts[0]
-    assert title.get_position() == (0.995, 1.0)
-    assert title.get_ha() == "right"
-    assert warnings == [
-        "Ignoring title_params ['x', 'y', 'ha'] for axes 'ax'; use position instead."
-    ]
+    assert title.get_position() == (0.0, 0.0)
+    assert title.get_ha() == "left"
+    assert not warnings
     plt.close(raw_fig)
+
+
+@pytest.mark.parametrize("title, subtitle, stacked", [
+    ("Scan results", "12 points", False),
+    ("Parameter scan results", "SPheno + micrOMEGAs", True),
+    (None, "Standalone subtitle", False),
+])
+def test_paper_axis_headings_fit_the_export(title, subtitle, stacked):
+    from jarvisplot.Figure.axis_titles import fit_axis_headings
+
+    fig = Figure()
+    fig.logger = _logger()
+    fig.jpstyles = load_styles(fig.load_path)
+    fig.style = ["a4paper_2x1", "rectcmap"]
+    fig.frame = {"ax": {"title": title, "subtitle": subtitle,
+                        "subtitle_params": {"color": "navy", "style": "italic"}}}
+    fig.fig = plt.figure(**fig.frame["figure"])
+    fig.load_axes()
+    fit_axis_headings(fig)
+    fig.fig.canvas.draw()
+    renderer = fig.fig.canvas.get_renderer()
+    text = fig.ax.texts[-1]
+    assert text.get_ha() == "right"
+    assert text.get_color() == "navy"
+    assert text.get_fontstyle() == "italic"
+    box = text.get_window_extent(renderer)
+    assert fig.ax.bbox.ymax <= box.ymin < box.ymax <= fig.fig.bbox.ymax
+    if title:
+        heading = fig.ax.texts[0]
+        assert heading.get_fontsize() > text.get_fontsize()
+        main = heading.get_window_extent(renderer)
+        assert main.ymax <= fig.fig.bbox.ymax
+        if stacked:
+            assert box.ymax < main.ymin
+        else:
+            assert main.xmax < box.xmin
+            assert heading.get_transform().transform(heading.get_position())[1] == pytest.approx(
+                text.get_transform().transform(text.get_position())[1])
+
+
+def test_headings_clear_a_colorbar_above_the_axes():
+    from jarvisplot.Figure.axis_titles import fit_axis_headings
+
+    fig = Figure()
+    fig.logger = _logger()
+    fig.jpstyles = load_styles(fig.load_path)
+    fig.style = ["a4paper_4x1", "rectcmap"]
+    fig.frame = {"ax": {"title": "Scan", "subtitle": "12 points"}}
+    fig.fig = plt.figure(**fig.frame["figure"])
+    fig.load_axes()
+    fit_axis_headings(fig)
+    fig.fig.canvas.draw()
+    renderer = fig.fig.canvas.get_renderer()
+    colorbar = fig.axc.get_tightbbox(renderer)
+    for text in fig.ax.texts:
+        box = text.get_window_extent(renderer)
+        assert fig.ax.bbox.ymax < box.ymin < box.ymax < colorbar.ymin
+
+
+def test_subtitle_honors_native_text_parameters_and_coordinates():
+    fig = Figure()
+    fig.logger = _logger()
+    fig.fig = plt.figure()
+    fig.frame = {"ax": {"subtitle": "Manual", "subtitle_params": {
+        "position": [0.25, 0.6], "horizontalalignment": "center",
+        "verticalalignment": "top", "size": 7, "rotation": 30, "transform": "figure",
+        "bbox": {"facecolor": "white"}}, "labels": {}, "ticks": {}}}
+    fig.ax = {"rect": [0.1, 0.1, 0.8, 0.8]}
+    label, = fig.ax.texts
+    assert label.get_transform() is fig.fig.transFigure
+    assert label.get_position() == (0.25, 0.6)
+    assert (label.get_ha(), label.get_va(), label.get_fontsize(), label.get_rotation()) == (
+        "center", "top", 7, 30)
+    assert label.get_bbox_patch() is not None
 
 
 def test_side_axes_honour_manual_tick_positions():

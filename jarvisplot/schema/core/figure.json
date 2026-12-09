@@ -57,6 +57,10 @@
           "type": "object",
           "x-jarvis-zone": "delegated",
           "properties": {
+            "title": {"type": ["string", "null"], "description": "Axis title, top left by default."},
+            "subtitle": {"type": ["string", "null"], "description": "Axis subtitle, top right by default. Shares the title baseline when both fit."},
+            "title_params": {"$ref": "#/$defs/axisHeadingParams"},
+            "subtitle_params": {"$ref": "#/$defs/axisHeadingParams"},
             "legend": {
               "$ref": "https://jarvis-plot.org/schema/v2/core/legend.json"
             },
@@ -477,6 +481,12 @@
   "additionalProperties": false,
   "x-jarvis-example": "- name: EggBox\n  type: posterior_2d\n  style: [a4paper_2x1, rectcmap]\n  data: samples\n  x: {expr: m_A}\n  y: {expr: tanb}\n  weight: {expr: exp(LogL)}\n  agent_output: {method: voronoi, max_cells: 1024, path: auto}",
   "$defs": {
+    "axisHeadingParams": {
+      "type": "object",
+      "x-jarvis-zone": "delegated",
+      "description": "Matplotlib Text properties in axes coordinates by default. position accepts top, center, right or [x, y]. Explicit x, y, alignment or transform takes precedence over automatic header layout. transform accepts axes, data or figure.",
+      "additionalProperties": true
+    },
     "debugOverride": {
       "title": "Per-figure debug overlay override",
       "type": "object",
