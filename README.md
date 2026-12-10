@@ -142,9 +142,12 @@ The style card's `Debug` block decides what the annotations look like and which
 of them appear; a per-figure `debug:` mapping overrides the card for that figure
 only. See `jplot man debug-overlay` and [STYLE_SCHEMA.md](https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/specs/STYLE_SCHEMA.md).
 
-`jplot plot.yaml --debug` also enables pink layout guides for pie figures when
-YAML leaves `debug` unset. The guides mark the canvas, spacing and pie or donut
-diameters in millimetres.
+`jplot plot.yaml --debug` also enables pie dimension guides when YAML leaves
+`debug` unset. The guides mark the canvas, spacing and pie or donut diameters
+in millimetres.
+
+`jplot plot.yaml --design` draws the column grid on every figure. The grid is
+left off a normal export and off the debug overlay.
 
 ## For Coding Agents
 

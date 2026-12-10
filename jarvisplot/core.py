@@ -201,6 +201,8 @@ class JarvisPLOT():
             try:
                 setup = figobj.from_dict(fig)
                 if setup:
+                    if getattr(self.args, "design", False):
+                        figobj.design = True
                     if getattr(self.args, 'debug', False) and has_pie_layer(fig) and 'debug' not in fig:
                         figobj.debug = True
                     self.logger.warning(f"Successfully loading figure -> {figobj.name} setting")

@@ -404,11 +404,18 @@ def test_swiss_reference_grid_palette_typography_and_debug(tmp_path):
     draw_design_reference(fig)
     overlay = fig.fig.axes[-1]
     assert overlay.get_label() == 'forest-design-reference'
-    assert sum((line.get_gid() or '').startswith('forest-grid-') for line in overlay.lines) == 13
+    assert not any((line.get_gid() or '').startswith('forest-grid-') for line in overlay.lines)
     assert len(overlay.patches) == 2
     assert s == original  # references never alter data, packing, or layout
     draw_design_reference(fig)
     assert len(fig.fig.axes) == 3  # overlay is idempotent
+    from jarvisplot.Figure.design_grid import draw_design_grid
+    draw_design_grid(fig)
+    grid = fig.fig.axes[-1]
+    assert grid.get_label() == 'design-grid'
+    assert sum((line.get_gid() or '').startswith('design-line-v-') for line in grid.lines) == 13
+    draw_design_grid(fig)
+    assert sum(ax.get_label() == 'design-grid' for ax in fig.fig.axes) == 1
 
 
 def test_swiss_debug_switches_and_bold_font_face(tmp_path):

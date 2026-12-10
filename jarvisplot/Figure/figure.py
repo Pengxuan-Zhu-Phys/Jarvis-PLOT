@@ -221,6 +221,8 @@ class Figure:
         self._debug_config: dict         = {}
         self._debug_overrides: dict      = {}
         self._debug: bool               = False
+        self._design: bool              = False
+        self._style_family: str         = ""
         self._default_layers = []
         self._axis_headings = {}
         self._paper_ticks = False
@@ -319,6 +321,15 @@ class Figure:
         self._debug_overrides = {}
 
     @property
+    def design(self) -> bool:
+        """Master switch for the column-grid underlay (``jplot --design``)."""
+        return self._design
+
+    @design.setter
+    def design(self, value) -> None:
+        self._design = bool(value)
+
+    @property
     def debug_config(self) -> dict:
         """Style-card ``Debug`` block with this figure's YAML override applied."""
         from .debug_config import deep_update
@@ -397,6 +408,7 @@ class Figure:
                 "a4paper_2x1 or [a4paper_2x1, rect]; got {!r}".format(value)
             )
         family, selected, bundle = resolve_style_bundle_payload(self.jpstyles, value)
+        self._style_family = family
         self._paper_ticks = family.startswith("a4paper_")
         from ..web_style import (WEB_FAMILIES, WEB_RIGHT_AXIS, apply_web_appearance, apply_web_fonts,
                                  apply_web_preset, apply_web_preset_appearance, size_web_card)
@@ -1394,6 +1406,10 @@ class Figure:
     def plot(self):
         self.render()
         # for layer in self.layers:
+        if self.design:
+            from .design_grid import draw_design_grid
+
+            draw_design_grid(self)
         if self.debug:
             draw_design_reference(self)
         self.savefig()

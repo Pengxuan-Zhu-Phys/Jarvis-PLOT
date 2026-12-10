@@ -1,6 +1,8 @@
-"""Read-only Swiss grid and physical band references on a separate overlay."""
+"""Physical band references on a separate overlay.
+
+The column grid itself is the ``--design`` underlay, not this overlay.
+"""
 from matplotlib.patches import Rectangle
-from ..forest_text import font_properties
 
 
 def draw_forest_reference(fig, cfg):
@@ -11,15 +13,6 @@ def draw_forest_reference(fig, cfg):
     ax = fig.fig.add_axes([0, 0, 1, 1], label='forest-design-reference', zorder=10000)
     ax.set(xlim=(0, scene['width_mm']), ylim=(scene['height_mm'], 0)); ax.axis('off')
     ax.patch.set_alpha(0)
-    if cfg['columns']['show']:
-        for index, x in enumerate(g['grid_lines_mm']):
-            line, = ax.plot([x]*2, [0, scene['height_mm']], **cfg['columns']['plot'])
-            line.set_gid(f'forest-grid-{index:02d}')
-    if cfg['labels']['show']:
-        opts = dict(cfg['labels']['text'])
-        size = opts.pop('fontsize')
-        for index, x in enumerate(g['grid_lines_mm'][:-1]):
-            ax.text(x, g['top_axis_y_mm']+.35, f'{index+1:02d}', fontproperties=font_properties(size, scene['typography']['family']), **opts)
     if cfg['baselines']['show']:
         ys = [g[key] for key in ('meta_y_mm','title_y_mm','description_y_mm','x_label_y_mm','column_header_y_mm','top_tick_y_mm')]
         ys += [r['top_mm']+g[key] for r in scene['rows'] for key in ('cell_y_mm','plot_y_mm')]

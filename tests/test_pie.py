@@ -157,12 +157,26 @@ def test_pie_cli_exports_and_fails_on_negative_data(tmp_path):
         svg = ElementTree.parse(path).getroot()
         assert (svg.attrib['width'], svg.attrib['height']) == size
         markup = path.read_text()
-        assert markup.count('id="pie-grid-') == 13
+        assert 'id="design-line-v-' not in markup
+        assert 'id="pie-grid-' not in markup
         assert '#ff3fa4' in markup
         assert 'Outer Ø 39.25 mm' in markup
         assert 'Canvas 82.50 ×' in markup
         assert ('Inner Ø 21.59 mm' in markup) == name.endswith('donut')
     assert 'pie-canvas-border' not in (tmp_path / 'figures' / 'cut_weights_debug_off.svg').read_text()
+
+    design = cli('plot.yaml', '--design')
+    assert design.returncode == 0, design.stdout + design.stderr
+    for name, size in sizes.items():
+        path = tmp_path / 'figures' / f'{name}.svg'
+        svg = ElementTree.parse(path).getroot()
+        assert (svg.attrib['width'], svg.attrib['height']) == size
+        markup = path.read_text()
+        assert markup.count('id="design-line-v-') == 13
+        assert 'Outer Ø' not in markup
+    off = (tmp_path / 'figures' / 'cut_weights_debug_off.svg').read_text()
+    assert off.count('id="design-line-v-') == 13
+    assert 'pie-canvas-border' not in off
 
     (tmp_path / 'products.csv').write_text('product,product_kg\nLoss,-1\n')
     failed = cli('plot.yaml')

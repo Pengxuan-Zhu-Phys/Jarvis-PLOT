@@ -568,7 +568,7 @@
           "x-jarvis-zone": "delegated",
           "properties": {"show": {"type": "boolean"}},
           "additionalProperties": true,
-          "description": "Pink pie layout guides and physical dimensions. Appearance groups are grid, edge, measure and labels."
+          "description": "Pie dimension guides: canvas border, diameters and gaps. The column grid is jplot --design. Appearance groups are grid, edge, measure and labels."
         },
         "forest_grid": {
           "type": "object",

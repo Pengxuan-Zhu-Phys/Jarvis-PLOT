@@ -56,9 +56,9 @@ The real demo declares Bin/W/P/E/n/CV columns. Column names and units appear onl
 
 Columns use role: row_name/left/right. Bin is the row name; W/P/E form the compact left group; n/CV form the right group. Widths follow actual header/body font metrics, with no manual width declarations. Text sits near the top of each row; the full-width common numerical band below it contains the distributions and observations, extending horizontally beneath both text groups.
 
-Swiss style: installed Helvetica regular/bold; 9 pt title; 12 reference columns; compact left-aligned left cells and right-aligned right cells; black, white, Jarvis blue and red #DA291C. Widths follow actual text metrics without grid rounding; default gaps are 0.8 mm. `real-demo-debug.yaml` enables the separate grid/baseline/band overlay. `meta` controls the optional number/year/place.
+Swiss style: installed Helvetica regular/bold; 9 pt title; 12 reference columns; compact left-aligned left cells and right-aligned right cells; black, white, Jarvis blue and red #DA291C. Widths follow actual text metrics without grid rounding; default gaps are 0.8 mm. `real-demo-debug.yaml` enables the baseline and band overlay. The column grid is `jplot --design`. `meta` controls the optional number/year/place.
 
-The normal chart shows a shared top numerical axis and continuous vertical grid; row rules/per-row axes are removed. `x.ticks` supplies explicit short marks and top/bottom labels. `forest.grid` independently controls numerical lines and deduplicates coincident coordinates; divisions do not add ticks. `debug.forest_grid` controls the separate design overlay.
+The normal chart shows a shared top numerical axis and continuous vertical grid; row rules/per-row axes are removed. `x.ticks` supplies explicit short marks and top/bottom labels. `forest.grid` independently controls numerical lines and deduplicates coincident coordinates; divisions do not add ticks. `debug.forest_grid` controls the baseline and band overlay. The column grid is `jplot --design`.
 
 The default canvas is white, with no row shading, numbered metadata or legend heading. Point legend markers and their labels are left aligned using compact keys.
 
