@@ -4,8 +4,7 @@ Release history of the `JarvisPLOT` distribution (import package `jarvisplot`,
 CLI `jplot`). User guides and reference documentation are available in
 [Jarvis-Books `Docs/Jarvis-PLOT/`](https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/README.md).
 
-## Unreleased
-
+## 2.1.17 — 2026-12-13
 - Axis headers support `frame.ax.subtitle` alongside `title`. The defaults
   align titles left and subtitles right and move a colliding subtitle to a
   second row. The default gap above the axes is 0.5 pt. Both accept
