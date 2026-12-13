@@ -52,30 +52,30 @@ def test_span_names_map_onto_the_twelve_column_page():
 
 
 def test_ideal_page_widths_keep_the_column_and_gutter():
-    bands, width = gutter_columns(170.0, 12, 10.5, 4.0)
-    assert width == pytest.approx(10.5)
-    assert bands[0] == pytest.approx((0.0, 10.5 / 170))
-    assert bands[1][0] == pytest.approx(14.5 / 170)
+    bands, width = gutter_columns(170.0, 12, 13.25, 1.0)
+    assert width == pytest.approx(13.25)
+    assert bands[0] == pytest.approx((0.0, 13.25 / 170))
+    assert bands[1][0] == pytest.approx(14.25 / 170)
     assert bands[-1][1] == pytest.approx(1.0)
 
-    half, half_width = gutter_columns(83.0, 6, 10.5, 4.0)
-    assert half_width == pytest.approx(10.5)
+    half, half_width = gutter_columns(84.5, 6, 13.25, 1.0)
+    assert half_width == pytest.approx(13.25)
     assert len(half) == 6
     assert half[-1][1] == pytest.approx(1.0)
 
-    quarter, quarter_width = gutter_columns(39.5, 3, 10.5, 4.0)
-    assert quarter_width == pytest.approx(10.5)
+    quarter, quarter_width = gutter_columns(41.75, 3, 13.25, 1.0)
+    assert quarter_width == pytest.approx(13.25)
     assert len(quarter) == 3
 
 
 def test_a_non_ideal_canvas_keeps_the_ratio_and_meets_the_edge():
-    bands, width = gutter_columns(83.82, 6, 10.5, 4.0)
+    bands, width = gutter_columns(83.82, 6, 13.25, 1.0)
     assert len(bands) == 6
     assert bands[0][0] == pytest.approx(0.0)
     assert bands[-1][1] == pytest.approx(1.0)
     column = bands[0][1] - bands[0][0]
     gutter = bands[1][0] - bands[0][1]
-    assert column / gutter == pytest.approx(10.5 / 4.0)
+    assert column / gutter == pytest.approx(13.25 / 1.0)
     assert width / 83.82 == pytest.approx(column)
 
 

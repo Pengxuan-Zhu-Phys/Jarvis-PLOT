@@ -1,8 +1,8 @@
 """Faint column grid drawn only for ``jplot --design``.
 
 The grid is a layout underlay, not part of the debug dimension overlay.
-Paper and Gambit figures use one column module, 10.5 mm, and one gutter,
-4 mm. A span fills its own canvas with that ratio:
+Paper and Gambit figures use one column module, 13.25 mm, and one gutter,
+1 mm. A span fills its own canvas with that ratio:
 
   1x1 = 12 columns + 11 gutters
   2x1 =  6 columns +  5 gutters
@@ -24,11 +24,12 @@ import re
 from matplotlib.patches import Rectangle
 
 
-PAPER_COLUMN_MM = 10.5
-PAPER_GUTTER_MM = 4.0
+PAPER_COLUMN_MM = 13.25
+PAPER_GUTTER_MM = 1.0
 SPAN_COLUMNS = {1: 12, 2: 6, 3: 4, 4: 3, 6: 2}
 _SPAN = re.compile(r"(\d+)x\d+$")
-_IDEAL_MM = ((12, 170.0), (6, 83.0), (4, 54.0), (3, 39.5), (2, 25.0))
+# 20 mm margins on A4 leave 170 mm. 12×13.25 + 11×1 = 170.
+_IDEAL_MM = ((12, 170.0), (6, 84.5), (4, 56.0), (3, 41.75), (2, 27.5))
 _LABEL = "design-grid"
 
 
