@@ -4,6 +4,7 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 import json
 import multiprocessing
+import shutil
 from pathlib import Path
 
 import pandas as pd
@@ -120,11 +121,19 @@ def test_invalid_policy_never_deletes_cache(tmp_path, monkeypatch, env, value):
 def test_expiry_and_missing_records_at_session_start(tmp_path):
     old = _seed(tmp_path / 'old')
     recent = _seed(tmp_path / 'recent')
+    emptied = _seed(tmp_path / 'emptied')
     _age(old, 31)
     _age(recent, 29)
-    with ProjectCache(str(tmp_path / 'new')):
+    # A cache emptied by another tool keeps only an unmarked, empty .cache.
+    for path in emptied.iterdir():
+        path.unlink() if path.is_file() else shutil.rmtree(path)
+    (emptied / 'data').mkdir()
+    with ProjectCache(str(tmp_path / 'new')) as cache:
         assert not old.exists()
         assert recent.exists()
+        assert not emptied.exists()
+        assert str(emptied) not in json.loads(CacheRegistry().path.read_text())['caches']
+        assert cache.root.exists()
 
 
 def test_lru_budget_reclaims_to_eighty_percent_and_preserves_foreign_files(tmp_path, monkeypatch):

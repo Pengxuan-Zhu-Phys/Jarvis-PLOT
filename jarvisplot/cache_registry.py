@@ -359,6 +359,12 @@ class CacheRegistry:
                         if not root.exists() and not root.is_symlink():
                             del entries[key]
                             continue
+                        if _empty_unmarked_root(root):
+                            for path in root.iterdir():
+                                path.rmdir()
+                            root.rmdir()
+                            del entries[key]
+                            continue
                         marker = _marker(root)
                         result["cleanup"][key] = self._pending_cleanup(root)
                         self._reap_temporary(root, marker)

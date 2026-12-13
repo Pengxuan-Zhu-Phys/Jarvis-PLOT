@@ -22,6 +22,10 @@ CLI `jplot`). User guides and reference documentation are available in
   The badge has equal left and top margins on the exported page. Flowchart
   bounds account for rendered labels when allocating space around the graph.
 
+- Automatic cache maintenance removes a registered `.cache` folder that has
+  no cache marker and contains only empty folders, as `jplot cache clean`
+  does. Before, every plot run printed a warning for such a folder.
+
 ## 2.1.16
 
 ### Web report cards
