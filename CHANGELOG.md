@@ -2,7 +2,7 @@
 
 Release history of the `JarvisPLOT` distribution (import package `jarvisplot`,
 CLI `jplot`). User guides and reference documentation are available in
-[Jarvis-Books `Docs/Jarvis-PLOT/`](https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/README.md).
+the [online documentation](https://pengxuan-zhu-phys.github.io/Jarvis-Docs/jarvisplot/jarvisplot/).
 
 ## 2.1.17 — 2026-12-13
 - Axis headers support `frame.ax.subtitle` alongside `title`. The defaults
@@ -259,7 +259,7 @@ CLI `jplot`). User guides and reference documentation are available in
 
 - Use the font card's MathText font for cut descriptions by default.
 - Find the plotting guides and reference documentation in
-  [Jarvis-Books](https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/README.md).
+  the [online documentation](https://pengxuan-zhu-phys.github.io/Jarvis-Docs/jarvisplot/jarvisplot/).
   Public examples remain available in `Example/`.
 
 ## 2.1.10 — 2026-10-13

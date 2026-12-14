@@ -395,7 +395,7 @@ while preserving vector geometry. The resolved presets and nominal sizes
 are listed by `jplot cap styles --json`.
 
 For the 1136 CSS px BeefCOT **report** content area, explicitly choose
-`web_grid: beefcot_report` (introduced in source candidate 2.1.15). It uses
+`web_grid: beefcot_report` (available since 2.1.15). It uses
 80 px columns, 16 px gutters and an 8 px vertical baseline:
 
 | Span | Style | Width (CSS px) |
@@ -418,7 +418,7 @@ the canvas grows to fit their measured height. SVG units are points
 high-DPI bitmap width. Both the SVG and its interaction overlay use the
 same final viewBox.
 
-From source candidate 2.1.16, `[web3x1, rect]` with `web_grid: beefcot_report`
+Since 2.1.16, `[web3x1, rect]` with `web_grid: beefcot_report`
 accepts `web_preset: diagnostic` (368 × 232 CSS px, growing in 8 px steps
 to preserve authored animal IDs) or `web_preset: hist_cover` (368 × 200,
 plot corners at `(40, 28)` and `(352, 156)`). Omit the option to retain the
