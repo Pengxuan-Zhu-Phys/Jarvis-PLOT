@@ -6,7 +6,7 @@ but it can also be used as a **standalone scientific plotting tool**.
 It provides a simple command-line interface (CLI) to generate publication-quality figures from YAML configuration files, with most layout and style decisions handled by predefined profiles and style cards.
 
 Current source candidate: **2.1.17** (`jplot -v` reports the installed version).
-Release history: [CHANGELOG.md](https://github.com/Pengxuan-Zhu-Phys/Jarvis-PLOT/blob/main/CHANGELOG.md). Design documents and specifications: [Jarvis-Books `Docs/Jarvis-PLOT/`](https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/README.md).
+Release history: [CHANGELOG.md](https://github.com/Pengxuan-Zhu-Phys/Jarvis-PLOT/blob/main/CHANGELOG.md). Documentation: [Jarvis-PLOT overview](https://pengxuan-zhu-phys.github.io/Jarvis-Docs/jarvisplot/jarvisplot/).
 
 ---
 
@@ -140,7 +140,7 @@ Figures:
 
 The style card's `Debug` block decides what the annotations look like and which
 of them appear; a per-figure `debug:` mapping overrides the card for that figure
-only. See `jplot man debug-overlay` and [STYLE_SCHEMA.md](https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/specs/STYLE_SCHEMA.md).
+only. See `jplot man debug-overlay` and [The design overlay](https://pengxuan-zhu-phys.github.io/Jarvis-Docs/jarvisplot/style/#the-design-overlay).
 
 `jplot plot.yaml --debug` also enables pink layout guides for pie figures when
 YAML leaves `debug` unset. The guides mark the canvas, spacing and pie or donut
@@ -192,13 +192,13 @@ with the same object regroup automatically using card templates such as
 single-component object. `frame.<axes>.legend` owns card selection, `order`,
 `ncols`, position and spacing. JSON cards provide
 reusable defaults, and YAML can override them. See
-[the legend contract](https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/specs/LEGEND.md) and the
+[Legend cards](https://pengxuan-zhu-phys.github.io/Jarvis-Docs/jarvisplot/style/#legend-cards) and the
 [self-contained example](Example/compact_legend.yaml).
 
 For continuous one-dimensional distributions from raw samples, use `PDF1D`
 (CDF plus PDF) or `CDF1D` in a data transform. `coordinates.x` owns `expr`,
 `lim`, and `grid`; optional `repeat` computes independent batch means and
-standard deviations. See [the contract](https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/specs/PDF_CDF_1D.md) and the
+standard deviations. See [CDF1D and PDF1D](https://pengxuan-zhu-phys.github.io/Jarvis-Docs/jarvisplot/transforms/#cdf1d-and-pdf1d) and the
 [runnable example](Example/pdf_cdf_1d.yaml).
 Reconstruction defaults to adaptive true CDF anchors and `monotone_c2`
 interpolation (C2 CDF / C1 PDF). Set `anchors: all` and `interpolation: pchip`
@@ -209,9 +209,8 @@ Two things worth knowing before trusting a config:
 - `jplot doctor` checks YAML contracts, source paths and column headers, then
   performs a light dryrun. Heavy transforms and final layout require rendering
   the YAML and inspecting the figures.
-- [AGENT_DATA_API.md](https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/specs/AGENT_DATA_API.md) describes a *different*, still-frozen bridge
-  (a numeric digest channel for Jarvis-Agent). The surface above is what ships
-  today.
+- The numeric digest channel for Jarvis-Agent is a *different*, still-frozen
+  bridge. The surface above is what ships today.
 
 ---
 
@@ -335,8 +334,8 @@ Figures:
   - dynesty_runplot
 ```
 
-See [DYNESTY_RUNPLOT.md](https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/specs/DYNESTY_RUNPLOT.md) for the default axes, KDE, scatter overlay,
-and evidence summary behavior.
+See [Diagnostics of a nested-sampling run](https://pengxuan-zhu-phys.github.io/Jarvis-Docs/jarvisplot/figure-types/#diagnostics-of-a-nested-sampling-run)
+for the five panels and the columns they need.
 
 ---
 
@@ -376,21 +375,6 @@ and evidence summary behavior.
 
 ### Documentation
 [https://pengxuan-zhu-phys.github.io/Jarvis-Docs/](https://pengxuan-zhu-phys.github.io/Jarvis-Docs/)
-
-### Project Docs
-
-This repository keeps only `README.md` and `CHANGELOG.md`. Design documents,
-specifications and the roadmap live in Jarvis-Books:
-
-- [Doc index](https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/README.md)
-- [JARVIS_PLOT_CONTEXT.md](https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/context/JARVIS_PLOT_CONTEXT.md) - project boundary; read before changing code
-- [CODE_MAP_JARVIS_PLOT.md](https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/context/CODE_MAP_JARVIS_PLOT.md) - code owner map
-- [JARVIS_PLOT_FRAMEWORK_LOGIC.md](https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/context/JARVIS_PLOT_FRAMEWORK_LOGIC.md) - runtime execution contract
-- [IMPLEMENTATION_ROADMAP.md](https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/roadmap/IMPLEMENTATION_ROADMAP.md) - open work
-- [STYLE_SCHEMA.md](https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/specs/STYLE_SCHEMA.md) - style card contract, including the `Debug` overlay block
-- [DEVELOPER_RULES.md](https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/dev/DEVELOPER_RULES.md) - pipeline and cache rules
-
-Read the context docs and roadmap before changing parsing, transforms, rendering, or layout-related behavior.
 
 ---
 
@@ -432,7 +416,7 @@ Dense categorical labels in the report grid rotate vertically when needed;
 the canvas grows to fit their measured height. SVG units are points
 (`CSS px × 72/96`); display a raster at its CSS width rather than its
 high-DPI bitmap width. Both the SVG and its interaction overlay use the
-same final viewBox. See the [Web format contract](https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/specs/WEB_STYLE.md).
+same final viewBox.
 
 From source candidate 2.1.16, `[web3x1, rect]` with `web_grid: beefcot_report`
 accepts `web_preset: diagnostic` (368 × 232 CSS px, growing in 8 px steps
@@ -448,8 +432,7 @@ explicit range, an empty count axis uses 0–1. `semantic: continuous` keeps
 fractional values; explicit ticks and ranges take priority. Both BeefCOT Web
 grids support this per-axis option. Three self-contained examples are in
 [`Example/web/report-cards`](Example/web/report-cards), including an empty
-threshold chart. The [Web contract](https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/specs/WEB_STYLE.md)
-documents palette overrides and real-report comparison commands.
+threshold chart.
 
 Web cards use a light chart surface, titles sized for each span, and
 13 px tick and legend text. Rectangular plots place the legend in the
@@ -560,7 +543,7 @@ rendering the [desktop examples](Example/web/desktop/plots.yaml).
 
 MIT License
 
-Create a continuous forest figure with `type: forest`, a generic row table, optional points and multiple supplied intervals per row. Native YAML supports class-specific interval lanes, CSV value annotations, explicit `x.ticks`, opt-in MathText, header notes and a shared-format legend. The default Swiss-column card uses 82.5 mm width and 5.5 mm row pitch; every row shares one numerical x domain. See [the forest contract](https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/specs/FOREST.md), [native examples](Example/forest/README.md), or `jplot man forest --json`.
+Create a continuous forest figure with `type: forest`, a generic row table, optional points and multiple supplied intervals per row. Native YAML supports class-specific interval lanes, CSV value annotations, explicit `x.ticks`, opt-in MathText, header notes and a shared-format legend. The default Swiss-column card uses 82.5 mm width and 5.5 mm row pitch; every row shares one numerical x domain. See [Forest figures](https://pengxuan-zhu-phys.github.io/Jarvis-Docs/jarvisplot/figure-types/#forest), [native examples](Example/forest/README.md), or `jplot man forest --json`.
 
 For an HTML table, add `web_rows: {width_px: 560, row_height_px: 32}` to
 the forest figure. The native canvas also exports `<name>.web/header.svg`
