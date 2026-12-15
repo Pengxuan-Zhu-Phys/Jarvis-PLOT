@@ -5,6 +5,7 @@
     "font": "Title",
     "size": 16,
     "line_height": 30,
+    "offset": [0, 5],
     "color": "#132349",
     "right_inset": 0
   }

@@ -12,6 +12,11 @@ from .boxes import Box, overlaps, _text_bounds
 from .contracts import FigureContent
 from .diagnostics import Diagnostic, ReportFailure
 from .ops import CircleOp, LineOp, PathOp, TextOp
+from .ratio_grid import load_ratio
+
+from .vector_source import load_pdf
+
+CARD_LOADERS = {"rectRatio": load_ratio, "publication_pdf": load_pdf}
 
 # The scan sample reserves this chrome for the legend, the Q label and the
 # x-axis caption. The plotting viewport is what remains. A non-positive
@@ -29,6 +34,8 @@ INK = "#132349"
 
 class AnalyticalFigures:
     def operations(self, content: FigureContent, width: float, height: float, fonts) -> tuple[object, ...]:
+        if content.layout is not None:
+            return content.layout.operations(width, height, fonts, content.view)
         if content.kind == "scan":
             return tuple(_scan(width, height, content.r, fonts))
         if content.kind == "contours":
@@ -37,7 +44,7 @@ class AnalyticalFigures:
             "REPORT_FIGURE_SOURCE",
             f"Unsupported figure kind {content.kind!r}.",
             actual=content.kind,
-            expected=["scan", "contours"],
+            expected=["scan", "contours", *CARD_LOADERS],
         ),))
 
 

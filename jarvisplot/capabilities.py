@@ -263,6 +263,11 @@ def _styles() -> list[dict[str, Any]]:
                 continue
 
             card = _load_json(card_path)
+            if bundle == "publication_2x1":
+                from .Figure.publication.cards import compile_card
+
+                card = compile_card(card)
+                entry["size_pt"] = [round(v * 72, 5) for v in card["Frame"]["figure"]["figsize"]]
             if bundle in WEB_FAMILIES:
                 geometry = size_web_card(card)['Geometry']
                 entry.update(size_px=[geometry['width_px'], geometry['height_px']],

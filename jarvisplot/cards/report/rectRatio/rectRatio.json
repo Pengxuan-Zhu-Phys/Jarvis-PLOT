@@ -1,0 +1,125 @@
+{
+  "kind": "rectRatio",
+  "grid": "report",
+  "appearance": {
+    "cid": {"font": "Semi", "size": 4.2, "color": "#FFFFFF", "padding": 0.8},
+    "colors": {
+      "ink": "#132349",
+      "text": "#253855",
+      "model": "#194CE0",
+      "signal": "#DBE8FF",
+      "background": "#D64D25",
+      "point": "#121E34",
+      "rule": "#D3DDEB",
+      "cyan": "#007B81",
+      "rose": "#C42765",
+      "violet": "#7445B5",
+      "grid": "#BFCFEF",
+      "gutter": "#FFF0BF",
+      "gap": "#F6B629"
+    },
+    "title": {
+      "size": 11,
+      "font": "Title",
+      "inset": [
+        0.5,
+        2
+      ]
+    },
+    "credit": [
+      {
+        "font": "Reg",
+        "text": "Powered by",
+        "size": 5.35,
+        "dy": 1.2
+      },
+      {
+        "font": "Semi",
+        "text": "Jarvis-HEP",
+        "size": 5.9,
+        "dy": 8.1
+      }
+    ],
+    "credit_gap": 3,
+    "axis_label": {
+      "font": "Title",
+      "size": 8.5
+    },
+    "tick_label": {
+      "font": "Body",
+      "size": 7.2
+    },
+    "ticks": {
+      "major": 4,
+      "minor": 2,
+      "stroke": 0.54,
+      "spine": 0.65,
+      "axis_grid": 0.42
+    },
+    "legend": {
+      "background_inset_pt": [0, 3, 1, 3],
+      "handle": 15,
+      "gap": 3,
+      "font": "Body",
+      "size": 7.4
+    },
+    "marks": {
+      "point_radius": 1.38,
+      "whisker": 0.65,
+      "cap": 1.45,
+      "model_stroke": 1.45,
+      "background_stroke": 1.1,
+      "dash": [
+        3,
+        1.8
+      ]
+    }
+  },
+  "components": {
+    "FG01": {"label": "Canvas", "kind": "Figure", "parent": null, "x": "C0.0", "y": "R0.0", "w": "6C0", "h": "6R0"},
+    "FT01": {"label": "Title", "kind": "Title", "parent": "FG01", "x": "C0.0", "y": "R0.0", "w": "4C2", "h": "0R3"},
+    "BR01": {"label": "Brand", "kind": "Brand", "parent": "FG01", "x": "C4.3", "y": "R0.0", "w": "1C3", "h": "0R3", "child_grid": "continuous", "child_offset_pt": [0, 0]},
+    "IC01": {"label": "Icon", "kind": "Logo", "parent": "BR01", "x": 0, "y": 0, "w": "0C3", "h": "0R3"},
+    "CR01": {"label": "Credit", "kind": "Credit", "parent": "BR01", "x": 3, "y": 0, "w": "1C0", "h": "0R3"},
+    "AX01": {"label": "Main axes", "kind": "MainAxes", "parent": "FG01", "x": "C0.7", "y": "R0.4", "w": "4C7", "h": "3R2", "axis": "ax", "child_grid": "modular",
+      "sides": {
+        "top": {"frame": {"visible": true, "stroke": 0.5}, "major": {"visible": true, "direction": "in"}, "minor": {"visible": true, "direction": "in"}, "labels": {"visible": false}},
+        "bottom": {"frame": {"visible": true}, "major": {"visible": true, "direction": "in"}, "minor": {"visible": false, "direction": "in"}, "labels": {"visible": false}},
+        "left": {"frame": {"visible": true}, "major": {"visible": true, "direction": "out"}, "minor": {"visible": true, "direction": "out"}, "labels": {"visible": true}},
+        "right": {"frame": {"visible": true, "stroke": 0.5}, "major": {"visible": true, "direction": "in"}, "minor": {"visible": true, "direction": "in"}, "labels": {"visible": false}}
+      }
+    },
+    "DT01": {"label": "Main data", "kind": "MainData", "parent": "AX01", "x": 0, "y": 0, "w": "4C7", "h": "3R2"},
+    "YL01": {"label": "Y title", "kind": "YTitle", "parent": "FG01", "x": "C0.0", "y": "R1.0", "w": "0C2", "h": "2R5"},
+    "YG01": {"label": "Y scale", "kind": "TickGroup", "parent": "FG01", "x": "C0.2", "y": "R0.3", "w": "0C5", "h": "3R3+G", "child_grid": "modular"},
+    "YT01": {"label": "Y ticks", "kind": "YTicks", "parent": "YG01", "x": 4, "y": 1, "w": "0C1", "h": "3R2"},
+    "YN01": {"label": "Y values", "kind": "YNumbers", "parent": "YG01", "x": 0, "y": 0, "w": "0C4", "h": "3R3+G"},
+    "XL01": {"label": "X title", "kind": "XTitle", "parent": "FG01", "x": "C0.7", "y": "R5.4", "w": "4C7", "h": "0R2"},
+    "XG01": {"label": "X scale", "kind": "TickGroup", "parent": "FG01", "x": "C0.5", "y": "R5.1", "w": "5C3", "h": "0R3", "child_grid": "modular"},
+    "XT01": {"label": "X ticks", "kind": "XTicks", "parent": "XG01", "x": 2, "y": 0, "w": "4C7", "h": "0R1"},
+    "XN01": {"label": "X values", "kind": "XNumbers", "parent": "XG01", "x": 0, "y": 1, "w": "5C3", "h": "0R2"},
+    "RA01": {"label": "Ratio axes", "kind": "RatioAxes", "parent": "FG01", "x": "C0.7", "y": "R4.0", "w": "4C7", "h": "1R1", "axis": "axr", "share_x": "AX01", "child_grid": "modular",
+      "sides": {
+        "top": {"frame": {"visible": true, "stroke": 0.45, "color": "#8199CA"}, "major": {"visible": true, "direction": "in"}, "minor": {"visible": false, "direction": "in"}, "labels": {"visible": false}},
+        "bottom": {"frame": {"visible": true}, "major": {"visible": true, "direction": "out"}, "minor": {"visible": true, "direction": "out"}, "labels": {"visible": true}},
+        "left": {"frame": {"visible": true}, "major": {"visible": true, "direction": "out"}, "minor": {"visible": false, "direction": "out"}, "labels": {"visible": true, "text": ["0.5", "1.0", "1.5"]}},
+        "right": {"frame": {"visible": true, "stroke": 0.5}, "major": {"visible": true, "direction": "inout", "length": 4}, "minor": {"visible": false, "direction": "inout"}, "labels": {"visible": false}}
+      }
+    },
+    "RD01": {"label": "Ratio data", "kind": "RatioData", "parent": "RA01", "x": 0, "y": 0, "w": "4C7", "h": "1R1"},
+    "RL01": {"label": "Ratio title", "kind": "RatioTitle", "parent": "FG01", "x": "C0.0", "y": "R4.0", "w": "0C2", "h": "1R1"},
+    "RG01": {"label": "R scale", "kind": "TickGroup", "parent": "FG01", "x": "C0.2", "y": "R4.0", "w": "0C5", "h": "1R1", "child_grid": "modular"},
+    "RT01": {"label": "R ticks", "kind": "RatioTicks", "parent": "RG01", "x": 4, "y": 0, "w": "0C1", "h": "1R1"},
+    "RN01": {"label": "R values", "kind": "RatioNumbers", "parent": "RG01", "x": 0, "y": 0, "w": "0C4", "h": "1R1"},
+    "LG01": {"label": "Legend", "kind": "InsetLegend", "parent": "AX01", "x": 24, "y": 1, "w": "2C1", "h": "1R3", "child_grid": "continuous", "child_offset_pt": [1, 3]},
+    "LI01": {"label": "Entry 1", "kind": "LegendEntry", "parent": "LG01", "x": 0, "y": 0, "w": "2C2", "h": "0R3", "key": "point", "child_grid": "continuous"},
+    "LS01": {"label": "Symbol", "kind": "LegendSymbol", "parent": "LI01", "x": 0, "y": 0, "w": "0C3", "h": "0R3"},
+    "LT01": {"label": "Text", "kind": "LegendText", "parent": "LI01", "x": 3, "y": 0, "w": "1C7", "h": "0R3"},
+    "LI02": {"label": "Entry 2", "kind": "LegendEntry", "parent": "LG01", "x": 0, "y": 3, "w": "2C2", "h": "0R3", "key": "model", "child_grid": "continuous"},
+    "LS02": {"label": "Symbol", "kind": "LegendSymbol", "parent": "LI02", "x": 0, "y": 0, "w": "0C3", "h": "0R3"},
+    "LT02": {"label": "Text", "kind": "LegendText", "parent": "LI02", "x": 3, "y": 0, "w": "1C7", "h": "0R3"},
+    "LI03": {"label": "Entry 3", "kind": "LegendEntry", "parent": "LG01", "x": 0, "y": 6, "w": "2C2", "h": "0R3", "key": "background", "child_grid": "continuous"},
+    "LS03": {"label": "Symbol", "kind": "LegendSymbol", "parent": "LI03", "x": 0, "y": 0, "w": "0C3", "h": "0R3"},
+    "LT03": {"label": "Text", "kind": "LegendText", "parent": "LI03", "x": 3, "y": 0, "w": "1C7", "h": "0R3"}
+  }
+}

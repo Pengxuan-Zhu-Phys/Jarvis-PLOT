@@ -1,0 +1,343 @@
+{
+  "brand": {
+    "kind": "brand",
+    "axis": "axlogo",
+    "x": "C4.3",
+    "y": "R0.0",
+    "w": "0C3",
+    "h": "0R3",
+    "settings": {
+      "file": "&JP/jarvisplot/cards/report/JarvisHEP.png",
+      "clip": false,
+      "text": [
+        {
+          "x": 1.2,
+          "y": 0.96,
+          "s": "Powered by",
+          "va": "top",
+          "fontsize": 5.2,
+          "color": "#253855"
+        },
+        {
+          "x": 1.2,
+          "y": 0.49,
+          "s": "Jarvis-HEP",
+          "weight": "bold",
+          "va": "top",
+          "fontsize": 5.7,
+          "color": "#132349"
+        }
+      ]
+    }
+  },
+  "figure": {
+    "columns": 6,
+    "rows": 6
+  },
+  "panel": {
+    "legend": {
+      "enabled": false,
+      "card": "compact",
+      "loc": "best",
+      "frameon": false,
+      "prop": {
+        "size": 7
+      },
+      "title_fontsize": 7
+    },
+    "labels": {
+      "xlabel": {
+        "fontsize": 8.5,
+        "labelpad": 2
+      },
+      "ylabel": {
+        "fontsize": 8.5,
+        "labelpad": 2
+      },
+      "ylabel_coords": {
+        "x": -0.135,
+        "y": 0.5
+      }
+    },
+    "ticks": {
+      "both": {
+        "which": "both",
+        "direction": "in",
+        "top": true,
+        "bottom": true,
+        "left": true,
+        "right": true,
+        "labelsize": 7,
+        "pad": 2.5
+      },
+      "major": {
+        "which": "major",
+        "length": 3.5,
+        "width": 0.55
+      },
+      "minor": {
+        "which": "minor",
+        "length": 1.8,
+        "width": 0.4
+      }
+    },
+    "title_params": {
+      "x": 0.001,
+      "y": 0.994,
+      "transform": "figure",
+      "fontsize": 10,
+      "weight": "bold",
+      "ha": "left",
+      "va": "top",
+      "color": "#142648",
+      "clip_on": false
+    },
+    "subtitle_params": {
+      "x": 0.7,
+      "y": 0.994,
+      "transform": "figure",
+      "fontsize": 7,
+      "weight": "normal",
+      "ha": "right",
+      "va": "top",
+      "color": "#142648",
+      "clip_on": false
+    }
+  },
+  "sides": {
+    "top": {
+      "frame": {
+        "visible": true,
+        "stroke": 0.6,
+        "color": "#243957"
+      },
+      "major": {
+        "visible": true,
+        "length": 3.5,
+        "stroke": 0.55,
+        "direction": "in"
+      },
+      "minor": {
+        "visible": true,
+        "length": 1.8,
+        "stroke": 0.4,
+        "direction": "in"
+      },
+      "labels": {
+        "visible": false,
+        "size": 7,
+        "pad": 2.5
+      },
+      "minor_labels": {
+        "visible": false,
+        "size": 5,
+        "pad": 2.5
+      },
+      "band": "top"
+    },
+    "bottom": {
+      "frame": {
+        "visible": true,
+        "stroke": 0.6,
+        "color": "#243957"
+      },
+      "major": {
+        "visible": true,
+        "length": 3.5,
+        "stroke": 0.55,
+        "direction": "in"
+      },
+      "minor": {
+        "visible": true,
+        "length": 1.8,
+        "stroke": 0.4,
+        "direction": "in"
+      },
+      "labels": {
+        "visible": true,
+        "size": 7,
+        "pad": 4.5
+      },
+      "minor_labels": {
+        "visible": false,
+        "size": 5,
+        "pad": 2.5
+      },
+      "band": "bottom"
+    },
+    "left": {
+      "frame": {
+        "visible": true,
+        "stroke": 0.6,
+        "color": "#243957"
+      },
+      "major": {
+        "visible": true,
+        "length": 3.5,
+        "stroke": 0.55,
+        "direction": "in"
+      },
+      "minor": {
+        "visible": true,
+        "length": 1.8,
+        "stroke": 0.4,
+        "direction": "in"
+      },
+      "labels": {
+        "visible": true,
+        "size": 7,
+        "pad": 3.5
+      },
+      "minor_labels": {
+        "visible": false,
+        "size": 5,
+        "pad": 2.5
+      },
+      "band": "left"
+    },
+    "right": {
+      "frame": {
+        "visible": true,
+        "stroke": 0.6,
+        "color": "#243957"
+      },
+      "major": {
+        "visible": true,
+        "length": 3.5,
+        "stroke": 0.55,
+        "direction": "in"
+      },
+      "minor": {
+        "visible": true,
+        "length": 1.8,
+        "stroke": 0.4,
+        "direction": "in"
+      },
+      "labels": {
+        "visible": false,
+        "size": 7,
+        "pad": 2.5
+      },
+      "minor_labels": {
+        "visible": false,
+        "size": 5,
+        "pad": 2.5
+      },
+      "band": "right"
+    }
+  },
+  "bands": {
+    "left": {
+      "space": 25
+    },
+    "right": {
+      "space": 10
+    },
+    "top": {
+      "space": 5
+    },
+    "bottom": {
+      "space": 15
+    }
+  },
+  "grid": {
+    "x": {
+      "major": {
+        "visible": false
+      },
+      "minor": {
+        "visible": false
+      }
+    },
+    "y": {
+      "major": {
+        "visible": true,
+        "color": "#D6DFED",
+        "linewidth": 0.42
+      },
+      "minor": {
+        "visible": false
+      }
+    }
+  },
+  "colorbar": {
+    "orientation": "vertical",
+    "color": {
+      "cmap": "viridis"
+    },
+    "label": {
+      "fontsize": 7.5,
+      "labelpad": 2
+    },
+    "ticks": {
+      "both": {
+        "which": "both",
+        "labelsize": 6.5,
+        "pad": 2,
+        "direction": "in"
+      },
+      "major": {
+        "which": "major",
+        "length": 3,
+        "width": 0.5
+      },
+      "minor": {
+        "which": "minor",
+        "length": 1.5,
+        "width": 0.4
+      }
+    },
+    "outline": {
+      "color": "#243957",
+      "width": 0.5
+    },
+    "extend": "neither"
+  },
+  "triangle": {
+    "labels": {
+      "left": "Left",
+      "right": "Right",
+      "bottom": "Bottom"
+    },
+    "frame": {
+      "color": "#243957",
+      "linewidth": 0.65
+    },
+    "grid": {
+      "sep": 0.1,
+      "style": {
+        "color": "#D6DFED",
+        "linewidth": 0.4
+      }
+    },
+    "ticks": {
+      "majorsep": 0.2,
+      "minorsep": 0.05,
+      "majorlength": 3.5,
+      "minorlength": 1.7,
+      "size": 6,
+      "pad": 6,
+      "stroke": 0.5,
+      "direction": "in"
+    },
+    "title": {
+      "size": 8,
+      "pad": 17
+    }
+  },
+  "guides": {
+    "grid": "#BFCFEF",
+    "gutter": "#FFCC55",
+    "outline": "#2454C5",
+    "text": "#FFFFFF",
+    "detail_size": 4.25,
+    "size": 5
+  },
+  "anchors": {
+    "bottom": 6.0,
+    "horizontal_bottom": 37.5,
+    "left": 5,
+    "x_center": 140,
+    "y_center": 92.5
+  }
+}

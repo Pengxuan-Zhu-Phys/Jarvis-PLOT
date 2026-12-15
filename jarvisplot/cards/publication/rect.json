@@ -1,0 +1,24 @@
+{
+  "Publication": {
+    "rows": 6,
+    "components": {
+      "AX01": {
+        "kind": "panel",
+        "axis": "ax",
+        "x": "C0.7",
+        "y": "R0.4",
+        "w": "4C7",
+        "h": "4R2"
+      }
+    }
+  },
+  "Debug": {},
+  "Style": {
+    "scatter": {
+      "marker": "o",
+      "linewidths": 0,
+      "s": 7,
+      "zorder": 3
+    }
+  }
+}

@@ -99,6 +99,10 @@ def apply_figure_config(fig, info: Mapping) -> bool:
 
         if "frame" in info:
             fig.frame = info["frame"]
+        if family == "publication_2x1":
+            from .publication.render import prepare
+
+            prepare(fig, info.get("frame") or {})
         fig.logger.debug("Figure frame information loaded")
 
         import matplotlib.pyplot as plt

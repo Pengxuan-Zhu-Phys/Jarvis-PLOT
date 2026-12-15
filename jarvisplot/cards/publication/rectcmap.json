@@ -1,0 +1,44 @@
+{
+  "Publication": {
+    "rows": 6,
+    "components": {
+      "AX01": {
+        "kind": "panel",
+        "axis": "ax",
+        "x": "C0.7",
+        "y": "R0.4",
+        "w": "4C0",
+        "h": "4R2"
+      },
+      "CB01": {
+        "kind": "colorbar",
+        "axis": "axc",
+        "x": "C5.0",
+        "y": "R0.4",
+        "w": "0C1",
+        "h": "4R2"
+      }
+    },
+    "horizontal": {
+      "CB01": {
+        "x": "C0.7",
+        "y": "R5.0",
+        "w": "4C7",
+        "h": "0R1"
+      },
+      "AX01": {
+        "w": "4C7",
+        "h": "3R2"
+      }
+    }
+  },
+  "Debug": {},
+  "Style": {
+    "scatter": {
+      "marker": "o",
+      "linewidths": 0,
+      "s": 7,
+      "zorder": 3
+    }
+  }
+}

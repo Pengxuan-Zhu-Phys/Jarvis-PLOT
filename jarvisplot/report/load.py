@@ -26,9 +26,11 @@ from .contracts import (
     heading_level,
 )
 from .diagnostics import Diagnostic, ReportFailure
+from .figures import CARD_LOADERS
 from .geometry import Frame, load_frame
 from .jsonio import read_json, resolve_under
 from .registry import ComponentRegistry, standard_registry
+from .resources import fixture_root
 
 import re
 
@@ -62,10 +64,22 @@ class ReportDocument:
     sources: dict[str, dict[str, Any]]
     excerpts: dict[str, dict[str, Any]] = field(default_factory=dict)
     font_card: str | None = None
+    book_title: str | None = None
 
 
 def load_report(path: Path, registry: ComponentRegistry | None = None) -> ReportDocument:
-    """Read a flow report. Draft 2 uses its adapter. Draft 3 uses format cards."""
+    """Load a single sheet for callers that require one body."""
+    documents = load_reports(path, registry)
+    if len(documents) != 1:
+        raise ReportFailure((Diagnostic(
+            "REPORT_SCHEMA", "This operation requires a single report sheet.",
+            source=str(path), pointer="/pages",
+        ),))
+    return documents[0]
+
+
+def load_reports(path: Path, registry: ComponentRegistry | None = None) -> tuple[ReportDocument, ...]:
+    """Read an ordered set of explicit sheets with shared cards and figure sources."""
     raw = read_json(path)
     if not isinstance(raw, dict):
         raise ReportFailure((Diagnostic("REPORT_SCHEMA", "A report must be a JSON object.", source=str(path)),))
@@ -75,7 +89,7 @@ def load_report(path: Path, registry: ComponentRegistry | None = None) -> Report
     if schema == DRAFT2:
         from .draft2 import load_draft2
 
-        return load_draft2(path, raw, registry or standard_registry())
+        return (load_draft2(path, raw, registry or standard_registry()),)
     if schema == DRAFT1:
         raise ReportFailure((Diagnostic(
             "REPORT_UNSUPPORTED_SCHEMA",
@@ -95,35 +109,69 @@ def load_report(path: Path, registry: ComponentRegistry | None = None) -> Report
     ),))
 
 
-def _load_draft3(path: Path, raw: dict[str, Any], registry: ComponentRegistry) -> ReportDocument:
+def _report_card(path, raw, field, root):
+    value = raw[field]
+    if value.startswith("@report/"):
+        return resolve_under(fixture_root(), value.removeprefix("@report/"), source=str(path), pointer=f"/{field}")
+    return resolve_under(path.parent, value, source=str(path), pointer=f"/{field}", root=root)
+
+
+def _load_draft3(path: Path, raw: dict[str, Any], registry: ComponentRegistry) -> tuple[ReportDocument, ...]:
     source = str(path)
     from .contracts import validate_schema
 
     validate_schema(raw, "report.schema.json", source)
-    report_id = raw["report_id"]
     # The shared frame may live one directory above the report folder, as in
     # the draft-3 fixture. References may not climb further than that parent.
     root = path.resolve().parent.parent
-    frame_path = resolve_under(path.parent, raw["frame"], source=source, pointer="/frame", root=root)
+    frame_path = _report_card(path, raw, "frame", root)
     frame, frame_raw = load_frame(frame_path)
-    catalog = load_catalog(resolve_under(path.parent, raw["formats"], source=source, pointer="/formats", root=root), registry)
+    catalog = load_catalog(_report_card(path, raw, "formats", root), registry)
     ruler_raw = raw["ruler"]
     ruler = RulerSpec(float(ruler_raw["step"]), float(ruler_raw["major"]), float(ruler_raw["minor_length"]), float(ruler_raw["major_length"]))
+    layouts = {}
+    publication = []
+    by_path = {}
+    for key, spec in raw["sources"].items():
+        if spec["kind"] == "publication_yaml":
+            yaml_path = resolve_under(path.parent, spec["card"], source=source, pointer=f"/sources/{key}/card")
+            publication.append((key, yaml_path, spec))
+            continue
+        loader = CARD_LOADERS.get(spec["kind"])
+        if loader is not None:
+            card = resolve_under(path.parent, spec["card"], source=source, pointer=f"/sources/{key}/card")
+            identity = (spec["kind"], card)
+            if identity not in by_path:
+                by_path[identity] = loader(card, frame)
+            layouts[key] = by_path[identity]
+    if publication:
+        from .publication_source import load_publication_sources
+
+        layouts.update(load_publication_sources(publication))
+    if "pages" not in raw:
+        return (_document(raw, raw, "/blocks", source, catalog, registry, frame, frame_raw, ruler, layouts),)
+    return tuple(
+        _document(raw, page, f"/pages/{index}/blocks", source, catalog, registry, frame, frame_raw, ruler, layouts)
+        for index, page in enumerate(raw["pages"])
+    )
+
+
+def _document(raw, page, pointer, source, catalog, registry, frame, frame_raw, ruler, layouts):
+    report_id = raw["report_id"]
     seen: set[str] = set()
     excerpts: dict[str, dict[str, Any]] = {}
-    blocks_raw = raw["blocks"]
     blocks = []
     tree = []
-    for index, block in enumerate(blocks_raw):
+    for index, block in enumerate(page["blocks"]):
         component, node = _block(
-            block, f"/blocks/{index}", report_id, catalog, registry, raw["sources"], seen, excerpts, source,
+            block, f"{pointer}/{index}", report_id, catalog, registry, raw["sources"], seen, excerpts, source, layouts,
         )
         blocks.append(component)
         tree.append(node)
     return ReportDocument(
         schema=DRAFT3,
         report_id=report_id,
-        title=raw["title"],
+        title=page["title"],
         source=source,
         frame=frame,
         frame_raw=frame_raw,
@@ -133,10 +181,11 @@ def _load_draft3(path: Path, raw: dict[str, Any], registry: ComponentRegistry) -
         sources=raw["sources"],
         excerpts=excerpts,
         font_card=raw.get("fonts"),
+        book_title=raw["title"] if "pages" in raw else None,
     )
 
 
-def _block(raw, pointer, report_id, catalog: FormatCatalog, registry, sources, seen, excerpts, source):
+def _block(raw, pointer, report_id, catalog: FormatCatalog, registry, sources, seen, excerpts, source, layouts):
     cid = raw.get("cid")
     kind = raw.get("type")
     if not isinstance(cid, str) or not _CID.fullmatch(cid) or len(cid) > 4:
@@ -199,7 +248,7 @@ def _block(raw, pointer, report_id, catalog: FormatCatalog, registry, sources, s
             for block_index, block in enumerate(child["blocks"]):
                 component, node = _block(
                     block, f"{pointer}/children/{index}/blocks/{block_index}",
-                    report_id, catalog, registry, sources, seen, excerpts, source,
+                    report_id, catalog, registry, sources, seen, excerpts, source, layouts,
                 )
                 built.append(component)
                 child_nodes.append(node)
@@ -237,7 +286,10 @@ def _block(raw, pointer, report_id, catalog: FormatCatalog, registry, sources, s
                 actual=source_id,
             ),))
         spec = sources[source_id]
-        content = FigureContent(source_id, spec["kind"], float(spec["r"]))
+        if source_id in layouts:
+            content = FigureContent(source_id, spec["kind"], layout=layouts[source_id], view=spec["view"])
+        else:
+            content = FigureContent(source_id, spec["kind"], float(spec["r"]))
         node = SourceNode(cid, kind, source=source_id, format_id=card.ref.format_id)
         excerpts[cid] = {
             "format": catalog.raw(card.ref.format_id),
@@ -247,7 +299,19 @@ def _block(raw, pointer, report_id, catalog: FormatCatalog, registry, sources, s
         }
         return registration.component(identity, content, card), node
     if kind == "table":
-        content = TableContent(tuple(raw["header"]), tuple(tuple(row) for row in raw["rows"]))
+        rows = raw["rows"]
+        if isinstance(rows, dict):
+            layout = layouts.get(rows["source"])
+            if layout is None:
+                raise ReportFailure((Diagnostic(
+                    "REPORT_FIGURE_SOURCE", "A figure table needs a card-backed source.",
+                    report_id=report_id, cid=cid, pointer=f"{pointer}/rows/source", actual=rows["source"],
+                ),))
+            if "axis_sides" in rows:
+                rows = layout.axis_rows(rows["axis_sides"])
+            else:
+                rows = layout.dimensions(rows["components"])
+        content = TableContent(tuple(raw["header"]), tuple(tuple(row) for row in rows))
         node = SourceNode(cid, kind, header=content.header, rows=content.rows, format_id=card.ref.format_id)
     elif kind == "divider":
         content = DividerContent()

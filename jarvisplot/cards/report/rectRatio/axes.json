@@ -1,0 +1,45 @@
+{
+  "schema": "jarvisplot.report/flow-draft-3",
+  "report_id": "rectRatioSides",
+  "title": "Frame and ticks",
+  "frame": "../a4-frame.json",
+  "formats": "../report-components/catalog.json",
+  "ruler": {"step": 5, "major": 25, "minor_length": 1.55, "major_length": 3.6},
+  "sources": {
+    "final": {"kind": "rectRatio", "card": "rectRatio.json", "view": "artwork"},
+    "grid": {"kind": "rectRatio", "card": "rectRatio.json", "view": "sides"}
+  },
+  "blocks": [
+    {"cid": "L01", "type": "label", "text": "FIGURE STANDARDS    /    02      +      PUBLICATION    /    6 COL"},
+    {"cid": "H101", "type": "heading_1", "text": "Frame and ticks"},
+    {"cid": "P01", "type": "paragraph", "text": "Two panels share the mass scale. Each panel controls its four frame edges, tick marks and labels."},
+    {"cid": "CL01", "type": "columns", "children": [
+      {"blocks": [
+        {"cid": "H301", "type": "heading_3", "text": "A    /    Final artwork"},
+        {"cid": "FG01", "type": "figure", "source": "final"},
+        {"cid": "CP01", "type": "caption", "text": "The two facing edges share a 3 pt gutter. Inward ticks leave the gap clear."}
+      ]},
+      {"blocks": [
+        {"cid": "H302", "type": "heading_3", "text": "B    /    Side identifiers"},
+        {"cid": "FG02", "type": "figure", "source": "grid"},
+        {"cid": "CP02", "type": "caption", "text": "Top and bottom follow the X scale. Left and right follow the Y scale. Each side has its own settings."}
+      ]}
+    ]},
+    {"cid": "D01", "type": "divider"},
+    {"cid": "H201", "type": "heading_2", "text": "Side settings"},
+    {"cid": "TB01", "type": "table", "format": "table.axes",
+      "header": ["Side ID", "Scale", "Frame (pt)", "Major (pt)", "Minor (pt)", "Labels (pt)"],
+      "rows": {"source": "final", "axis_sides": ["AX01", "RA01"]}},
+    {"cid": "D02", "type": "divider"},
+    {"cid": "CL02", "type": "columns", "children": [
+      {"blocks": [
+        {"cid": "H303", "type": "heading_3", "text": "Reading tick lengths"},
+        {"cid": "P02", "type": "paragraph", "text": "For a 4 pt tick, in draws 4 pt inside the panel and out draws 4 pt outside. The inout setting draws 2 pt on each side."}
+      ]},
+      {"blocks": [
+        {"cid": "H304", "type": "heading_3", "text": "Editing a side"},
+        {"cid": "P03", "type": "paragraph", "text": "Edit the sides field on AX01 or RA01. Each row uses the same settings as the figures above. Print at 100%."}
+      ]}
+    ]}
+  ]
+}

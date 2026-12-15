@@ -68,6 +68,8 @@ def apply_axis_title(fig, ax, name):
     for field in fields:
         headings[field], positioned = axis_heading_text(fig, ax, config, field)
         manual = manual or positioned
+    if getattr(fig, "_style_family", "") == "publication_2x1":
+        fig._axis_headings[name] = headings
     if manual:
         return  # Authored coordinates take precedence over automatic layout.
     if "subtitle" not in headings:

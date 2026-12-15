@@ -54,7 +54,8 @@ def _raster(fonts, block: Any) -> bytes:
             "REPORT_OUTPUT",
             "Figure PNG export needs PyMuPDF. Install Jarvis-PLOT with the report extra.",
         ),)) from exc
-    document = fitz.open(stream=buffer.getvalue(), filetype="pdf")
+    from ..vector_source import place_vectors
+    document = fitz.open(stream=place_vectors(pdf, buffer.getvalue()), filetype="pdf")
     try:
         pixmap = document[0].get_pixmap(matrix=fitz.Matrix(FIGURE_PNG_SCALE, FIGURE_PNG_SCALE), alpha=False)
     finally:

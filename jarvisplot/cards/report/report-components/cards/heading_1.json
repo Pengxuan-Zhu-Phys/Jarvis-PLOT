@@ -3,8 +3,9 @@
   "type": "heading_1",
   "style": {
     "font": "Title",
-    "size": 29,
+    "size": 25,
     "line_height": 45,
+    "offset": [0, 10],
     "color": "#132349",
     "right_inset": 0
   }

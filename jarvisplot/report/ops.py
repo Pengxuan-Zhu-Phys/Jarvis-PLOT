@@ -21,6 +21,7 @@ class TextOp:
     role: str = "mark"
     registered: str | None = None
     card_pointer: str | None = None
+    vertical: bool = False  # Rotate 90 degrees counterclockwise around (x, y).
 
 
 @dataclass(frozen=True)
@@ -72,6 +73,16 @@ class CircleOp:
 
 
 @dataclass(frozen=True)
+class PDFOp:
+    content: bytes
+    x: float
+    y: float
+    w: float
+    h: float
+    role: str = "vector_figure"
+
+
+@dataclass(frozen=True)
 class ImageOp:
     path: str
     x: float
@@ -98,7 +109,7 @@ class AlphaOp:
     role: str = "mark"
 
 
-Operation = TextOp | LineOp | RectOp | PathOp | CircleOp | ImageOp | ClipOp | AlphaOp
+Operation = PDFOp | TextOp | LineOp | RectOp | PathOp | CircleOp | ImageOp | ClipOp | AlphaOp
 
 # Data marks may cross a declared viewport. Everything else must fit its region.
 DATA_ROLES = frozenset({"series", "data"})

@@ -60,7 +60,9 @@ def build_manual(spec_path: Path, out: Path, *, cid: str | None = None) -> dict[
     pdf.setAuthor("Jarvis-PLOT")
     paint_pages(pdf, pages, plan.frame, plan.fonts, plan)
     pdf.save()
-    manual_bytes = buffer.getvalue()
+    from .vector_source import place_vectors
+
+    manual_bytes = place_vectors(pdf, buffer.getvalue())
     payload = {
         "index": index,
         "sheets": [{"id": page.key, "occurrences": page.records} for page in pages],

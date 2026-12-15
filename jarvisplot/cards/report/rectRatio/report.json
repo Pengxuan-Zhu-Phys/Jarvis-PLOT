@@ -1,0 +1,44 @@
+{
+  "schema": "jarvisplot.report/flow-draft-3",
+  "report_id": "rectRatio",
+  "title": "Spectrum and ratio",
+  "frame": "../a4-frame.json",
+  "formats": "../report-components/catalog.json",
+  "ruler": {"step": 5, "major": 25, "minor_length": 1.55, "major_length": 3.6},
+  "sources": {
+    "final": {"kind": "rectRatio", "card": "rectRatio.json", "view": "artwork"},
+    "grid": {"kind": "rectRatio", "card": "rectRatio.json", "view": "grid"}
+  },
+  "blocks": [
+    {"cid": "L01", "type": "label", "text": "FIGURE STANDARDS    /    01      +      PUBLICATION    /    6 COL"},
+    {"cid": "H101", "type": "heading_1", "text": "Spectrum and ratio"},
+    {"cid": "P01", "type": "paragraph", "text": "Both views use the same rectRatio card and simulated events. Print on A4 at 100% for actual size."},
+    {"cid": "CL01", "type": "columns", "children": [
+      {"blocks": [
+        {"cid": "H301", "type": "heading_3", "text": "A    /    Final artwork"},
+        {"cid": "FG01", "type": "figure", "source": "final"},
+        {"cid": "CP01", "type": "caption", "text": "The lower panel divides each bin count by the model prediction. The dashed line marks a ratio of one."}
+      ]},
+      {"blocks": [
+        {"cid": "H302", "type": "heading_3", "text": "B    /    Design mode"},
+        {"cid": "FG02", "type": "figure", "source": "grid"},
+        {"cid": "CP02", "type": "caption", "text": "Each cell measures 5 × 5 pt. Gold marks the 3 pt gutter. Components with the same origin share a tag."}
+      ]}
+    ]},
+    {"cid": "D01", "type": "divider"},
+    {"cid": "H201", "type": "heading_2", "text": "Component dimensions"},
+    {"cid": "CL02", "type": "columns", "children": [
+      {"blocks": [
+        {"cid": "L02", "type": "label", "text": "FRAME    /    MAIN PANEL    /    SHARED X"},
+        {"cid": "TB01", "type": "table", "format": "table.compact", "header": ["Component", "X, Y  (grid)", "W × H  (grid)"],
+          "rows": {"source": "final", "components": ["FG01", "FT01", "BR01", "IC01", "CR01", "AX01", "DT01", "YL01", "YG01", "YT01", "YN01", "XL01", "XG01", "XT01", "XN01"]}}
+      ]},
+      {"blocks": [
+        {"cid": "L03", "type": "label", "text": "RATIO PANEL    /    LEGEND    /    ITEMS"},
+        {"cid": "TB02", "type": "table", "format": "table.compact", "header": ["Component", "X, Y  (grid)", "W × H  (grid)"],
+          "rows": {"source": "final", "components": ["RA01", "RD01", "RL01", "RG01", "RT01", "RN01", "LG01", "LI01", "LS01", "LT01", "LI02", "LS02", "LT02", "LI03", "LS03", "LT03"]}}
+      ]}
+    ]},
+    {"cid": "CP03", "type": "caption", "text": "One column holds 8 cells and one row holds 6, so 1C4 × 1R3 spans 12 × 9 cells. Add +G for a trailing gutter. Offsets start at the parent’s grid origin. LG01 sets this origin 1 pt from the left and 3 pt from the top."}
+  ]
+}

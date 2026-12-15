@@ -16,7 +16,7 @@ from .export import card_source, export_documents, layout_records, publish_bytes
 from .figures import AnalyticalFigures
 from .fonts import load_font_book
 from .layout import layout_blocks, make_context
-from .load import ReportDocument, load_report
+from .load import ReportDocument, load_report, load_reports
 from .page_layout import PageBook, compose_page, load_page_book, make_env
 from .resources import fixture_root
 
@@ -62,16 +62,27 @@ def prepare(path: Path, *, targets: tuple[str, ...] = ("print", "design")) -> La
     targets. A print-only request does not compose hidden guides.
     """
     try:
-        return _prepare(path, targets)
+        return _prepare(load_report(path), targets, 1, 1)
     except ReportFailure as exc:
         target = targets[0] if len(targets) == 1 else "both"
         raise ReportFailure(tuple(replace(d, target=d.target or target) for d in exc.diagnostics)) from exc
 
 
-def _prepare(path, targets):
+def _prepare_pages(path, targets):
+    try:
+        documents = load_reports(path)
+        return tuple(
+            _prepare(document, targets, index, len(documents))
+            for index, document in enumerate(documents, 1)
+        )
+    except ReportFailure as exc:
+        target = targets[0] if len(targets) == 1 else "both"
+        raise ReportFailure(tuple(replace(d, target=d.target or target) for d in exc.diagnostics)) from exc
+
+
+def _prepare(document, targets, index, total):
     from .validate import LayoutValidator, measured_blocks
 
-    document = load_report(path)
     fonts = _fonts_for(document)
     context = make_context(document.frame, fonts, AnalyticalFigures(), document.report_id, document.ruler)
     blocks = measured_blocks(layout_blocks(document.blocks, context), fonts)
@@ -80,7 +91,7 @@ def _prepare(path, targets):
         raise ReportFailure(diagnostics)
     page = load_page_book(document.frame, report_id=document.report_id)
     guides = "design" in targets
-    env = make_env(page, document.frame, fonts, document.ruler, 1, 1)
+    env = make_env(page, document.frame, fonts, document.ruler, index, total)
     sheet = compose_page(page, env, blocks, guides=guides, report_id=document.report_id)
 
     return LayoutPlan(
@@ -115,53 +126,79 @@ def _freeze(blocks) -> tuple[Any, ...]:
 def build_report(path: Path, out: Path, *, design: bool = False, both: bool = False) -> dict[str, Any]:
     """Publish print and, when requested, design PDFs plus the body export."""
     targets = resolve_targets(design=design, both=both)
-    plan = prepare(path, targets=targets)
-    from .render.pdf import render_pdf
-
-    payloads: dict[Path, bytes] = {}
-    written = []
-    for flag in (True if target == "design" else False for target in targets):
-        name = "JarvisPLOT-Flow-Design.pdf" if flag else "JarvisPLOT-Flow-Print.pdf"
-        title = f"{plan.document.title} / {'Design' if flag else 'Print'}"
-        payloads[out / name] = render_pdf(plan, design=flag, title=title, bookmarks=True)
-        written.append(name)
-    for name, data in export_documents(plan.document, plan.blocks, plan.fonts).items():
-        payloads[out / name] = data
-        written.append(name)
-    page_data = [_occurrence_record(item) for item in plan.sheet.occurrences]
-    payloads[out / "page.layout.json"] = (json.dumps(page_data, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
-    written.append("page.layout.json")
+    plans = _prepare_pages(path, targets)
+    first = plans[0]
+    from .render.pdf import render_pdf, render_pages
     from .render.png import figure_pngs
 
-    for name, data in figure_pngs(plan).items():
+    payloads: dict[Path, bytes] = {}
+    for target in targets:
+        label = target.capitalize()
+        name = f"JarvisPLOT-Flow-{label}.pdf"
+        if first.document.book_title:
+            data = render_pages(plans, design=target == "design", title=first.document.book_title)
+        else:
+            title = f"{first.document.title} / {label}"
+            data = render_pdf(first, design=target == "design", title=title, bookmarks=True)
         payloads[out / name] = data
-        written.append(name)
+    for index, plan in enumerate(plans, 1):
+        directory = out / "pages" / f"{index:02d}" if plan.document.book_title else out
+        assets = export_documents(plan.document, plan.blocks, plan.fonts)
+        page_data = [_occurrence_record(item) for item in plan.sheet.occurrences]
+        assets["page.layout.json"] = (json.dumps(page_data, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+        assets.update(figure_pngs(plan))
+        payloads.update({directory / name: data for name, data in assets.items()})
     publish_bytes(payloads)
-    return {
-        "report_id": plan.report_id,
-        "outputs": written,
-        "blocks": len(plan.blocks),
+    result = {
+        "report_id": first.report_id,
+        "outputs": [str(path.relative_to(out)) for path in payloads],
+        "blocks": sum(len(plan.blocks) for plan in plans),
         "targets": list(targets),
         "directory": str(out),
     }
+    if first.document.book_title:
+        result["pages"] = len(plans)
+    return result
 
 
 def validate_report(path: Path, *, design: bool = False, both: bool = False) -> dict[str, Any]:
     targets = resolve_targets(design=design, both=both)
-    plan = prepare(path, targets=targets)
-    return {
+    plans = _prepare_pages(path, targets)
+    first = plans[0]
+    result = {
         "ok": True,
-        "report_id": plan.report_id,
-        "schema": plan.document.schema,
-        "blocks": len(plan.blocks),
-        "page_components": len(plan.page.nodes),
+        "report_id": first.report_id,
+        "schema": first.document.schema,
+        "blocks": sum(len(plan.blocks) for plan in plans),
+        "page_components": len(first.page.nodes),
         "targets": list(targets),
     }
+    if first.document.book_title:
+        result["pages"] = len(plans)
+    return result
 
 
 def inspect_report(path: Path, *, design: bool = False, both: bool = False) -> dict[str, Any]:
     targets = resolve_targets(design=design, both=both)
-    plan = prepare(path, targets=targets)
+    plans = _prepare_pages(path, targets)
+    result = _inspect_sheet(plans[0], targets)
+    if plans[0].document.book_title:
+        pages = [_inspect_sheet(plan, targets) for plan in plans]
+        result["pages"] = [
+            {"sheet": number, "title": plan.document.title, "blocks": sheet["blocks"],
+             "occurrences": sheet["occurrences"]}
+            for number, (plan, sheet) in enumerate(zip(plans, pages), 1)
+        ]
+        result["blocks"] = [
+            {**block, "sheet": page["sheet"]}
+            for page in result["pages"] for block in page["blocks"]
+        ]
+        result["occurrences"] = [item for page in pages for item in page["occurrences"]]
+        result["repeated_sheet"] = []
+    return result
+
+
+def _inspect_sheet(plan, targets):
     origins = {block.cid: block.measured.card.origin for block in plan.blocks}
     inspected_blocks = []
     for record in layout_records(plan.blocks, plan.fonts):

@@ -1,0 +1,93 @@
+{
+  "Publication": {
+    "rows": 6,
+    "components": {
+      "AX01": {
+        "kind": "panel",
+        "axis": "ax",
+        "x": "C1.6",
+        "y": "R0.4",
+        "w": "3C1",
+        "h": "3R2",
+        "sides": {
+          "bottom": {
+            "labels": {
+              "visible": false
+            }
+          },
+          "left": {
+            "labels": {
+              "visible": false
+            }
+          }
+        }
+      },
+      "ML01": {
+        "kind": "panel",
+        "axis": "axl",
+        "x": "C0.7",
+        "y": "R0.4",
+        "w": "0C6",
+        "h": "3R2",
+        "share_y": "ax",
+        "sides": {
+          "bottom": {
+            "labels": {
+              "visible": false
+            }
+          }
+        }
+      },
+      "MB01": {
+        "kind": "panel",
+        "axis": "axb",
+        "x": "C1.6",
+        "y": "R4.0",
+        "w": "3C1",
+        "h": "1R0",
+        "share_x": "ax",
+        "sides": {
+          "left": {
+            "labels": {
+              "visible": false
+            }
+          }
+        }
+      },
+      "CB01": {
+        "kind": "colorbar",
+        "axis": "axc",
+        "x": "C5.0",
+        "y": "R0.4",
+        "w": "0C1",
+        "h": "3R2"
+      }
+    },
+    "horizontal": {
+      "CB01": {
+        "x": "C0.7",
+        "y": "R5.0",
+        "w": "4C7",
+        "h": "0R1"
+      },
+      "AX01": {
+        "h": "2R2"
+      },
+      "ML01": {
+        "h": "2R2"
+      },
+      "MB01": {
+        "y": "R3.0"
+      }
+    }
+  },
+  "Debug": {},
+  "Style": {
+    "scatter": {
+      "marker": "o",
+      "linewidths": 0,
+      "s": 7,
+      "zorder": 3
+    }
+  }
+}

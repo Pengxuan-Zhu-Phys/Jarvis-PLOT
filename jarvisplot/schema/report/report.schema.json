@@ -58,47 +58,102 @@
         "minLength": 1
       },
       "additionalProperties": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "enum": [
-              "scan",
-              "contours"
-            ]
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "scan",
+                  "contours"
+                ]
+              },
+              "r": {
+                "type": "number",
+                "exclusiveMinimum": -1,
+                "exclusiveMaximum": 1
+              }
+            },
+            "required": [
+              "kind",
+              "r"
+            ],
+            "additionalProperties": false
           },
-          "r": {
-            "type": "number",
-            "exclusiveMinimum": -1,
-            "exclusiveMaximum": 1
+          {
+            "type": "object",
+            "properties": {
+              "kind": {"const": "publication_yaml"},
+              "card": {"type": "string", "minLength": 1, "pattern": "[.]ya?ml$"},
+              "figure": {"type": "string", "minLength": 1},
+              "view": {"enum": ["artwork", "grid", "components"]},
+              "orientation": {"enum": ["horizontal", "vertical"]}
+            },
+            "required": ["kind", "card", "figure", "view"],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {"const": "publication_pdf"},
+              "card": {"type": "string", "minLength": 1, "pattern": "[.]pdf$"},
+              "view": {"enum": ["artwork", "grid"]}
+            },
+            "required": ["kind", "card", "view"],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "rectRatio"
+              },
+              "card": {
+                "type": "string",
+                "minLength": 1
+              },
+              "view": {
+                "enum": [
+                  "artwork",
+                  "grid",
+                  "sides"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "card",
+              "view"
+            ],
+            "additionalProperties": false
           }
-        },
-        "required": [
-          "kind",
-          "r"
-        ],
-        "additionalProperties": false
+        ]
       }
     },
-    "blocks": {
+    "blocks": {"$ref": "#/$defs/blocks"},
+    "pages": {
       "type": "array",
       "minItems": 1,
       "items": {
-        "$ref": "#/$defs/block"
+        "type": "object",
+        "properties": {
+          "title": {"type": "string", "minLength": 1},
+          "blocks": {"$ref": "#/$defs/blocks"}
+        },
+        "required": ["title", "blocks"],
+        "additionalProperties": false
       }
     }
   },
-  "required": [
-    "schema",
-    "report_id",
-    "title",
-    "frame",
-    "formats",
-    "ruler",
-    "sources",
-    "blocks"
-  ],
+  "required": ["schema", "report_id", "title", "frame", "formats", "ruler", "sources"],
+  "oneOf": [{"required": ["blocks"]}, {"required": ["pages"]}],
   "additionalProperties": false,
   "$defs": {
+    "blocks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/block"}
+    },
     "block": {
       "oneOf": [
         {
@@ -225,15 +280,65 @@
               }
             },
             "rows": {
-              "type": "array",
-              "minItems": 1,
-              "items": {
-                "type": "array",
-                "minItems": 1,
-                "items": {
-                  "type": "string"
+              "oneOf": [
+                {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "components": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "uniqueItems": true
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "components"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "axis_sides": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "uniqueItems": true
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "axis_sides"
+                  ],
+                  "additionalProperties": false
                 }
-              }
+              ]
             }
           },
           "required": [

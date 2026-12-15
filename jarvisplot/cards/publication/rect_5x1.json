@@ -1,0 +1,123 @@
+{
+  "Publication": {
+    "rows": 12,
+    "components": {
+      "AX01": {
+        "kind": "panel",
+        "axis": "ax0",
+        "x": "C0.7",
+        "y": "R1.0",
+        "w": "4C7",
+        "h": "2R0",
+        "sides": {
+          "bottom": {
+            "labels": {
+              "visible": false
+            }
+          }
+        }
+      },
+      "AX02": {
+        "kind": "panel",
+        "axis": "ax1",
+        "x": "C0.7",
+        "y": "R3.0",
+        "w": "4C7",
+        "h": "2R0",
+        "share_x": "ax0",
+        "sides": {
+          "bottom": {
+            "labels": {
+              "visible": false
+            }
+          }
+        },
+        "settings": {
+          "ticks": {
+            "y": {
+              "prune": "upper"
+            }
+          }
+        }
+      },
+      "AX03": {
+        "kind": "panel",
+        "axis": "ax2",
+        "x": "C0.7",
+        "y": "R5.0",
+        "w": "4C7",
+        "h": "2R0",
+        "share_x": "ax0",
+        "sides": {
+          "bottom": {
+            "labels": {
+              "visible": false
+            }
+          }
+        },
+        "settings": {
+          "ticks": {
+            "y": {
+              "prune": "upper"
+            }
+          }
+        }
+      },
+      "AX04": {
+        "kind": "panel",
+        "axis": "ax3",
+        "x": "C0.7",
+        "y": "R7.0",
+        "w": "4C7",
+        "h": "2R0",
+        "share_x": "ax0",
+        "sides": {
+          "bottom": {
+            "labels": {
+              "visible": false
+            }
+          }
+        },
+        "settings": {
+          "ticks": {
+            "y": {
+              "prune": "upper"
+            }
+          }
+        }
+      },
+      "AX05": {
+        "kind": "panel",
+        "axis": "ax4",
+        "x": "C0.7",
+        "y": "R9.0",
+        "w": "4C7",
+        "h": "2R0",
+        "share_x": "ax0",
+        "sides": {
+          "bottom": {
+            "labels": {
+              "visible": true
+            }
+          }
+        },
+        "settings": {
+          "ticks": {
+            "y": {
+              "prune": "upper"
+            }
+          }
+        }
+      }
+    }
+  },
+  "Debug": {},
+  "Style": {
+    "scatter": {
+      "marker": "o",
+      "linewidths": 0,
+      "s": 7,
+      "zorder": 3
+    }
+  }
+}

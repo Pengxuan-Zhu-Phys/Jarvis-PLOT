@@ -15,7 +15,7 @@ import math
 from dataclasses import dataclass
 from typing import Any
 
-from .ops import AlphaOp, CircleOp, ClipOp, ImageOp, LineOp, PathOp, RectOp, TextOp, DATA_ROLES, VIEWPORT_ROLE
+from .ops import AlphaOp, CircleOp, ClipOp, PDFOp, ImageOp, LineOp, PathOp, RectOp, TextOp, DATA_ROLES, VIEWPORT_ROLE
 
 TOLERANCE = 1e-6
 # ReportLab's default miter limit. Joins are included up to this cap.
@@ -191,7 +191,7 @@ def _bounds(operation: Any, fonts) -> Box | None | str:
         return Box(operation.cx - reach, operation.cy - reach, reach * 2, reach * 2)
     if isinstance(operation, PathOp):
         return _path_bounds(operation)
-    if isinstance(operation, ImageOp):
+    if isinstance(operation, (ImageOp, PDFOp)):
         if operation.w < -TOLERANCE or operation.h < -TOLERANCE:
             return "unknown"
         return Box(operation.x, operation.y, operation.w, operation.h)
@@ -210,6 +210,8 @@ def _text_bounds(operation: TextOp, fonts) -> Box | None | str:
     ascent = fonts.ascent_of(operation.font, operation.size, registered=operation.registered)
     top = operation.y + ascent - ymax
     bottom = operation.y + ascent - ymin
+    if operation.vertical:
+        return Box(operation.x + ascent - ymax, operation.y - xmax, ymax - ymin, xmax - xmin)
     return Box(operation.x + xmin, top, max(0.0, xmax - xmin), max(0.0, bottom - top))
 
 

@@ -1,0 +1,24 @@
+{
+  "Publication": {
+    "rows": 6,
+    "components": {
+      "TR01": {
+        "kind": "triangle",
+        "axis": "axtri",
+        "x": "C1.2",
+        "y": "R0.6",
+        "w": "3C5",
+        "h": "4R0"
+      }
+    }
+  },
+  "Debug": {},
+  "Style": {
+    "scatter": {
+      "marker": "o",
+      "linewidths": 0,
+      "s": 7,
+      "zorder": 3
+    }
+  }
+}

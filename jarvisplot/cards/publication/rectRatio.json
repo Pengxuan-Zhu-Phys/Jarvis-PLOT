@@ -1,0 +1,63 @@
+{
+  "Publication": {
+    "rows": 6,
+    "components": {
+      "AX01": {
+        "kind": "panel",
+        "axis": "ax",
+        "x": "C0.7",
+        "y": "R0.4",
+        "w": "4C7",
+        "h": "3R2",
+        "sides": {
+          "bottom": {
+            "labels": {
+              "visible": false
+            }
+          }
+        }
+      },
+      "RA01": {
+        "kind": "panel",
+        "axis": "axr",
+        "x": "C0.7",
+        "y": "R4.0",
+        "w": "4C7",
+        "h": "1R1",
+        "share_x": "ax",
+        "references": [
+          {
+            "axis": "y",
+            "value": 1,
+            "color": "#194CE0",
+            "linewidth": 0.65,
+            "linestyle": "--"
+          }
+        ],
+        "grid": {
+          "y": {
+            "major": {
+              "visible": false
+            }
+          }
+        },
+        "settings": {
+          "ticks": {
+            "y": {
+              "prune": "upper"
+            }
+          }
+        }
+      }
+    }
+  },
+  "Debug": {},
+  "Style": {
+    "scatter": {
+      "marker": "o",
+      "linewidths": 0,
+      "s": 7,
+      "zorder": 3
+    }
+  }
+}

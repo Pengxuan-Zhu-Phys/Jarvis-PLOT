@@ -59,5 +59,15 @@
     },
     "pie": {
         "swiss_column": "&JP/jarvisplot/cards/pie/swiss_column.json"
+    },
+    "publication_2x1": {
+        "rect": "&JP/jarvisplot/cards/publication/rect.json",
+        "rectRatio": "&JP/jarvisplot/cards/publication/rectRatio.json",
+        "rectcmap": "&JP/jarvisplot/cards/publication/rectcmap.json",
+        "rectMarginal": "&JP/jarvisplot/cards/publication/rectMarginal.json",
+        "rect_5x1": "&JP/jarvisplot/cards/publication/rect_5x1.json",
+        "dynesty_runplot": "&JP/jarvisplot/cards/publication/dynesty_runplot.json",
+        "Ternary": "&JP/jarvisplot/cards/publication/Ternary.json",
+        "TernaryCmap": "&JP/jarvisplot/cards/publication/TernaryCmap.json"
     }
 }

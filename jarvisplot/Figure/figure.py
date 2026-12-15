@@ -409,7 +409,7 @@ class Figure:
             )
         family, selected, bundle = resolve_style_bundle_payload(self.jpstyles, value)
         self._style_family = family
-        self._paper_ticks = family.startswith("a4paper_")
+        self._paper_ticks = family.startswith("a4paper_") or family == "publication_2x1"
         from ..web_style import (WEB_FAMILIES, WEB_RIGHT_AXIS, apply_web_appearance, apply_web_fonts,
                                  apply_web_preset, apply_web_preset_appearance, size_web_card)
 
@@ -695,6 +695,11 @@ class Figure:
             adapter.status = 'configured'
             self.axes["axtri"] = adapter
         
+        if "publication" in (getattr(self, "_geometry", None) or {}):
+            from .publication.render import triangle
+
+            triangle(self, self.axtri.ax)
+            return
         self.axtri.plot(
             x=[0.5, 1.0, 0.5, 0.0, 0.5], 
             y=[0.0, 0.0, 1.0, 0.0, 0.0],
@@ -1009,8 +1014,11 @@ class Figure:
             )
             mappable.set_array([])
 
+        color_options = {}
+        if "publication" in (getattr(self, "_geometry", None) or {}):
+            color_options["extend"] = self.frame[name]["extend"]
         if not is_h:
-            cbar = self.fig.colorbar(mappable, cax=axc_obj)
+            cbar = self.fig.colorbar(mappable, cax=axc_obj, **color_options)
             cbar.minorticks_on()
             if axc_obj._cb.get("vmin") is not None and axc_obj._cb.get("vmax") is not None:
                 axc_obj.set_ylim(axc_obj._cb["vmin"], axc_obj._cb["vmax"])
@@ -1022,7 +1030,7 @@ class Figure:
                 axc_obj.yaxis.set_minor_locator(AutoMinorLocator())
             self._apply_axc_tick_config(name, axc_obj)
         else:
-            cbar = self.fig.colorbar(mappable, cax=axc_obj, orientation="horizontal")
+            cbar = self.fig.colorbar(mappable, cax=axc_obj, orientation="horizontal", **color_options)
             cbar.minorticks_on()
             if axc_obj._cb.get("vmin") is not None and axc_obj._cb.get("vmax") is not None:
                 axc_obj.set_xlim(axc_obj._cb["vmin"], axc_obj._cb["vmax"])
@@ -1034,6 +1042,10 @@ class Figure:
                 axc_obj.xaxis.set_minor_locator(AutoMinorLocator())
             self._apply_axc_tick_config(name, axc_obj)
 
+        if "publication" in (getattr(self, "_geometry", None) or {}):
+            outline = self.frame[name]["outline"]
+            cbar.outline.set_edgecolor(outline["color"])
+            cbar.outline.set_linewidth(outline["width"])
         if self.logger:
             self.logger.debug(f"Finalized colorbar axes -> {name}")
         if getattr(self, '_web_rect', False):
@@ -1328,7 +1340,7 @@ class Figure:
         from contextlib import nullcontext
 
         interaction = getattr(self, '_interaction_payload', None)
-        fixed_canvas = interaction is not None or 'width_px' in (getattr(self, '_geometry', None) or {})
+        fixed_canvas = "publication" in (getattr(self, "_geometry", None) or {}) or interaction is not None or 'width_px' in (getattr(self, '_geometry', None) or {})
         log = self.logger
         if log is None:
             from loguru import logger as log
@@ -1421,6 +1433,11 @@ class Figure:
         card = getattr(self, '_font_card', None)
         with mpl.rc_context(rc_font_settings(card) if card is not None else {}):
             self._render()
+            publication = "publication" in (getattr(self, "_geometry", None) or {})
+            if publication:
+                from .publication.render import decorate, validate
+
+                decorate(self)
             if card is not None:
                 self.fig._jarvis_axes = self.axes
                 pin_figure_fonts(self.fig, self.frame, card)
@@ -1428,6 +1445,8 @@ class Figure:
                 from .web_rect_runtime import finalize_web_rect
 
                 finalize_web_rect(self)
+            elif publication:
+                validate(self)
             elif getattr(self, "_pie_input", None) is None:
                 fit_axis_headings(self)
 
@@ -1498,6 +1517,8 @@ class Figure:
                 try:
                     self._finalize_axc(name)
                 except Exception as e:
+                    if "publication" in (getattr(self, "_geometry", None) or {}):
+                        raise
                     if self.logger:
                         self.logger.warning(f"Colorbar finalize failed on '{name}': {e}")
 

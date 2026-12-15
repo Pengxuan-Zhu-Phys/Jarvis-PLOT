@@ -60,6 +60,10 @@ def resolve_style_bundle_payload(jpstyles: Mapping[str, Any], value) -> Tuple[st
     else:
         raise TypeError("Style tokens must contain one family or family+variant")
 
+    if family_name == "publication_2x1":
+        from .publication.cards import compile_card
+
+        bundle = compile_card(bundle)
     return family_name, variant_name, deepcopy(bundle)
 
 

@@ -9,7 +9,7 @@ from __future__ import annotations
 from io import BytesIO
 from typing import Any
 
-from ..ops import AlphaOp, CircleOp, ClipOp, ImageOp, LineOp, PathOp, RectOp, TextOp
+from ..ops import AlphaOp, CircleOp, ClipOp, PDFOp, ImageOp, LineOp, PathOp, RectOp, TextOp
 
 
 def render_pdf(plan, *, design: bool, title: str, bookmarks: bool = True, full_frame: bool = False, manual: str | None = None) -> bytes:
@@ -23,10 +23,34 @@ def render_pdf(plan, *, design: bool, title: str, bookmarks: bool = True, full_f
     paint_sheet(pdf, plan, design=design, bookmarks=bookmarks, full_frame=full_frame, manual=manual)
     pdf.showPage()
     pdf.save()
-    return buffer.getvalue()
+    from ..vector_source import place_vectors
+
+    return place_vectors(pdf, buffer.getvalue())
 
 
-def paint_sheet(pdf, plan, *, design: bool, bookmarks: bool, full_frame: bool, manual: str | None, sheet: int = 1, total: int = 1, blocks=None) -> None:
+def render_pages(plans, *, design: bool, title: str) -> bytes:
+    """Paint explicit sheets into one PDF using a common A4 frame."""
+    from reportlab.pdfgen.canvas import Canvas
+
+    from ..vector_source import place_vectors
+
+    frame = plans[0].frame
+    buffer = BytesIO()
+    pdf = Canvas(buffer, pagesize=(frame.paper_w, frame.paper_h), invariant=True, pageCompression=1)
+    pdf.setTitle(title)
+    pdf.setAuthor("Jarvis-PLOT")
+    for index, plan in enumerate(plans, 1):
+        key = f"sheet-{index}"
+        pdf.bookmarkPage(key)
+        pdf.addOutlineEntry(plan.document.title, key)
+        paint_sheet(pdf, plan, design=design, full_frame=False, manual=None, bookmarks=True,
+                    bookmark_prefix=key + "/", bookmark_level=1)
+        pdf.showPage()
+    pdf.save()
+    return place_vectors(pdf, buffer.getvalue())
+
+
+def paint_sheet(pdf, plan, *, design: bool, bookmarks: bool, full_frame: bool, manual: str | None, sheet: int = 1, total: int = 1, blocks=None, bookmark_prefix: str = "", bookmark_level: int = 0) -> None:
     rows = plan.blocks if blocks is None else blocks
     # The frozen plan is the validated operation tuple. Samples pass their own rows.
     body = plan.paint if blocks is None and getattr(plan, "paint", ()) else rows
@@ -43,7 +67,7 @@ def paint_sheet(pdf, plan, *, design: bool, bookmarks: bool, full_frame: bool, m
         paint_operations(pdf, plan.fonts, frozen.furniture)
     pdf.addLiteral("% BEGIN REPORT CONTENT")
     if bookmarks:
-        _bookmarks(pdf, frame, rows)
+        _bookmarks(pdf, frame, rows, bookmark_prefix, bookmark_level)
     paint_blocks(pdf, plan.fonts, body)
     pdf.addLiteral("% END REPORT CONTENT")
     if design and frozen is not None:
@@ -123,7 +147,14 @@ def _paint(pdf, fonts, operation: Any, ox: float, oy: float) -> None:
         ascent = fonts.ascent_of(operation.font, operation.size, registered=operation.registered)
         pdf.setFillColor(HexColor(operation.color))
         pdf.setFont(face, operation.size)
-        pdf.drawString(ox + operation.x, -(oy + operation.y) - ascent, operation.text)
+        if operation.vertical:
+            pdf.saveState()
+            pdf.translate(ox + operation.x, -(oy + operation.y))
+            pdf.rotate(90)
+            pdf.drawString(0, -ascent, operation.text)
+            pdf.restoreState()
+        else:
+            pdf.drawString(ox + operation.x, -(oy + operation.y) - ascent, operation.text)
         return
     if isinstance(operation, LineOp):
         pdf.setStrokeColor(HexColor(operation.color))
@@ -164,6 +195,13 @@ def _paint(pdf, fonts, operation: Any, ox: float, oy: float) -> None:
             pdf.setLineWidth(operation.stroke_width)
         pdf.circle(ox + operation.cx, -(oy + operation.cy), operation.radius, stroke=1 if operation.stroke else 0, fill=1 if operation.fill else 0)
         return
+    if isinstance(operation, PDFOp):
+        if not hasattr(pdf, "_jarvis_vectors"):
+            pdf._jarvis_vectors = []
+        x, y = pdf.absolutePosition(ox + operation.x, -(oy + operation.y))
+        right, bottom = pdf.absolutePosition(ox + operation.x + operation.w, -(oy + operation.y + operation.h))
+        pdf._jarvis_vectors.append((pdf.getPageNumber() - 1, x, y, right, bottom, operation))
+        return
     if isinstance(operation, ImageOp):
         pdf.drawImage(ImageReader(operation.path), ox + operation.x, -(oy + operation.y + operation.h), operation.w, operation.h, mask="auto", preserveAspectRatio=True, anchor="nw")
         return
@@ -199,7 +237,8 @@ def _prime_fonts(pdf, fonts) -> None:
     pdf.restoreState()
 
 
-def _bookmarks(pdf, frame, blocks) -> None:
+def _bookmarks(pdf, frame, blocks, prefix="", level=0) -> None:
     for block in blocks:
-        pdf.bookmarkPage(block.cid, fit="XYZ", left=frame.margin_x + block.x, top=frame.paper_h - frame.margin_y - block.y, zoom=0)
-        pdf.addOutlineEntry(f"{block.cid}   {block.type}", block.cid, level=0 if block.parent is None else 1)
+        key = prefix + block.cid
+        pdf.bookmarkPage(key, fit="XYZ", left=frame.margin_x + block.x, top=frame.paper_h - frame.margin_y - block.y, zoom=0)
+        pdf.addOutlineEntry(f"{block.cid}   {block.type}", key, level=level + (block.parent is not None))

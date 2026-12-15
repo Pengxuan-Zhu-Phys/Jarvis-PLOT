@@ -7,7 +7,7 @@ reader. A document that mixes the two contracts is rejected by name.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Generic, TypeVar
+from typing import Any, Generic, Iterable, Protocol, TypeVar
 
 from .diagnostics import Diagnostic, ReportFailure
 from .resources import read_schema
@@ -308,11 +308,23 @@ class TableContent:
     rows: tuple[tuple[str, ...], ...]
 
 
+class FigureLayout(Protocol):
+    """A card resolved once per report, shared by all views and tables."""
+
+    def operations(self, width: float, height: float, fonts: Any, view: str) -> tuple[object, ...]: ...
+
+    def axis_rows(self, panels: list[str]) -> Iterable[tuple[str, ...]]: ...
+
+    def dimensions(self, components: list[str]) -> Iterable[tuple[str, str, str]]: ...
+
+
 @dataclass(frozen=True)
 class FigureContent:
     source_id: str
     kind: str
-    r: float
+    r: float = 0.0
+    layout: FigureLayout | None = None
+    view: str = "artwork"
 
 
 @dataclass(frozen=True)

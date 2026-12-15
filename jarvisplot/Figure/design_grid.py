@@ -135,6 +135,11 @@ def resolve_grid(fig):
 
 def draw_design_grid(fig) -> None:
     """Draw the column underlay. A second call does nothing. Never raises."""
+    if "publication" in (getattr(fig, "_geometry", None) or {}):
+        from .publication.render import design
+
+        design(fig)
+        return
     try:
         _draw(fig)
     except Exception as exc:
