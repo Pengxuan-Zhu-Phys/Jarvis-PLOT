@@ -70,6 +70,8 @@ def plan():
 
 
 def test_a01_reference_catalog_draft2_and_mixed_contract(plan, tmp_path):
+    for name in ("catalog.schema.json", "format.schema.json", "report.schema.json"):
+        assert load(reference_report().parent / name) == load(ROOT / "jarvisplot/schema/report" / name)
     assert len(plan.blocks) == 29
     assert len(plan.page.nodes) == 17
     kinds = {block.type for block in plan.blocks}

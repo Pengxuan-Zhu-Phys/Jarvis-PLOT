@@ -61,6 +61,12 @@
         "line_height": {
           "$ref": "#/$defs/positive"
         },
+        "offset": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {"type": "number", "minimum": 0}
+        },
         "right_inset": {
           "type": "number",
           "minimum": 0

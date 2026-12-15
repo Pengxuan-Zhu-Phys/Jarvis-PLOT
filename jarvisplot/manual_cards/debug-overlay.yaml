@@ -62,7 +62,7 @@ agent:
     Use `jplot plot.yaml --debug` for the pink pie layout overlay. An explicit
     `Figures[].debug` setting takes precedence for that figure.
 
-    Full card contract: https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/specs/STYLE_SCHEMA.md, section "The Debug Block".
+    User guide: https://pengxuan-zhu-phys.github.io/Jarvis-Docs/jarvisplot/style/#the-design-overlay
   anti_patterns:
     - "Editing a card to switch the overlay off for one figure; use a debug: mapping"
     - "Setting ternary.* on a rect card -- that group only ships where an axtri axes exists"

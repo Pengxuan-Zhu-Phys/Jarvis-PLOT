@@ -21,6 +21,10 @@
       "type": "string",
       "minLength": 1
     },
+    "fonts": {
+      "type": "string",
+      "minLength": 1
+    },
     "ruler": {
       "type": "object",
       "properties": {

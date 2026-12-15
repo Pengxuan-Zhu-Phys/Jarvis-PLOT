@@ -2,7 +2,7 @@
 
 Release history of the `JarvisPLOT` distribution (import package `jarvisplot`,
 CLI `jplot`). User guides and reference documentation are available in
-[Jarvis-Books `Docs/Jarvis-PLOT/`](https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/README.md).
+the [online documentation](https://pengxuan-zhu-phys.github.io/Jarvis-Docs/jarvisplot/jarvisplot/).
 
 ## Unreleased
 
@@ -22,6 +22,7 @@ CLI `jplot`). User guides and reference documentation are available in
   failed build leaves the previous output in place. Backup cleanup after
   a committed replacement does not restore the older files.
 
+## 2.1.17 — 2026-12-13
 - Axis headers support `frame.ax.subtitle` alongside `title`. The defaults
   align titles left and subtitles right and move a colliding subtitle to a
   second row. The default gap above the axes is 0.5 pt. Both accept
@@ -37,6 +38,10 @@ CLI `jplot`). User guides and reference documentation are available in
   the plot cards. The two credit lines align at the right and span the icon height.
   The badge has equal left and top margins on the exported page. Flowchart
   bounds account for rendered labels when allocating space around the graph.
+
+- Automatic cache maintenance removes a registered `.cache` folder that has
+  no cache marker and contains only empty folders, as `jplot cache clean`
+  does. Before, every plot run printed a warning for such a folder.
 
 ## 2.1.16
 
@@ -272,7 +277,7 @@ CLI `jplot`). User guides and reference documentation are available in
 
 - Use the font card's MathText font for cut descriptions by default.
 - Find the plotting guides and reference documentation in
-  [Jarvis-Books](https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/README.md).
+  the [online documentation](https://pengxuan-zhu-phys.github.io/Jarvis-Docs/jarvisplot/jarvisplot/).
   Public examples remain available in `Example/`.
 
 ## 2.1.10 — 2026-10-13

@@ -21,7 +21,7 @@ Figures:
     style: [a4paper_4x1, rectcmap]
     frame:
       ax: {labels: {x: "$x$", y: "$y$"}}
-      axc: {label: {ylabel: "$z$"}}
+      axc: {label: {xlabel: "$z$"}}
     layers: []                       # empty -- layout reference only
 
 output:
