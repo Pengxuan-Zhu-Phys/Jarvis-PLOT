@@ -1,0 +1,67 @@
+{
+  "schema": "jarvisplot.design-frame/draft-1",
+  "id": "a4-publication",
+  "paper": "A4",
+  "unit": "pt",
+  "grid": {
+    "columns": 12,
+    "rows": 22,
+    "module": [
+      40,
+      30
+    ],
+    "cell": 5,
+    "gutter": 3
+  },
+  "anchor": "top-left",
+  "title": "Jarvis-PLOT design frame",
+  "subtitle": "A4   /   PUBLICATION GRID",
+  "icon": "JarvisHEP.png",
+  "guides": {
+    "column": {
+      "prefix": "C",
+      "sides": [
+        "top",
+        "bottom"
+      ]
+    },
+    "row": {
+      "prefix": "R",
+      "sides": [
+        "left",
+        "right"
+      ]
+    },
+    "dimensions": {
+      "end": "bar",
+      "cap_pt": 4
+    }
+  },
+  "footer": [
+    {
+      "id": "module",
+      "label": "MODULE"
+    },
+    {
+      "id": "cell",
+      "label": "CELL"
+    },
+    {
+      "id": "gutter",
+      "label": "GUTTER"
+    },
+    {
+      "id": "content",
+      "label": "CONTENT"
+    },
+    {
+      "id": "scale",
+      "label": "SCALE"
+    },
+    {
+      "id": "sheet",
+      "label": "SHEET"
+    }
+  ],
+  "components": "page-components/catalog.json"
+}

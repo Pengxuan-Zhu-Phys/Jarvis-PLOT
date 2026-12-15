@@ -1,0 +1,12 @@
+{
+  "schema": "jarvisplot.component-format/draft-1",
+  "type": "paragraph",
+  "style": {
+    "font": "Body",
+    "size": 10.5,
+    "line_height": 15,
+    "color": "#223450",
+    "offset": [0, 0.05],
+    "right_inset": 0
+  }
+}

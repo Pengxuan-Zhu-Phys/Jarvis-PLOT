@@ -1,0 +1,351 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "color": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"},
+    "laneColor": {"type": "string", "pattern": "^(#[0-9A-Fa-f]{6}|lane)$"},
+    "font": {"enum": ["Title", "Body", "Semi", "Reg"]},
+    "positive": {"type": "number", "exclusiveMinimum": 0},
+    "pair": {
+      "type": "array",
+      "prefixItems": [{"type": "number"}, {"type": "number"}],
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "stroke": {
+      "type": "object",
+      "properties": {
+        "color": {"$ref": "#/$defs/color"},
+        "stroke": {"$ref": "#/$defs/positive"}
+      },
+      "required": ["color", "stroke"],
+      "additionalProperties": false
+    },
+    "face": {
+      "type": "object",
+      "properties": {
+        "font": {"$ref": "#/$defs/font"},
+        "size": {"$ref": "#/$defs/positive"},
+        "color": {"$ref": "#/$defs/color"},
+        "visible": {"type": "boolean"}
+      },
+      "required": ["font", "size", "color"],
+      "additionalProperties": false
+    },
+    "child": {
+      "type": "object",
+      "properties": {
+        "cid": {"type": "string", "pattern": "^[A-Z]{2}[0-9]{2}$"},
+        "format": {"type": "string", "minLength": 1},
+        "column": {"type": "integer", "minimum": 1, "maximum": 12},
+        "dx": {"type": "number"},
+        "dy": {"type": "number"},
+        "visible": {"type": "boolean"},
+        "text": {"type": "string"},
+        "field": {"type": "string"},
+        "label": {"type": "string"},
+        "value": {"type": "string"}
+      },
+      "required": ["cid", "format", "column", "dx", "dy", "visible"],
+      "additionalProperties": false
+    },
+    "rulerText": {
+      "type": "object",
+      "properties": {
+        "font": {"$ref": "#/$defs/font"},
+        "size": {"$ref": "#/$defs/positive"},
+        "color": {"$ref": "#/$defs/color"},
+        "offset": {"$ref": "#/$defs/pair"},
+        "visible": {"type": "boolean"},
+        "text": {"type": "string", "minLength": 1}
+      },
+      "required": ["font", "size", "color", "offset", "visible"],
+      "additionalProperties": false
+    },
+    "partialText": {
+      "type": "object",
+      "properties": {
+        "font": {"$ref": "#/$defs/font"},
+        "size": {"$ref": "#/$defs/positive"},
+        "color": {"$ref": "#/$defs/color"},
+        "offset": {"$ref": "#/$defs/pair"},
+        "visible": {"type": "boolean"},
+        "text": {"type": "string", "minLength": 1}
+      },
+      "additionalProperties": false
+    },
+    "dimension": {
+      "type": "object",
+      "properties": {
+        "color": {"$ref": "#/$defs/color"},
+        "stroke": {"$ref": "#/$defs/positive"},
+        "offset": {"type": "number"},
+        "visible": {"type": "boolean"},
+        "cap_pt": {"$ref": "#/$defs/positive"}
+      },
+      "required": ["color", "stroke", "offset", "visible"],
+      "additionalProperties": false
+    },
+    "partialDimension": {
+      "type": "object",
+      "properties": {
+        "color": {"$ref": "#/$defs/color"},
+        "stroke": {"$ref": "#/$defs/positive"},
+        "offset": {"type": "number"},
+        "visible": {"type": "boolean"},
+        "cap_pt": {"$ref": "#/$defs/positive"}
+      },
+      "additionalProperties": false
+    },
+    "mark": {
+      "type": "object",
+      "properties": {
+        "visible": {"type": "boolean"},
+        "index": {"$ref": "#/$defs/partialText"},
+        "reading": {"$ref": "#/$defs/partialText"},
+        "dimension": {"$ref": "#/$defs/partialDimension"}
+      },
+      "additionalProperties": false
+    },
+    "marks": {
+      "type": "object",
+      "propertyNames": {"pattern": "^[1-9][0-9]*$"},
+      "additionalProperties": {"$ref": "#/$defs/mark"}
+    },
+    "lane": {
+      "type": "object",
+      "properties": {
+        "side": {"enum": ["left", "right"]},
+        "label": {"type": "number"},
+        "tick": {"type": "number"},
+        "color": {"$ref": "#/$defs/color"},
+        "caption": {"type": "string", "minLength": 1}
+      },
+      "required": ["side", "label", "tick", "color", "caption"],
+      "additionalProperties": false
+    },
+    "miniFace": {
+      "type": "object",
+      "properties": {
+        "font": {"$ref": "#/$defs/font"},
+        "size": {"$ref": "#/$defs/positive"},
+        "color": {"$ref": "#/$defs/laneColor"}
+      },
+      "required": ["font", "size", "color"],
+      "additionalProperties": false
+    }
+  },
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "type": {"const": "page_text"},
+        "style": {
+          "type": "object",
+          "properties": {
+            "font": {"$ref": "#/$defs/font"},
+            "size": {"$ref": "#/$defs/positive"},
+            "color": {"$ref": "#/$defs/color"},
+            "offset": {"$ref": "#/$defs/pair"}
+          },
+          "required": ["font", "size", "color"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["type", "style"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {"const": "page_icon"},
+        "style": {
+          "type": "object",
+          "properties": {
+            "width": {"$ref": "#/$defs/positive"},
+            "height": {"$ref": "#/$defs/positive"},
+            "source": {"type": "string", "minLength": 1}
+          },
+          "required": ["width", "height", "source"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["type", "style"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {"const": "page_field"},
+        "style": {
+          "type": "object",
+          "properties": {
+            "label": {"$ref": "#/$defs/face"},
+            "value": {"$ref": "#/$defs/face"},
+            "label_offset": {"$ref": "#/$defs/pair"},
+            "value_offset": {"$ref": "#/$defs/pair"}
+          },
+          "required": ["label", "value", "label_offset", "value_offset"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["type", "style"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {"enum": ["page_header", "page_footer"]},
+        "style": {
+          "type": "object",
+          "properties": {
+            "offset": {"type": "number"},
+            "children": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/child"}}
+          },
+          "required": ["offset", "children"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["type", "style"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {"const": "column_ruler"},
+        "style": {
+          "type": "object",
+          "properties": {
+            "digits": {"type": "integer", "minimum": 1, "maximum": 4},
+            "side_offsets": {
+              "type": "object",
+              "properties": {"top": {"type": "number"}, "bottom": {"type": "number"}},
+              "required": ["top", "bottom"],
+              "additionalProperties": false
+            },
+            "index": {"$ref": "#/$defs/rulerText"},
+            "reading": {"$ref": "#/$defs/rulerText"},
+            "dimension": {"$ref": "#/$defs/dimension"},
+            "marks": {"$ref": "#/$defs/marks"}
+          },
+          "required": ["digits", "side_offsets", "index", "reading", "dimension", "marks"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["type", "style"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {"const": "row_ruler"},
+        "style": {
+          "type": "object",
+          "properties": {
+            "digits": {"type": "integer", "minimum": 1, "maximum": 4},
+            "side_offsets": {
+              "type": "object",
+              "properties": {"left": {"type": "number"}, "right": {"type": "number"}},
+              "required": ["left", "right"],
+              "additionalProperties": false
+            },
+            "index": {"$ref": "#/$defs/rulerText"},
+            "reading": {"$ref": "#/$defs/rulerText"},
+            "dimension": {"$ref": "#/$defs/dimension"},
+            "marks": {"$ref": "#/$defs/marks"}
+          },
+          "required": ["digits", "side_offsets", "index", "reading", "dimension", "marks"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["type", "style"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {"const": "page_grid"},
+        "style": {
+          "type": "object",
+          "properties": {
+            "fill": {"$ref": "#/$defs/color"},
+            "fine": {"$ref": "#/$defs/stroke"},
+            "module": {"$ref": "#/$defs/stroke"},
+            "frame": {"$ref": "#/$defs/stroke"},
+            "guide": {"$ref": "#/$defs/stroke"},
+            "boundary": {"$ref": "#/$defs/stroke"},
+            "wash": {"type": "number", "minimum": 0, "maximum": 1}
+          },
+          "required": ["fill", "fine", "module", "frame", "guide", "boundary", "wash"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["type", "style"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {"const": "height_ruler"},
+        "style": {
+          "type": "object",
+          "properties": {
+            "cid": {"$ref": "#/$defs/miniFace"},
+            "height": {"$ref": "#/$defs/miniFace"},
+            "height_offset": {"$ref": "#/$defs/pair"},
+            "height_text": {"type": "string", "minLength": 1},
+            "tick_label": {"$ref": "#/$defs/miniFace"},
+            "tick_label_offset": {"$ref": "#/$defs/pair"},
+            "major_stroke": {"$ref": "#/$defs/positive"},
+            "minor_stroke": {"$ref": "#/$defs/positive"},
+            "dimension_stroke": {"$ref": "#/$defs/positive"},
+            "ticks_visible": {"type": "boolean"},
+            "labels_visible": {"type": "boolean"},
+            "lanes": {
+              "type": "object",
+              "properties": {
+                "first": {"$ref": "#/$defs/lane"},
+                "middle": {"$ref": "#/$defs/lane"},
+                "last": {"$ref": "#/$defs/lane"},
+                "group": {"$ref": "#/$defs/lane"}
+              },
+              "required": ["first", "middle", "last", "group"],
+              "additionalProperties": false
+            },
+            "group_fill": {"$ref": "#/$defs/color"},
+            "group_stroke": {"$ref": "#/$defs/positive"},
+            "top_stroke": {"$ref": "#/$defs/positive"},
+            "bottom_stroke": {"$ref": "#/$defs/positive"},
+            "bottom_dash": {
+              "type": "array",
+              "prefixItems": [{"$ref": "#/$defs/positive"}, {"$ref": "#/$defs/positive"}],
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "legend": {
+              "type": "object",
+              "properties": {
+                "visible": {"type": "boolean"},
+                "clearance": {"type": "number", "minimum": 0},
+                "top": {"type": "number"},
+                "bottom": {"type": "number"},
+                "heading": {"$ref": "#/$defs/miniFace"},
+                "body": {"$ref": "#/$defs/miniFace"},
+                "title": {"type": "string", "minLength": 1},
+                "title_color": {"$ref": "#/$defs/color"},
+                "description": {"type": "string", "minLength": 1},
+                "scale": {"type": "string", "minLength": 1}
+              },
+              "required": ["visible", "clearance", "top", "bottom", "heading", "body", "title", "title_color", "description", "scale"],
+              "additionalProperties": false
+            },
+            "right_tick_shift": {"type": "number"}
+          },
+          "required": ["cid", "height", "height_offset", "height_text", "tick_label", "tick_label_offset", "major_stroke", "minor_stroke", "dimension_stroke", "ticks_visible", "labels_visible", "lanes", "group_fill", "group_stroke", "top_stroke", "bottom_stroke", "bottom_dash", "legend", "right_tick_shift"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["type", "style"],
+      "additionalProperties": false
+    }
+  ]
+}

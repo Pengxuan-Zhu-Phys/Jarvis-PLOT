@@ -1,0 +1,23 @@
+{
+  "type": "page_field",
+  "style": {
+    "label": {
+      "font": "Semi",
+      "size": 6.8,
+      "color": "#CF146E"
+    },
+    "value": {
+      "font": "Semi",
+      "size": 7.8,
+      "color": "#18247C"
+    },
+    "label_offset": [
+      0,
+      0
+    ],
+    "value_offset": [
+      0,
+      12
+    ]
+  }
+}

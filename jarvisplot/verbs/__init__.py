@@ -44,6 +44,7 @@ VERBS: dict[str, str] = {
     "man": "jarvisplot.verbs.man:run",
     "cache": "jarvisplot.verbs.cache:run",
     "fonts": "jarvisplot.verbs.fonts:run",
+    "report": "jarvisplot.verbs.report:run",
 }
 
 #: Tokens that must never become verbs or silent aliases (exit 2).

@@ -23,9 +23,9 @@ human:
       title: Principle
       body: |
         Set Figures[].debug to draw the overlay. For pie figures, jplot plot.yaml
-        --debug also draws the dimension guides when YAML leaves debug unset.
-        The column grid is separate: jplot plot.yaml --design draws it on every
-        figure and leaves it off a normal export.
+        --debug also draws pink Swiss-column guides when YAML leaves debug unset.
+        Use jplot plot.yaml --design for a column grid on every figure.
+        With both switches, the design grid replaces duplicate column lines.
     - kind: yaml
       title: Turning it on
       lexer: yaml
@@ -47,8 +47,7 @@ human:
       items:
         - "debug: true | false, or a mapping that overrides the card for one figure."
         - "show: false inside the mapping keeps the overrides but leaves it off."
-        - "Pie dimension guides mark the canvas, inset, title and legend gaps, outer diameter and donut hole in millimetres. Set debug.pie_grid.show: false to hide them."
-        - "The column grid is jplot --design, on every figure. debug does not draw it."
+        - "Pie guides mark the canvas, inset, title and legend gaps, outer diameter and donut hole in millimetres. Set debug.pie_grid.show: false to hide them."
         - "Precedence: packaged defaults < style card Debug < YAML debug mapping."
         - "Every element takes show; absent means on."
         - "show is a veto, not a command -- a colorbar gap needs a colorbar."
@@ -60,9 +59,8 @@ human:
         - "A bad Debug key warns and falls back; the overlay never breaks a plot."
 agent:
   body_markdown: |
-    Use `jplot plot.yaml --debug` for dimension guides. Use `jplot plot.yaml --design`
-    for the column grid on every figure. `--design` does not turn the dimension
-    overlay on. An explicit `Figures[].debug` setting takes precedence for that overlay.
+    Use `jplot plot.yaml --debug` for the pink pie layout overlay. An explicit
+    `Figures[].debug` setting takes precedence for that figure.
 
     Full card contract: https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/specs/STYLE_SCHEMA.md, section "The Debug Block".
   anti_patterns:

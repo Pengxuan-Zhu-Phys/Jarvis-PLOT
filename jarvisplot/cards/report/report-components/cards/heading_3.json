@@ -1,0 +1,11 @@
+{
+  "schema": "jarvisplot.component-format/draft-1",
+  "type": "heading_3",
+  "style": {
+    "font": "Title",
+    "size": 11,
+    "line_height": 20,
+    "color": "#18247C",
+    "right_inset": 0
+  }
+}

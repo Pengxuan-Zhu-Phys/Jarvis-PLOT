@@ -1,0 +1,88 @@
+{
+  "schema": "jarvisplot.report-page-proof/draft-1",
+  "title": "Page components",
+  "note": "Page margins are shown at actual size. Each detail below uses the same JSON cards as the margins.",
+  "colors": {
+    "ink": "#132349",
+    "blue": "#292CB0",
+    "rose": "#CF146E",
+    "navy": "#18247C",
+    "muted": "#455C7B",
+    "rule": "#B8C7DB",
+    "pale": "#F2F6FC"
+  },
+  "fonts": {"title": "Title", "body": "Body", "semi": "Semi", "reg": "Reg"},
+  "catalogs": ["page-components/catalog.json", "page-components/alternate.json"],
+  "ruler": {"minor_length": 1.55, "major_length": 3.6},
+  "fact_x": [315, 395],
+  "fact_step": 18,
+  "panels": [
+    {
+      "title": "HD01    Header and icon",
+      "scale": "1.08×",
+      "zoom": 1.08,
+      "rule_y": 93,
+      "fill": [0, 136, 298, 91],
+      "source": {"anchor": "top-margin", "x": 0, "y": 0, "w": 260, "h": 43},
+      "dest": [10, 155],
+      "layer": "furniture",
+      "caption_y": 245,
+      "caption": "The icon, title, subtitle, column count and paper size each have a separate ID.",
+      "facts_y": 132,
+      "facts": [
+        {"label": "Icon", "select": {"root": "page_header", "type": "page_icon"}, "text": "{origin}"},
+        {"label": "Box", "select": {"root": "page_header", "type": "page_icon"}, "text": "{width} × {height} pt"},
+        {"label": "Title", "select": {"root": "page_header", "type": "page_text", "index": 0}, "text": "{origin}"},
+        {"label": "Type", "select": {"root": "page_header", "type": "page_text", "index": 0}, "text": "{font} / {size} pt"},
+        {"label": "Color", "select": {"root": "page_header", "type": "page_text", "index": 0}, "text": "{color}"}
+      ]
+    },
+    {
+      "title": "CR01    Column dimensions",
+      "scale": "3×",
+      "zoom": 3,
+      "rule_y": 283,
+      "fill": [0, 326, 298, 91],
+      "source": {"anchor": "content", "x": -1, "y": -18, "w": 85, "h": 17.6},
+      "dest": [10, 346],
+      "layer": "column_ruler",
+      "caption_y": 435,
+      "caption": "Column numbers follow the grid. A single mark can override the shared index and dimension styles.",
+      "facts_y": 322,
+      "facts": [
+        {"label": "Card", "select": {"root": "column_ruler"}, "text": "{origin}"},
+        {"label": "Index", "select": {"root": "column_ruler", "mark": "1", "face": "index"}, "text": "{font} / {size} pt"},
+        {"label": "First mark", "select": {"root": "column_ruler", "mark": "1", "face": "index"}, "text": "{color}"},
+        {"label": "Stroke", "select": {"root": "column_ruler", "mark": "1", "face": "dimension"}, "text": "{stroke} pt"},
+        {"label": "End cap", "select": {"root": "column_ruler", "mark": "1", "face": "dimension"}, "text": "{cap_pt} pt"}
+      ]
+    },
+    {
+      "title": "FT01    Footer fields",
+      "scale": "2×",
+      "zoom": 2,
+      "rule_y": 473,
+      "fill": [0, 516, 298, 91],
+      "source": {"anchor": "bottom", "x": 0, "y": 21, "w": 139, "h": 33},
+      "dest": [10, 533],
+      "layer": "furniture",
+      "caption_y": 625,
+      "caption": "The six pairs share one style. A field can select its own card without changing the other five.",
+      "facts_y": 512,
+      "facts": [
+        {"label": "Fields", "select": {"root": "page_footer", "type": "page_field"}, "text": "{origin}"},
+        {"label": "Label", "select": {"root": "page_footer", "type": "page_field", "face": "label"}, "text": "{font} / {size} pt"},
+        {"label": "Value", "select": {"root": "page_footer", "type": "page_field", "face": "value"}, "text": "{font} / {size} pt"},
+        {"label": "Offset", "select": {"root": "page_footer", "type": "page_field"}, "text": "{value_offset_y} pt"},
+        {"label": "Label color", "select": {"root": "page_footer", "type": "page_field", "face": "label"}, "text": "{color}"}
+      ]
+    }
+  ],
+  "closing_rule": 658,
+  "frame_label": "FRAME   /   {frame}",
+  "cards_label": "CARDS   /   {catalog}",
+  "closing_y": 673,
+  "footer_note": "Use the components field to switch catalogs. The report content and its 513 × 723 pt allocation stay fixed.",
+  "footer_y": 696,
+  "bottom_rule": 723
+}

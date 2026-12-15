@@ -1,0 +1,11 @@
+{
+  "schema": "jarvisplot.component-format/draft-1",
+  "type": "columns",
+  "style": {
+    "spans": [
+      4,
+      4,
+      4
+    ]
+  }
+}

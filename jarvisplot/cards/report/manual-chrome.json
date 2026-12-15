@@ -1,0 +1,64 @@
+{
+  "schema": "jarvisplot.report-manual-chrome/draft-1",
+  "colors": {
+    "ink": "#132349",
+    "blue": "#292CB0",
+    "rose": "#CF146E",
+    "navy": "#18247C",
+    "slate": "#4A607F",
+    "rule": "#C1CDE1",
+    "teal": "#007562",
+    "pale": "#F1F5FC"
+  },
+  "fonts": {
+    "title": "Title",
+    "body": "Body",
+    "semi": "Semi",
+    "reg": "Reg"
+  },
+  "cover": {
+    "title": "Component Manual",
+    "title_size": 32,
+    "count_size": 11,
+    "note": "Select a row to open a full-size comparison. Click the page header to return here.",
+    "note_limit": 382,
+    "badge": "PRINT  +  DESIGN",
+    "hero_max": 150,
+    "hero_top": 89,
+    "rule_y": 258,
+    "columns": [0, 43, 215, 344],
+    "headings": ["PAGE", "COMPONENT", "ROLE", "CID"],
+    "heading_y": 268,
+    "index_top": 286,
+    "index_span": 413,
+    "role_limit": 124,
+    "footer_note": "Print at 100%. Each ruler starts at the top of its block. Minor ticks mark 5 pt, major ticks mark 25 pt and gaps measure 3 pt.",
+    "footer_y": 707
+  },
+  "excerpt": {
+    "size": 7.2,
+    "side_size": 7.4
+  },
+  "plate": {
+    "title_size": 24,
+    "role_size": 12,
+    "note_y": 51,
+    "id_y": 72,
+    "rule_y": 90,
+    "label_y": 101,
+    "sample_top": 119,
+    "band_bias": 150,
+    "extra_cap": 36,
+    "extra_scale": 0.4,
+    "design_gap": 56,
+    "details_gap": 31,
+    "print_label": "01   PRINT",
+    "design_label": "02   DESIGN MODE",
+    "actual": "ACTUAL SIZE",
+    "ticks": "5 PT TICKS    /    25 PT LABELS"
+  },
+  "report_pages": [
+    {"title": "Report / Print", "section": "print", "design": false},
+    {"title": "Report / Design", "section": "design", "design": true}
+  ]
+}

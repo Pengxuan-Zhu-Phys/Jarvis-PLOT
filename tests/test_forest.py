@@ -404,7 +404,7 @@ def test_swiss_reference_grid_palette_typography_and_debug(tmp_path):
     draw_design_reference(fig)
     overlay = fig.fig.axes[-1]
     assert overlay.get_label() == 'forest-design-reference'
-    assert not any((line.get_gid() or '').startswith('forest-grid-') for line in overlay.lines)
+    assert sum((line.get_gid() or '').startswith('forest-grid-') for line in overlay.lines) == 13
     assert len(overlay.patches) == 2
     assert s == original  # references never alter data, packing, or layout
     draw_design_reference(fig)

@@ -1,0 +1,20 @@
+{
+  "schema": "jarvisplot.report-formats/draft-1",
+  "cards": {
+    "heading_1": "cards/heading_1.json",
+    "heading_2": "cards/heading_2.json",
+    "heading_3": "cards/heading_3.json",
+    "label": "cards/label.json",
+    "paragraph": "cards/paragraph.json",
+    "caption": "cards/caption.json",
+    "formula": "cards/formula.json",
+    "heading_1.compact": "cards/heading_1.compact.json",
+    "divider": "cards/divider.json",
+    "table": "cards/table.json",
+    "figure": "cards/figure.json",
+    "figure.contour": "cards/figure.contour.json",
+    "columns": "cards/columns.json",
+    "columns.triple": "cards/columns.triple.json",
+    "columns.asymmetric": "cards/columns.asymmetric.json"
+  }
+}

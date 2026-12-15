@@ -1,0 +1,27 @@
+{
+  "type": "page_grid",
+  "style": {
+    "fill": "#FFF6D0",
+    "fine": {
+      "color": "#C6C1D6",
+      "stroke": 0.24
+    },
+    "module": {
+      "color": "#918DDC",
+      "stroke": 0.38
+    },
+    "frame": {
+      "color": "#7976DF",
+      "stroke": 0.36
+    },
+    "guide": {
+      "color": "#D2D1F5",
+      "stroke": 0.36
+    },
+    "boundary": {
+      "color": "#FF3FA4",
+      "stroke": 0.55
+    },
+    "wash": 0.23
+  }
+}

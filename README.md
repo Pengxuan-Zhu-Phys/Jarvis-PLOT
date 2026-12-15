@@ -142,12 +142,13 @@ The style card's `Debug` block decides what the annotations look like and which
 of them appear; a per-figure `debug:` mapping overrides the card for that figure
 only. See `jplot man debug-overlay` and [STYLE_SCHEMA.md](https://github.com/Pengxuan-Zhu-Phys/Jarvis-Books/blob/main/Docs/Jarvis-PLOT/specs/STYLE_SCHEMA.md).
 
-`jplot plot.yaml --debug` also enables pie dimension guides when YAML leaves
-`debug` unset. The guides mark the canvas, spacing and pie or donut diameters
-in millimetres.
+`jplot plot.yaml --debug` also enables pink layout guides for pie figures when
+YAML leaves `debug` unset. The guides mark the canvas, spacing and pie or donut
+diameters in millimetres.
 
-`jplot plot.yaml --design` draws the column grid on every figure. The grid is
-left off a normal export and off the debug overlay.
+`jplot plot.yaml --design` adds a column grid to every figure. Existing YAML
+styles and debug guides work as before. When both overlays are enabled,
+the design grid replaces duplicate pie and forest column lines.
 
 ## For Coding Agents
 
@@ -217,6 +218,42 @@ Two things worth knowing before trusting a config:
   today.
 
 ---
+
+## Report Rendering
+
+`jplot report` paints a single A4 report from JSON cards. Visual settings
+live in the cards. Python owns measurement, flow and painting. Install the
+PDF extras with `pip install -e ".[report]"`. The default output directory
+is `report-out` in the current working directory.
+
+```bash
+jplot report build path/to/report.json --both
+jplot report manual path/to/component.manual.flow3.json
+jplot report manual path/to/component.manual.flow3.json --cid H101
+jplot report proof
+jplot report frame path/to/frame-only.json
+jplot report validate path/to/report.json --both --json
+jplot report inspect path/to/report.json --both --json
+jplot report formats path/to/report.json --json
+```
+
+`build` writes `JarvisPLOT-Flow-Print.pdf` unless `--design` or `--both` is
+set, plus `layout.json`, `page.layout.json`, `report.md`, `notion-plan.json`, `cid-map.json`
+and one `figures/{cid}.png` crop for each figure. Design Mode draws guides
+around the same layout and does not reflow the body. `validate` and `inspect` do not write files. `--json` prints one
+indented envelope. Invalid cards and layout errors exit 2 and leave the
+previous output unchanged. `jplot report -h` does not load the PDF renderer.
+
+Use `--both` to check the print layout and Design guides together. Inspect
+`layout.json` for body coordinates and `page.layout.json` for page and guide
+coordinates relative to the top left of the paper. A manual build records
+each sheet in `manual.layout.json`. For a collision, find the CID and peer
+in the diagnostic, adjust the relevant JSON card and validate again.
+The renderer preserves the declared font size, leading and offsets.
+
+The packaged examples live under `jarvisplot/cards/report/`. Draft 3 is
+`report-components/report.json`. Draft 2 remains readable at
+`report.flow.json`. Draft 1 fixed pages use `jplot report frame`.
 
 ## Flowchart Rendering
 

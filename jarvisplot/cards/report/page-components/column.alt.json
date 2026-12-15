@@ -1,0 +1,48 @@
+{
+  "type": "column_ruler",
+  "style": {
+    "digits": 2,
+    "side_offsets": {
+      "top": -17,
+      "bottom": 4
+    },
+    "index": {
+      "font": "Title",
+      "size": 8.5,
+      "color": "#006459",
+      "offset": [
+        0,
+        0
+      ],
+      "visible": true
+    },
+    "reading": {
+      "font": "Reg",
+      "size": 5.7,
+      "color": "#18247C",
+      "offset": [
+        21,
+        0
+      ],
+      "visible": true,
+      "text": "{length} pt"
+    },
+    "dimension": {
+      "color": "#006459",
+      "stroke": 0.7,
+      "offset": 11,
+      "visible": true
+    },
+    "marks": {
+      "1": {
+        "index": {
+          "color": "#CF146E"
+        },
+        "dimension": {
+          "color": "#CF146E",
+          "stroke": 1.1
+        }
+      }
+    }
+  }
+}

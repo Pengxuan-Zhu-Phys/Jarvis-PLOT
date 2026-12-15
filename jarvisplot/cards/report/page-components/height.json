@@ -1,0 +1,93 @@
+{
+  "type": "height_ruler",
+  "style": {
+    "cid": {
+      "font": "Semi",
+      "size": 5.35,
+      "color": "lane"
+    },
+    "height": {
+      "font": "Reg",
+      "size": 4.7,
+      "color": "#132349"
+    },
+    "height_offset": [
+      0,
+      6.4
+    ],
+    "height_text": "{height}pt",
+    "tick_label": {
+      "font": "Reg",
+      "size": 4.7,
+      "color": "lane"
+    },
+    "tick_label_offset": [
+      0,
+      -2.5
+    ],
+    "major_stroke": 0.54,
+    "minor_stroke": 0.31,
+    "dimension_stroke": 0.48,
+    "ticks_visible": true,
+    "labels_visible": true,
+    "lanes": {
+      "first": {
+        "side": "left",
+        "label": -19,
+        "tick": -2.8,
+        "color": "#1261AE",
+        "caption": "FULL / FIRST"
+      },
+      "middle": {
+        "side": "left",
+        "label": -37.5,
+        "tick": -21.5,
+        "color": "#7941A9",
+        "caption": "MIDDLE"
+      },
+      "last": {
+        "side": "right",
+        "label": 5.3,
+        "tick": 2.8,
+        "color": "#007562",
+        "caption": "LAST"
+      },
+      "group": {
+        "side": "right",
+        "label": 23,
+        "tick": 20.5,
+        "color": "#BE1B67",
+        "caption": "COLUMN GROUP"
+      }
+    },
+    "group_fill": "#FFE0C4",
+    "group_stroke": 0.4,
+    "top_stroke": 0.38,
+    "bottom_stroke": 0.22,
+    "bottom_dash": [
+      1,
+      2
+    ],
+    "legend": {
+      "visible": true,
+      "clearance": 29,
+      "top": -25,
+      "bottom": -14,
+      "heading": {
+        "font": "Semi",
+        "size": 6.5,
+        "color": "lane"
+      },
+      "body": {
+        "font": "Body",
+        "size": 6.5,
+        "color": "#132349"
+      },
+      "title": "CID  /  HEIGHT IN PT",
+      "title_color": "#18247C",
+      "description": "Solid rule = top     Dotted rule = bottom     Yellow = figure grid",
+      "scale": "{step} pt ticks  /  {major} pt labels  /  {gutter} pt gap"
+    },
+    "right_tick_shift": 1
+  }
+}

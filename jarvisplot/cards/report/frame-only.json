@@ -1,0 +1,6 @@
+{
+  "schema": "jarvisplot.report/draft-1",
+  "frame": "a4-frame.json",
+  "mode": "design",
+  "pages": [{"id": "frame", "items": []}]
+}

@@ -1,0 +1,52 @@
+{
+  "type": "page_header",
+  "style": {
+    "offset": 10,
+    "children": [
+      {
+        "cid": "IC01",
+        "format": "icon",
+        "column": 1,
+        "dx": 0,
+        "dy": 0,
+        "visible": true
+      },
+      {
+        "cid": "HT01",
+        "format": "title",
+        "column": 2,
+        "dx": 0,
+        "dy": 0,
+        "visible": true,
+        "text": "{title}"
+      },
+      {
+        "cid": "HT02",
+        "format": "subtitle",
+        "column": 2,
+        "dx": 0,
+        "dy": 19,
+        "visible": true,
+        "text": "{subtitle}"
+      },
+      {
+        "cid": "HT03",
+        "format": "layout",
+        "column": 10,
+        "dx": 0,
+        "dy": 0,
+        "visible": true,
+        "text": "{layout}"
+      },
+      {
+        "cid": "HT04",
+        "format": "paper",
+        "column": 10,
+        "dx": 0,
+        "dy": 19,
+        "visible": true,
+        "text": "{paper}"
+      }
+    ]
+  }
+}

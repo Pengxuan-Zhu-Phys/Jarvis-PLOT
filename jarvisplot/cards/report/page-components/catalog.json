@@ -1,0 +1,60 @@
+{
+  "schema": "jarvisplot.page-components/draft-1",
+  "formats": {
+    "icon": "icon.json",
+    "title": "title.json",
+    "subtitle": "subtitle.json",
+    "layout": "layout.json",
+    "paper": "paper.json",
+    "field": "field.json",
+    "header": "header.json",
+    "footer": "footer.json",
+    "column": "column.json",
+    "row": "row.json",
+    "height": "height.json",
+    "grid": "grid.json"
+  },
+  "components": [
+    {
+      "cid": "HD01",
+      "format": "header",
+      "visible": true
+    },
+    {
+      "cid": "FT01",
+      "format": "footer",
+      "visible": true
+    },
+    {
+      "cid": "CR01",
+      "format": "column",
+      "visible": true
+    },
+    {
+      "cid": "RR01",
+      "format": "row",
+      "visible": true
+    },
+    {
+      "cid": "HR01",
+      "format": "height",
+      "visible": true
+    },
+    {
+      "cid": "GR01",
+      "format": "grid",
+      "visible": true
+    }
+  ],
+  "content": {
+    "page_digits": 2,
+    "layout": "{columns} COL  /  FLOW",
+    "frame_layout": "{columns} COL  ×  {rows} ROW",
+    "paper": "210 × 297 mm",
+    "manual_title": "Jarvis-PLOT",
+    "manual_cover": "REPORT   /   COMPONENT MANUAL",
+    "manual_plate": "COMPONENT MANUAL   /   INDEX",
+    "manual_print": "REPORT   /   PRINT   /   INDEX",
+    "manual_design": "REPORT   /   DESIGN   /   INDEX"
+  }
+}

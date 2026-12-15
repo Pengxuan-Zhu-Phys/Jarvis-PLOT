@@ -5,6 +5,9 @@ include CHANGELOG.md
 recursive-include Example *.yaml *.csv *.md *.html *.js
 include tests/conftest.py
 include tests/jforge-tests.yaml
+include tests/report_support.py
+include tests/test_report_system.py
+include tests/test_report_validation.py
 
 # Git ignores do not control source distributions.
 exclude jprel

@@ -1,0 +1,8 @@
+{
+  "intervals": {
+    "type": "table",
+    "columns": [2, 2, 2],
+    "header": ["Scan", "Interval", "Width"],
+    "style": "table"
+  }
+}

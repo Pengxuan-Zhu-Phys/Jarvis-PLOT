@@ -6,6 +6,22 @@ CLI `jplot`). User guides and reference documentation are available in
 
 ## Unreleased
 
+- `jplot plot.yaml --design` adds a column grid without changing ordinary
+  exports or the existing pie and forest debug guides.
+
+- `jplot report` measures and paints a card-driven A4 report from JSON
+  cards. `build`, `manual`, `proof`, `frame`, `validate`, `inspect` and
+  `formats` share one layout plan. Print and Design use the same body
+  geometry. Every painted occurrence is checked as
+  InkBox ⊆ ContentBox ⊆ AllocationBox before publication. A build also
+  writes one `figures/{cid}.png` crop for each figure. A scan records a
+  plotting viewport apart from its canvas. Page furniture, guides and the
+  component manual use the same measured geometry, and the PDF painter
+  consumes the frozen sheet. An optional report `fonts` card selects the
+  face set. Install the PDF extras with `pip install -e ".[report]"`. A
+  failed build leaves the previous output in place. Backup cleanup after
+  a committed replacement does not restore the older files.
+
 - Axis headers support `frame.ax.subtitle` alongside `title`. The defaults
   align titles left and subtitles right and move a colliding subtitle to a
   second row. The default gap above the axes is 0.5 pt. Both accept

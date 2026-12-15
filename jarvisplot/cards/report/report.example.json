@@ -1,0 +1,25 @@
+{
+  "schema": "jarvisplot.report/draft-1",
+  "frame": "a4-frame.json",
+  "mode": "print",
+  "pages": [
+    {
+      "id": "geometry",
+      "items": [
+        {"id":"chapter", "type":"label", "at":[1,1], "span":[12,1], "text":"01   /   PUBLICATION GEOMETRY"},
+        {"id":"title", "type":"heading", "at":[1,2], "span":[12,2], "text":"Figure widths on A4"},
+        {"id":"intro", "type":"text", "at":[1,4], "span":[11,2], "text":"Choose a column span to set the width of a figure. Two six-column figures fit side by side with a single 3 pt gutter. The height of each figure follows its content."},
+        {"id":"sizes", "type":"table", "at":[1,6], "span":[12,7], "columns":[2,3,3,4],
+         "rows":[["SPAN","WIDTH  /  PT","WIDTH  /  MM","FIGURES PER ROW"],["12c","513","180.975","1"],["6c","255","89.958","2"],["4c","169","59.619","3"],["3c","126","44.450","4"],["2c","83","29.281","6"],["1c","40","14.111","12"]]},
+        {"id":"pair", "type":"label", "at":[1,15], "span":[6,1], "text":"02   /   TWO EQUAL FIGURES"},
+        {"id":"mixed", "type":"label", "at":[7,15], "span":[6,1], "text":"03   /   THREE MIXED FIGURES"},
+        {"id":"sum1", "type":"formula", "at":[1,16], "span":[6,1], "text":"255 + 3 + 255 = 513 pt"},
+        {"id":"sum2", "type":"formula", "at":[7,16], "span":[6,1], "text":"255 + 3 + 126 + 3 + 126 = 513 pt"},
+        {"id":"note1", "type":"text", "at":[1,17], "span":[5,3], "text":"Use two 6c frames. The right frame begins at C07, exactly 258 pt from the left edge of the content area."},
+        {"id":"note2", "type":"text", "at":[7,17], "span":[5,3], "text":"Use one 6c frame followed by two 3c frames. Start the three figures at C01, C07 and C10."},
+        {"id":"print", "type":"label", "at":[1,21], "span":[12,1], "text":"PRINT CHECK"},
+        {"id":"ruler", "type":"text", "at":[1,22], "span":[12,1], "text":"At actual size, the table spans 180.975 mm between its outer edges."}
+      ]
+    }
+  ]
+}

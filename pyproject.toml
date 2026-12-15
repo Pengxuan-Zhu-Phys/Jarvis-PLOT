@@ -28,7 +28,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-test = ["pytest", "pyarrow"]
+report = ["reportlab>=4", "pypdf>=4", "pymupdf>=1.24"]
+test = ["pytest", "pyarrow", "reportlab>=4", "pypdf>=4", "pymupdf>=1.24"]
 
 [project.scripts]
 jplot = "jarvisplot.client:main"

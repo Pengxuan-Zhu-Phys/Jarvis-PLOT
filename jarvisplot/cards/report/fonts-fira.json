@@ -1,0 +1,9 @@
+{
+  "schema": "jarvisplot.report-fonts/draft-1",
+  "faces": {
+    "Title": "FiraCode-SemiBold.ttf",
+    "Body": "FiraCode-Regular.ttf",
+    "Semi": "FiraCode-SemiBold.ttf",
+    "Reg": "FiraCode-Regular.ttf"
+  }
+}

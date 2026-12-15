@@ -1,0 +1,11 @@
+{
+  "schema": "jarvisplot.component-format/draft-1",
+  "type": "label",
+  "style": {
+    "font": "Semi",
+    "size": 8,
+    "line_height": 15,
+    "color": "#B01660",
+    "right_inset": 0
+  }
+}

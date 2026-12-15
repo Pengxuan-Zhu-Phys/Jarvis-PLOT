@@ -1,0 +1,20 @@
+{
+  "schema": "jarvisplot.report-draft1-styles/draft-1",
+  "text": {
+    "label": {"font": "Semi", "size": 8, "color": "#CF146E", "line_height": 15},
+    "heading": {"font": "Title", "size": 29, "color": "#132349", "line_height": 35},
+    "text": {"font": "Body", "size": 10.5, "color": "#132349", "line_height": 15},
+    "formula": {"font": "Semi", "size": 10, "color": "#292CB0", "line_height": 15}
+  },
+  "table": {
+    "header": {"font": "Semi", "size": 8, "color": "#292CB0"},
+    "body": {"font": "Reg", "size": 10, "color": "#132349"},
+    "header_rule": {"color": "#292CB0", "stroke": 1},
+    "body_rule": {"color": "#CCD3EA", "stroke": 0.55},
+    "rule_drop": 20
+  },
+  "ruler": {
+    "minor_length": 1.55,
+    "major_length": 3.6
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "schema": "jarvisplot.component-format/draft-1",
+  "type": "caption",
+  "style": {
+    "font": "Body",
+    "size": 8.8,
+    "offset": [0.05, 0.05],
+    "right_inset": 10,
+    "line_height": 12,
+    "color": "#354E68"
+  }
+}

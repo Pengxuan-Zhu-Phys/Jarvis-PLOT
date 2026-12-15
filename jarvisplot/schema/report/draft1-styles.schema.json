@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "text", "table", "ruler"],
+  "properties": {
+    "schema": {"const": "jarvisplot.report-draft1-styles/draft-1"},
+    "text": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "heading", "text", "formula"],
+      "properties": {
+        "label": {"$ref": "#/$defs/face"},
+        "heading": {"$ref": "#/$defs/face"},
+        "text": {"$ref": "#/$defs/face"},
+        "formula": {"$ref": "#/$defs/face"}
+      }
+    },
+    "table": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["header", "body", "header_rule", "body_rule", "rule_drop"],
+      "properties": {
+        "header": {"$ref": "#/$defs/cell"},
+        "body": {"$ref": "#/$defs/cell"},
+        "header_rule": {"$ref": "#/$defs/rule"},
+        "body_rule": {"$ref": "#/$defs/rule"},
+        "rule_drop": {"type": "number", "exclusiveMinimum": 0}
+      }
+    },
+    "ruler": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["minor_length", "major_length"],
+      "properties": {
+        "minor_length": {"type": "number", "exclusiveMinimum": 0},
+        "major_length": {"type": "number", "exclusiveMinimum": 0}
+      }
+    }
+  },
+  "$defs": {
+    "face": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["font", "size", "color", "line_height"],
+      "properties": {
+        "font": {"enum": ["Title", "Body", "Semi", "Reg"]},
+        "size": {"type": "number", "exclusiveMinimum": 0},
+        "color": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"},
+        "line_height": {"type": "number", "exclusiveMinimum": 0}
+      }
+    },
+    "cell": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["font", "size", "color"],
+      "properties": {
+        "font": {"enum": ["Title", "Body", "Semi", "Reg"]},
+        "size": {"type": "number", "exclusiveMinimum": 0},
+        "color": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"}
+      }
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["color", "stroke"],
+      "properties": {
+        "color": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"},
+        "stroke": {"type": "number", "exclusiveMinimum": 0}
+      }
+    }
+  }
+}

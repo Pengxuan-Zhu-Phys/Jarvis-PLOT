@@ -1,0 +1,277 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "jarvisplot.report/flow-draft-3"
+    },
+    "report_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "frame": {
+      "type": "string",
+      "minLength": 1
+    },
+    "formats": {
+      "type": "string",
+      "minLength": 1
+    },
+    "fonts": {
+      "type": "string",
+      "minLength": 1
+    },
+    "ruler": {
+      "type": "object",
+      "properties": {
+        "step": {
+          "const": 5
+        },
+        "major": {
+          "const": 25
+        },
+        "minor_length": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "major_length": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "step",
+        "major",
+        "minor_length",
+        "major_length"
+      ],
+      "additionalProperties": false
+    },
+    "sources": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "scan",
+              "contours"
+            ]
+          },
+          "r": {
+            "type": "number",
+            "exclusiveMinimum": -1,
+            "exclusiveMaximum": 1
+          }
+        },
+        "required": [
+          "kind",
+          "r"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "blocks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/block"
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "report_id",
+    "title",
+    "frame",
+    "formats",
+    "ruler",
+    "sources",
+    "blocks"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "block": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "cid": {
+              "type": "string",
+              "pattern": "^[A-Z]{1,2}[0-9]{2,3}$",
+              "maxLength": 4
+            },
+            "type": {
+              "enum": [
+                "label",
+                "heading_1",
+                "heading_2",
+                "heading_3",
+                "paragraph",
+                "caption",
+                "formula"
+              ]
+            },
+            "format": {
+              "type": "string",
+              "pattern": "^(label|heading_1|heading_2|heading_3|paragraph|caption|formula|divider|table|figure|columns)([.][a-z][a-z0-9_-]*)?$"
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "cid",
+            "type",
+            "text"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "cid": {
+              "type": "string",
+              "pattern": "^[A-Z]{1,2}[0-9]{2,3}$",
+              "maxLength": 4
+            },
+            "type": {
+              "const": "divider"
+            },
+            "format": {
+              "type": "string",
+              "pattern": "^(label|heading_1|heading_2|heading_3|paragraph|caption|formula|divider|table|figure|columns)([.][a-z][a-z0-9_-]*)?$"
+            }
+          },
+          "required": [
+            "cid",
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "cid": {
+              "type": "string",
+              "pattern": "^[A-Z]{1,2}[0-9]{2,3}$",
+              "maxLength": 4
+            },
+            "type": {
+              "const": "columns"
+            },
+            "format": {
+              "type": "string",
+              "pattern": "^(label|heading_1|heading_2|heading_3|paragraph|caption|formula|divider|table|figure|columns)([.][a-z][a-z0-9_-]*)?$"
+            },
+            "children": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "blocks": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "$ref": "#/$defs/block"
+                    }
+                  }
+                },
+                "required": [
+                  "blocks"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "cid",
+            "type",
+            "children"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "cid": {
+              "type": "string",
+              "pattern": "^[A-Z]{1,2}[0-9]{2,3}$",
+              "maxLength": 4
+            },
+            "type": {
+              "const": "table"
+            },
+            "format": {
+              "type": "string",
+              "pattern": "^(label|heading_1|heading_2|heading_3|paragraph|caption|formula|divider|table|figure|columns)([.][a-z][a-z0-9_-]*)?$"
+            },
+            "header": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "required": [
+            "cid",
+            "type",
+            "header",
+            "rows"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "cid": {
+              "type": "string",
+              "pattern": "^[A-Z]{1,2}[0-9]{2,3}$",
+              "maxLength": 4
+            },
+            "type": {
+              "const": "figure"
+            },
+            "format": {
+              "type": "string",
+              "pattern": "^(label|heading_1|heading_2|heading_3|paragraph|caption|formula|divider|table|figure|columns)([.][a-z][a-z0-9_-]*)?$"
+            },
+            "source": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "cid",
+            "type",
+            "source"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

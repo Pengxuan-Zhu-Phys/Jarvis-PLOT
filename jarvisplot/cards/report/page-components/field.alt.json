@@ -1,0 +1,23 @@
+{
+  "type": "page_field",
+  "style": {
+    "label": {
+      "font": "Title",
+      "size": 7.5,
+      "color": "#006459"
+    },
+    "value": {
+      "font": "Reg",
+      "size": 8,
+      "color": "#132349"
+    },
+    "label_offset": [
+      0,
+      0
+    ],
+    "value_offset": [
+      0,
+      13
+    ]
+  }
+}

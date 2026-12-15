@@ -1,0 +1,22 @@
+{
+  "schema": "jarvisplot.report-draft2-implicit/draft-1",
+  "note": "Paint values that flow-draft-2 left in the renderer. The draft-3 cards own these properties. This file is read only by the draft-2 adapter.",
+  "text_right_inset": 0,
+  "divider": {
+    "stroke": 0.7,
+    "color": "#879BBF"
+  },
+  "table": {
+    "header_font": "Title",
+    "header_color": "#292CB0",
+    "header_rule": {
+      "color": "#8199CA",
+      "stroke": 0.55
+    },
+    "body_rule": {
+      "color": "#C5D3DF",
+      "stroke": 0.55
+    },
+    "rule_inset": 4
+  }
+}

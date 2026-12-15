@@ -1,0 +1,211 @@
+{
+  "report": "report.flow.json",
+  "plates": [
+    {
+      "name": "Label",
+      "role": "Section label",
+      "rows": [
+        [
+          "L01"
+        ],
+        [
+          "L02"
+        ]
+      ],
+      "note": "The section and model labels share one style. Compare the full page width with a four-column span.",
+      "check": "After changing size, check that capital letters clear the heading below."
+    },
+    {
+      "name": "Heading 1",
+      "role": "Report title",
+      "rows": [
+        [
+          "H101"
+        ]
+      ],
+      "before": [
+        "L01"
+      ],
+      "after": [
+        "P01"
+      ],
+      "note": "The ruler measures the full title line, including the space above the opening paragraph.",
+      "check": "Adjust line_height to move the paragraph. If you change size, check that the title still fits on one line."
+    },
+    {
+      "name": "Heading 2",
+      "role": "Section heading",
+      "rows": [
+        [
+          "H201"
+        ],
+        [
+          "H202"
+        ]
+      ],
+      "note": "H201 starts at column seven. H202 spans the page. Each heading has its own height ruler.",
+      "check": "Check the narrow heading for wrapping, then compare the full-width heading with the report title."
+    },
+    {
+      "name": "Heading 3",
+      "role": "Panel heading",
+      "rows": [
+        [
+          "H301",
+          "H302",
+          "H303"
+        ],
+        [
+          "H304"
+        ]
+      ],
+      "note": "The first three headings identify panels. The fourth names the model beside the equation.",
+      "check": "Compare the three baselines, then check the gap above each plot on the full report page."
+    },
+    {
+      "name": "Paragraph",
+      "role": "Body text",
+      "rows": [
+        [
+          "P01"
+        ],
+        [
+          "P02"
+        ],
+        [
+          "P03"
+        ],
+        [
+          "P04"
+        ],
+        [
+          "P05"
+        ]
+      ],
+      "note": "The same type size produces different line counts as the column width changes.",
+      "check": "Check line breaks in the half-width paragraphs and look for short final lines."
+    },
+    {
+      "name": "Caption",
+      "role": "Figure caption",
+      "rows": [
+        [
+          "CP01"
+        ],
+        [
+          "CP02",
+          "CP03",
+          "CP04"
+        ]
+      ],
+      "note": "Each caption has its own height. The middle panel needs one line and the outer panels need two.",
+      "check": "Change right_inset to adjust the line endings. Each caption receives its own bottom padding."
+    },
+    {
+      "name": "Formula",
+      "role": "Display equation",
+      "rows": [
+        [
+          "EQ01"
+        ]
+      ],
+      "after": [
+        "P05"
+      ],
+      "note": "The equation and its explanation span eight columns. A monospaced font carries the Unicode superscripts.",
+      "check": "Check superscripts, minus signs and parentheses when editing the expression. This block accepts plain text."
+    },
+    {
+      "name": "Divider",
+      "role": "Section break",
+      "rows": [
+        [
+          "D01"
+        ],
+        [
+          "D02"
+        ]
+      ],
+      "between": [
+        "H202",
+        "P04"
+      ],
+      "note": "Two rules enclose a heading and a paragraph. Each rule sits halfway down its own block.",
+      "check": "Change height to adjust the space around the rule. The renderer sets the stroke width separately."
+    },
+    {
+      "name": "Table",
+      "role": "Data comparison",
+      "rows": [
+        [
+          "TB01"
+        ]
+      ],
+      "before": [
+        "P02"
+      ],
+      "after": [
+        "P03"
+      ],
+      "note": "The table occupies the right six columns. The header and data rows share a line height and left edges.",
+      "check": "After editing columns, check that the longest interval fits its cell."
+    },
+    {
+      "name": "Figure / Scan",
+      "role": "Profile curves",
+      "rows": [
+        [
+          "FG01"
+        ]
+      ],
+      "note": "The legend, axes and curves share a canvas. The grid stops at its edge. The caption has its own height.",
+      "check": "After changing cells_high, check the gap between the legend and the highest tick on the vertical axis."
+    },
+    {
+      "name": "Figure / Contours",
+      "role": "Contour panels",
+      "rows": [
+        [
+          "FG02",
+          "FG03",
+          "FG04"
+        ]
+      ],
+      "note": "Both axes use the same scale. Check that the circle in the middle panel stays round.",
+      "check": "Compare the canvas height with the allocated height. The grid ends before the bottom padding."
+    },
+    {
+      "name": "Columns / 6 + 6",
+      "role": "Equal columns",
+      "rows": [
+        [
+          "CL01"
+        ]
+      ],
+      "note": "The left column holds a figure and caption. The right holds text and a table. The taller column sets the group height.",
+      "check": "Compare the bottom of the last paragraph with the bottom of the caption."
+    },
+    {
+      "name": "Columns / 4 + 4 + 4",
+      "role": "Three panels",
+      "rows": [
+        [
+          "CL02"
+        ]
+      ],
+      "note": "All three headings start at the same height. The shorter middle caption leaves space below it.",
+      "check": "Check that the axes align across the three panels and that all captions start at the same height."
+    },
+    {
+      "name": "Columns / 4 + 8",
+      "role": "Unequal columns",
+      "rows": [
+        [
+          "CL03"
+        ]
+      ],
+      "note": "The model name and equation start at the same height. Each column then flows independently.",
+      "check": "Keep the spans at twelve columns in total. Check the equation for wrapping after changing either span."
+    }
+  ]
+}

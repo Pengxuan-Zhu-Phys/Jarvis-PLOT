@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "jarvisplot.report-formats/draft-1"
+    },
+    "cards": {
+      "type": "object",
+      "required": [
+        "label",
+        "heading_1",
+        "heading_2",
+        "heading_3",
+        "paragraph",
+        "caption",
+        "formula",
+        "divider",
+        "table",
+        "figure",
+        "columns"
+      ],
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^(label|heading_1|heading_2|heading_3|paragraph|caption|formula|divider|table|figure|columns)([.][a-z][a-z0-9_-]*)?$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^cards/[a-z][a-z0-9_.-]*[.]json$"
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "cards"
+  ],
+  "additionalProperties": false
+}

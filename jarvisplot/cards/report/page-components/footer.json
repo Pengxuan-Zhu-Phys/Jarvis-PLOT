@@ -1,0 +1,68 @@
+{
+  "type": "page_footer",
+  "style": {
+    "offset": 26,
+    "children": [
+      {
+        "cid": "FI01",
+        "format": "field",
+        "column": 1,
+        "dx": 0,
+        "dy": 0,
+        "visible": true,
+        "field": "module",
+        "value": "{module_w} × {module_h} pt"
+      },
+      {
+        "cid": "FI02",
+        "format": "field",
+        "column": 3,
+        "dx": 0,
+        "dy": 0,
+        "visible": true,
+        "field": "cell",
+        "value": "{cell} × {cell} pt"
+      },
+      {
+        "cid": "FI03",
+        "format": "field",
+        "column": 5,
+        "dx": 0,
+        "dy": 0,
+        "visible": true,
+        "field": "gutter",
+        "value": "{gutter} pt"
+      },
+      {
+        "cid": "FI04",
+        "format": "field",
+        "column": 7,
+        "dx": 0,
+        "dy": 0,
+        "visible": true,
+        "field": "content",
+        "value": "{width} × {height} pt"
+      },
+      {
+        "cid": "FI05",
+        "format": "field",
+        "column": 9,
+        "dx": 0,
+        "dy": 0,
+        "visible": true,
+        "field": "scale",
+        "value": "1:1  /  100%"
+      },
+      {
+        "cid": "FI06",
+        "format": "field",
+        "column": 11,
+        "dx": 0,
+        "dy": 0,
+        "visible": true,
+        "field": "sheet",
+        "value": "{page} / {total}"
+      }
+    ]
+  }
+}

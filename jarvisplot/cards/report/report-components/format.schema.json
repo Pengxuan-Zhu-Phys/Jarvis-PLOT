@@ -1,0 +1,287 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "font": {
+      "enum": [
+        "Title",
+        "Body",
+        "Semi",
+        "Reg"
+      ]
+    },
+    "color": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$"
+    },
+    "positive": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "span": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 12
+    },
+    "spans": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/span"
+      },
+      "maxItems": 12
+    },
+    "rule": {
+      "type": "object",
+      "properties": {
+        "color": {
+          "$ref": "#/$defs/color"
+        },
+        "stroke": {
+          "$ref": "#/$defs/positive"
+        }
+      },
+      "required": [
+        "color",
+        "stroke"
+      ],
+      "additionalProperties": false
+    },
+    "text": {
+      "type": "object",
+      "properties": {
+        "font": {
+          "$ref": "#/$defs/font"
+        },
+        "color": {
+          "$ref": "#/$defs/color"
+        },
+        "size": {
+          "$ref": "#/$defs/positive"
+        },
+        "line_height": {
+          "$ref": "#/$defs/positive"
+        },
+        "right_inset": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "font",
+        "color",
+        "size",
+        "line_height",
+        "right_inset"
+      ],
+      "additionalProperties": false
+    },
+    "divider": {
+      "type": "object",
+      "properties": {
+        "height": {
+          "$ref": "#/$defs/positive"
+        },
+        "stroke": {
+          "$ref": "#/$defs/positive"
+        },
+        "color": {
+          "$ref": "#/$defs/color"
+        }
+      },
+      "required": [
+        "height",
+        "stroke",
+        "color"
+      ],
+      "additionalProperties": false
+    },
+    "table": {
+      "type": "object",
+      "properties": {
+        "font": {
+          "$ref": "#/$defs/font"
+        },
+        "color": {
+          "$ref": "#/$defs/color"
+        },
+        "size": {
+          "$ref": "#/$defs/positive"
+        },
+        "line_height": {
+          "$ref": "#/$defs/positive"
+        },
+        "header_font": {
+          "$ref": "#/$defs/font"
+        },
+        "header_color": {
+          "$ref": "#/$defs/color"
+        },
+        "columns": {
+          "$ref": "#/$defs/spans"
+        },
+        "header_rule": {
+          "$ref": "#/$defs/rule"
+        },
+        "body_rule": {
+          "$ref": "#/$defs/rule"
+        },
+        "rule_inset": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "font",
+        "color",
+        "size",
+        "line_height",
+        "header_font",
+        "header_color",
+        "columns",
+        "header_rule",
+        "body_rule",
+        "rule_inset"
+      ],
+      "additionalProperties": false
+    },
+    "figure": {
+      "type": "object",
+      "properties": {
+        "span": {
+          "$ref": "#/$defs/span"
+        },
+        "cells_high": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "span",
+        "cells_high"
+      ],
+      "additionalProperties": false
+    },
+    "columns": {
+      "type": "object",
+      "properties": {
+        "spans": {
+          "$ref": "#/$defs/spans"
+        }
+      },
+      "required": [
+        "spans"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": "jarvisplot.component-format/draft-1"
+        },
+        "type": {
+          "enum": [
+            "label",
+            "heading_1",
+            "heading_2",
+            "heading_3",
+            "paragraph",
+            "caption",
+            "formula"
+          ]
+        },
+        "style": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "required": [
+        "schema",
+        "type",
+        "style"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": "jarvisplot.component-format/draft-1"
+        },
+        "type": {
+          "const": "divider"
+        },
+        "style": {
+          "$ref": "#/$defs/divider"
+        }
+      },
+      "required": [
+        "schema",
+        "type",
+        "style"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": "jarvisplot.component-format/draft-1"
+        },
+        "type": {
+          "const": "table"
+        },
+        "style": {
+          "$ref": "#/$defs/table"
+        }
+      },
+      "required": [
+        "schema",
+        "type",
+        "style"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": "jarvisplot.component-format/draft-1"
+        },
+        "type": {
+          "const": "figure"
+        },
+        "style": {
+          "$ref": "#/$defs/figure"
+        }
+      },
+      "required": [
+        "schema",
+        "type",
+        "style"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": "jarvisplot.component-format/draft-1"
+        },
+        "type": {
+          "const": "columns"
+        },
+        "style": {
+          "$ref": "#/$defs/columns"
+        }
+      },
+      "required": [
+        "schema",
+        "type",
+        "style"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

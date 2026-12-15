@@ -1,0 +1,8 @@
+{
+  "schema": "jarvisplot.component-format/draft-1",
+  "type": "figure",
+  "style": {
+    "span": 4,
+    "cells_high": 24
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "report_id": "gaussian-fit",
+  "tables": "table.cards.json",
+  "schema": "jarvisplot.report/flow-draft-2",
+  "frame": "a4-frame.json",
+  "style": "academic.flow.json",
+  "figures": "gaussian.figures.json",
+  "title": "How correlation changes a fit",
+  "blocks": [
+    {"cid": "L01", "type": "label", "text": "STATISTICAL METHODS   /   01      +      ANALYTIC EXAMPLE"},
+    {"cid": "H101", "type": "heading_1", "text": "How correlation changes a fit"},
+    {"cid": "P01", "type": "paragraph", "text": "When the correlation is 0.8, fixing y at zero narrows the interval for x by 40%. Allowing y to vary reveals how much of that apparent precision came from fixing the second parameter."},
+    {
+      "cid": "CL01",
+      "type": "columns",
+      "children": [
+        {
+          "span": 6,
+          "blocks": [
+            {"cid": "FG01", "type": "figure", "source": "profile"},
+            {"cid": "CP01", "type": "caption", "text": "Fig. 1. The dashed line marks Q = 1. Each pair of intersections gives the endpoints of an interval for x."}
+          ]
+        },
+        {
+          "span": 6,
+          "blocks": [
+            {"cid": "H201", "type": "heading_2", "text": "Two ways to scan x"},
+            {"cid": "P02", "type": "paragraph", "text": "For each x, the blue curve shows the lowest loss Q we can achieve by adjusting y. The red curve holds y at zero. We read off the interval where each curve lies at or below Q = 1."},
+            {"cid": "TB01", "type": "table", "rows": [["Profiled", "−1 to 1", "2.0"], ["Fixed", "−0.6 to 0.6", "1.2"]], "card": "intervals"},
+            {"cid": "P03", "type": "paragraph", "text": "For example, x = 1 lies at the profiled endpoint. Here y = 0.8 gives Q = 1, while fixing y at zero raises Q to 2.78 and excludes x = 1."}
+          ]
+        }
+      ]
+    },
+    {"cid": "D01", "type": "divider"},
+    {"cid": "H202", "type": "heading_2", "text": "Changing the sign of the correlation"},
+    {"cid": "P04", "type": "paragraph", "text": "Each panel shows contours at Q = 1, 4 and 9. The red dashed line tracks the value of y that minimizes Q for each x. The line changes slope, yet each contour keeps its horizontal extent."},
+    {
+      "cid": "CL02",
+      "type": "columns",
+      "children": [
+        {
+          "span": 4,
+          "blocks": [
+            {"cid": "H301", "type": "heading_3", "text": "A   /   Negative"},
+            {"cid": "FG02", "type": "figure", "source": "negative"},
+            {"cid": "CP02", "type": "caption", "text": "At r = −0.8, each unit increase in x lowers the fitted y by 0.8."}
+          ]
+        },
+        {
+          "span": 4,
+          "blocks": [
+            {"cid": "H302", "type": "heading_3", "text": "B   /   Uncorrelated"},
+            {"cid": "FG03", "type": "figure", "source": "zero"},
+            {"cid": "CP03", "type": "caption", "text": "At r = 0, the two scans coincide."}
+          ]
+        },
+        {
+          "span": 4,
+          "blocks": [
+            {"cid": "H303", "type": "heading_3", "text": "C   /   Positive"},
+            {"cid": "FG04", "type": "figure", "source": "positive"},
+            {"cid": "CP04", "type": "caption", "text": "At r = +0.8, each unit increase in x raises the fitted y by 0.8."}
+          ]
+        }
+      ]
+    },
+    {"cid": "D02", "type": "divider"},
+    {
+      "cid": "CL03",
+      "type": "columns",
+      "children": [
+        {
+          "span": 4,
+          "blocks": [
+            {"cid": "L02", "type": "label", "text": "MODEL DEFINITION"},
+            {"cid": "H304", "type": "heading_3", "text": "Quadratic loss"}
+          ]
+        },
+        {
+          "span": 8,
+          "blocks": [
+            {"cid": "EQ01", "type": "formula", "text": "Q(x, y) = x² + (y − rx)² / (1 − r²)"},
+            {"cid": "P05", "type": "paragraph", "text": "For a Gaussian with unit variances, r is the correlation. The minimum at y = rx gives Q = x². Holding y at zero instead gives Q = x²/(1−r²)."}
+          ]
+        }
+      ]
+    }
+  ]
+}

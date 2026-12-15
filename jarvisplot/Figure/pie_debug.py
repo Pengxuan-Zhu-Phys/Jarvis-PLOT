@@ -28,6 +28,7 @@ def draw_pie_reference(fig, cfg):
     inner = radius * spec.inner_radius
     spacing = geometry['pie'] if web else geometry
     margin = spacing['inset_px' if web else 'margin_mm']
+    columns = geometry['columns' if web else 'grid_columns']
     mm = units_per_inch / 25.4
 
     overlay = canvas.add_axes([0, 0, 1, 1], label=tag, zorder=10000)
@@ -38,10 +39,26 @@ def draw_pie_reference(fig, cfg):
     line_style = cfg['measure']['plot']
     text_style = cfg['labels']['text']
 
-    # Column bands live on `jplot --design`. This overlay keeps the measured
-    # border, diameters and gaps.
     border, = overlay.plot([0, width, width, 0, 0], [0, 0, height, height, 0], **grid_style)
     border.set_gid('pie-canvas-border')
+    if web:
+        css_width = geometry['css_width_px']
+        gap = geometry['column_gap_px'] * width / css_width
+        column_width = (width - (columns - 1) * gap) / columns
+        starts = [index * (column_width + gap) for index in range(columns)]
+        edges = [edge for start in starts for edge in (start, start + column_width)]
+    else:
+        column_width = (width - 2 * margin) / columns
+        edges = [margin + index * column_width for index in range(columns + 1)]
+        starts = edges[:-1]
+    if not getattr(fig, 'design', False):
+        for index, x in enumerate(edges):
+            line, = overlay.plot([x, x], [0, height], **grid_style)
+            line.set_gid(f'pie-grid-{index:02d}')
+    for index, x in enumerate(starts, 1):
+        label_y = height - (5.5 if web else 0.95 * mm)
+        overlay.text(x + column_width / 2, label_y, f'{index:02d}',
+                     **{'ha': 'center', 'va': 'center', **text_style})
 
     def diameter(y, r, name):
         x0, x1 = center_x - r, center_x + r

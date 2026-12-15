@@ -1,0 +1,12 @@
+{
+  "ruler": {"step":5, "major":25, "minor_length":1.55, "major_length":3.6},
+  "heading_1": {"font":"Title","size":29,"line_height":45,"color":"#132349"},
+  "heading_2": {"font":"Title","size":16,"line_height":30,"color":"#132349"},
+  "heading_3": {"font":"Title","size":11,"line_height":20,"color":"#18247C"},
+  "label": {"font":"Semi","size":8,"line_height":15,"color":"#B01660"},
+  "paragraph": {"font":"Body","size":10.5,"line_height":15,"color":"#223450"},
+  "caption": {"font":"Body","size":8.8,"right_inset":10,"line_height":12,"color":"#354E68"},
+  "formula": {"font":"Semi","size":10.5,"line_height":20,"color":"#2328A9"},
+  "table": {"font":"Body","size":9.5,"line_height":20,"color":"#132349"},
+  "divider": {"height":20}
+}

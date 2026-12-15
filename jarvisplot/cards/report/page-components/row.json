@@ -1,0 +1,38 @@
+{
+  "type": "row_ruler",
+  "style": {
+    "digits": 2,
+    "side_offsets": {
+      "left": -31.137795,
+      "right": 5
+    },
+    "index": {
+      "font": "Semi",
+      "size": 8,
+      "color": "#292CB0",
+      "offset": [
+        0,
+        0
+      ],
+      "visible": true
+    },
+    "reading": {
+      "font": "Reg",
+      "size": 5.7,
+      "color": "#18247C",
+      "offset": [
+        0,
+        12
+      ],
+      "visible": true,
+      "text": "{length} pt"
+    },
+    "dimension": {
+      "color": "#292CB0",
+      "stroke": 0.48,
+      "offset": 23,
+      "visible": true
+    },
+    "marks": {}
+  }
+}

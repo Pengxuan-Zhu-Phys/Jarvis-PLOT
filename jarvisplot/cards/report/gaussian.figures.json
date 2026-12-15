@@ -1,0 +1,6 @@
+{
+  "profile":  {"kind":"scan", "span":6, "cells_high":36, "r":0.8},
+  "negative": {"kind":"contours", "span":4, "cells_high":24, "r":-0.8},
+  "zero":     {"kind":"contours", "span":4, "cells_high":24, "r":0},
+  "positive": {"kind":"contours", "span":4, "cells_high":24, "r":0.8}
+}
