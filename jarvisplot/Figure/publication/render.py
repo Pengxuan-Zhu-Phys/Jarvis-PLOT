@@ -32,6 +32,14 @@ def prepare(fig, overrides):
         if spec["kind"] == "panel":
             labels = fig.frame[name]["labels"]
             for dim in ("x", "y"):
+                # A shared title on the main panel supersedes the outer card default.
+                source = spec.get("share_" + dim)
+                if (
+                    source
+                    and dim in overrides.get(source, {}).get("labels", {})
+                    and dim not in overrides.get(name, {}).get("labels", {})
+                ):
+                    labels.pop(dim, None)
                 unit = labels.get(dim + "unit")
                 if unit:
                     labels[dim] = f"{labels.get(dim, '')} [{unit}]".strip()

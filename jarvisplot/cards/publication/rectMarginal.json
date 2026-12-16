@@ -1,89 +1,156 @@
 {
   "Publication": {
-    "layout": [
-      "title",
-      "brand",
-      "main",
-      "marginal",
-      "y_short",
-      "x_marginal",
-      "bar_short"
-    ],
     "components": {
-      "FG01": {"kind": "Figure", "parent": null, "x": "C0.0", "y": "R0.0", "w": "6C0", "h": "6R0"},
-      "FT01": {"parent": "FG01", "x": "C0.0", "y": "R0.0", "w": "4C2", "h": "0R3"},
-      "BR01": {"parent": "FG01", "x": "C4.3", "y": "R0.0", "w": "1C3", "h": "0R3"},
-      "IC01": {"parent": "BR01", "x": 0, "y": 0, "w": "0C3", "h": "0R3"},
-      "CR01": {"parent": "BR01", "x": 3, "y": 0, "w": "0C7", "h": "0R3"},
-      "AX01": {
+      "FG01": {"kind": "Figure", "parent": null, "x": "C0.0", "y": "R0.0", "w": "6C0", "h": "7R0"},
+      "FT01": {
+        "kind": "Title",
         "parent": "FG01",
-        "kind": "panel",
         "axis": "ax",
-        "x": "C1.6",
-        "y": "R0.4",
-        "w": "3C1",
-        "h": "3R2",
-        "sides": {
-          "bottom": {
-            "labels": {
-              "visible": false
-            }
-          },
-          "left": {
-            "labels": {
-              "visible": false
-            }
-          }
+        "x": "C1.1",
+        "y": "R0.0",
+        "w": "4C2",
+        "h": "0R4",
+        "settings": {
+          "ha": "left",
+          "va": "center",
+          "pad_top": 1,
+          "fontfamily": "Helvetica",
+          "fontsize": 12,
+          "fontweight": "regular"
         }
       },
-      "DT01": {"parent": "AX01", "x": 0, "y": 0, "w": "3C1", "h": "3R2"},
-      "ML01": {
+      "BR01": {"kind": "Brand", "parent": "FG01", "x": "C0.1", "y": "R6.2", "w": "1C5", "h": "0R3", "child_grid": "continuous"},
+      "IC01": {"kind": "Logo", "parent": "BR01", "x": 0, "y": 0, "w": "0C3", "h": "0R3"},
+      "CR01": {
+        "kind": "Credit",
+        "parent": "BR01",
+        "x": 3,
+        "y": 0,
+        "w": "1C2",
+        "h": "0R3",
+        "settings": {
+          "pad_left": 3,
+          "ha": "right",
+          "lines": [
+            {
+              "fontfamily": "Fira Code",
+              "fontsize": 7,
+              "ink_align": "top"
+            },
+            {
+              "fontfamily": "Fira Code",
+              "fontsize": 8,
+              "ink_align": "bottom"
+            }
+          ]
+        }
+      },
+      "AX01": {"kind": "panel", "axis": "ax", "x": "C1.6", "y": "R0.4", "w": "3C1", "h": "4R2", "parent": "FG01"},
+      "DT01": {"kind": "MainData", "parent": "AX01", "x": 0, "y": 0, "w": "3C1", "h": "4R2"},
+      "ML01": {"kind": "panel", "axis": "axl", "parent": "FG01", "x": "C0.8", "y": "R0.4", "w": "0C6", "h": "4R2", "share_y": "ax"},
+      "DT02": {"kind": "MainData", "parent": "ML01", "x": 0, "y": 0, "w": "0C6", "h": "4R2"},
+      "MB01": {"kind": "panel", "axis": "axb", "parent": "FG01", "x": "C1.6", "y": "R4.6", "w": "3C1", "h": "1R0", "share_x": "ax"},
+      "DT03": {"kind": "MainData", "parent": "MB01", "x": 0, "y": 0, "w": "3C1", "h": "1R0"},
+      "YL01": {
+        "kind": "YTitle",
         "parent": "FG01",
-        "kind": "panel",
         "axis": "axl",
-        "x": "C0.7",
+        "x": "C0.0",
         "y": "R0.4",
-        "w": "0C6",
-        "h": "3R2",
-        "share_y": "ax",
-        "sides": {
-          "bottom": {
-            "labels": {
-              "visible": false
-            }
-          }
+        "w": "0C4",
+        "h": "4R2",
+        "settings": {
+          "ha": "center",
+          "va": "center",
+          "fontsize": 12
         }
       },
-      "DT02": {"parent": "ML01", "x": 0, "y": 0, "w": "0C6", "h": "3R2"},
-      "MB01": {
+      "XL01": {
+        "kind": "XTitle",
         "parent": "FG01",
-        "kind": "panel",
         "axis": "axb",
         "x": "C1.6",
-        "y": "R4.0",
+        "y": "R6.2",
         "w": "3C1",
-        "h": "1R0",
-        "share_x": "ax",
-        "sides": {
-          "left": {
-            "labels": {
-              "visible": false
-            }
-          }
+        "h": "0R4",
+        "settings": {
+          "ha": "center",
+          "va": "center",
+          "fontsize": 12
         }
       },
-      "DT03": {"parent": "MB01", "x": 0, "y": 0, "w": "3C1", "h": "1R0"},
-      "YL01": {"parent": "FG01", "x": "C0.0", "y": "R0.4", "w": "0C2", "h": "3R2"},
-      "YG01": {"parent": "FG01", "x": "C0.2", "y": "R0.3", "w": "0C6", "h": "3R4"},
-      "YT01": {"parent": "YG01", "x": 5, "y": 1, "w": "0C1", "h": "3R2"},
-      "YN01": {"parent": "YG01", "x": 0, "y": 0, "w": "0C5", "h": "3R4"},
-      "XL01": {"parent": "FG01", "x": "C1.6", "y": "R5.3", "w": "3C1", "h": "0R3"},
-      "XG01": {"parent": "FG01", "x": "C1.4", "y": "R4.5", "w": "3C4G", "h": "0R4"},
-      "XT01": {"parent": "XG01", "x": 2, "y": 0, "w": "3C1", "h": "0R1"},
-      "XN01": {"parent": "XG01", "x": 0, "y": 1, "w": "3C4G", "h": "0R3"},
-      "CB01": {"parent": "FG01", "kind": "colorbar", "axis": "axc", "x": "C5.0", "y": "R0.4", "w": "0C1", "h": "3R2"},
-      "CN01": {"parent": "FG01", "x": "C5.1", "y": "R0.3", "w": "0C3", "h": "3R4"},
-      "CL01": {"parent": "FG01", "x": "C5.4", "y": "R0.3", "w": "0C4", "h": "3R4"}
+      "XT01": {
+        "kind": "Ticks",
+        "component": "XTicksIn",
+        "parent": "MB01",
+        "side": "bottom",
+        "labels": {
+          "fontsize": 6,
+          "va": "top",
+          "pad": 2
+        },
+        "minor_labels": {
+          "fontsize": 6,
+          "va": "top",
+          "pad": 2
+        }
+      },
+      "XT02": {"kind": "Ticks", "component": "XTicksInOnly", "parent": "AX01", "side": "top"},
+      "XT03": {"kind": "Ticks", "component": "XTicksInOnly", "parent": "AX01", "side": "bottom"},
+      "XT04": {"kind": "Ticks", "component": "XTicksInOnly", "parent": "MB01", "side": "top"},
+      "XT05": {"kind": "Ticks", "component": "XTicksInOnly", "parent": "ML01", "side": "bottom"},
+      "XT06": {"kind": "Ticks", "component": "XTicksInOnly", "parent": "ML01", "side": "top"},
+      "YT01": {
+        "kind": "Ticks",
+        "component": "YTicksIn",
+        "parent": "ML01",
+        "side": "left",
+        "label_units": 4,
+        "labels": {
+          "fontsize": 6,
+          "pad": 2
+        },
+        "minor_labels": {
+          "fontsize": 6,
+          "pad": 2
+        }
+      },
+      "YT02": {"kind": "Ticks", "component": "YTicksInOnly", "parent": "AX01", "side": "right"},
+      "YT03": {"kind": "Ticks", "component": "YTicksInOnly", "parent": "AX01", "side": "left"},
+      "YT04": {"kind": "Ticks", "component": "YTicksInOnly", "parent": "ML01", "side": "right"},
+      "YT05": {"kind": "Ticks", "component": "YTicksInOnly", "parent": "MB01", "side": "left"},
+      "YT06": {"kind": "Ticks", "component": "YTicksInOnly", "parent": "MB01", "side": "right"},
+      "LG01": {"kind": "InsetLegend", "parent": "AX01", "anchor": "upper right", "x": 0, "y": 0, "groups": [{}]},
+      "CB01": {"kind": "colorbar", "axis": "axc", "parent": "FG01", "x": "C4.7", "y": "R0.5", "w": "0C1G", "h": "4R0"},
+      "CN01": {
+        "kind": "Ticks",
+        "component": "YTicksIn",
+        "parent": "CB01",
+        "side": "right",
+        "label_units": 4,
+        "labels": {
+          "fontsize": 6,
+          "pad": 2
+        },
+        "minor_labels": {
+          "fontsize": 6,
+          "pad": 2
+        }
+      },
+      "CL01": {
+        "kind": "YTitle",
+        "parent": "FG01",
+        "axis": "axc",
+        "x": "C5.4",
+        "y": "R0.5",
+        "w": "0C4",
+        "h": "4R0",
+        "settings": {
+          "ha": "center",
+          "va": "center",
+          "fontsize": 12
+        }
+      }
     }
   },
   "Debug": {},

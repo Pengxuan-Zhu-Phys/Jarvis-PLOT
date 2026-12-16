@@ -70,14 +70,20 @@ def test_compiled_grid(name):
     spec = card(name)
     plan = compile_card(spec)["Geometry"]["publication"]
     assert plan["width"] == 255
-    heights = {"rectRatio": 228, "rect_5x1": 393, "dynesty_runplot": 393}
+    heights = {
+        "rectRatio": 228,
+        "rectMarginal": 228,
+        "rect_5x1": 327,
+        "dynesty_runplot": 327,
+    }
     assert plan["height"] == heights.get(name, 195)
     assert plan["grid"] == [40, 30, 5, 3]
     assert "Frame" not in spec
     assert plan["axes"]["axlogo"]["cid"] == "IC01"
     if "axc" in plan["axes"]:
         cb = plan["axes"]["axc"]
-        assert cb["rect"][2] * 255 == pytest.approx(8 if name == "rectcmap" else 5)
+        bar_width = 8 if name in ("rectcmap", "rectMarginal") else 5
+        assert cb["rect"][2] * plan["width"] == pytest.approx(bar_width)
         assert "horizontal_axes" not in plan
         assert "horizontal_variant" not in plan
         assert "bar_horizontal" not in plan.get("groups", {})
@@ -272,6 +278,77 @@ def test_ratio_shared_x_uses_owner_ticks_and_local_artists(make_figure):
         )
 
 
+def test_marginal_panels_touch_and_colorbar_is_centered(make_figure):
+    fig = make_figure(
+        "rectMarginal",
+        {
+            "ax": {
+                "xlim": [0, 10],
+                "ylim": [0, 2.5],
+                "labels": {"x": "Time", "y": "Amplitude"},
+            },
+            "axc": {"label": {"ylabel": "Score"}},
+        },
+    )
+    fig.axes["axc"]._cb.update(used=True, vmin=0, vmax=1)
+    fig.render()
+    plan = fig._geometry["publication"]
+    assert (plan["width"], plan["height"]) == (255, 228)
+    layout = plan["components"]
+    main, left, lower, bar = (
+        layout[key]["box"] for key in ("AX01", "ML01", "MB01", "CB01")
+    )
+    assert (main.x, main.y, main.w, main.h) == (73, 20, 134, 142)
+    assert left.right == main.x
+    assert lower.y == main.bottom
+    assert left.w == lower.h == 33
+    assert lower.bottom == layout["XT01"]["box"].y == 195
+    assert layout["XL01"]["box"].y - layout["XT01"]["box"].bottom == 3
+    assert layout["XL01"]["box"].bottom == plan["height"]
+    assert layout["FT01"]["box"].x == 48
+    assert main.y == layout["FT01"]["box"].bottom
+    assert bar.right == layout["CN01"]["box"].x == 215
+    assert layout["CN01"]["box"].right == layout["CL01"]["box"].x == 235
+    assert (left.y, left.h) == (main.y, main.h)
+    assert (lower.x, lower.w) == (main.x, main.w)
+    assert (bar.x, bar.y, bar.w, bar.h) == (207, 25, 8, 132)
+    assert bar.x == main.right
+    assert bar.y - main.y == main.bottom - bar.bottom == 5
+    for cid in ("CN01", "CL01"):
+        strip = layout[cid]["box"]
+        assert (strip.y, strip.w, strip.h) == (bar.y, 20, bar.h)
+    assert layout["CL01"]["box"].right == plan["width"]
+    for name, box, cid in (
+        ("ax", main, "DT01"),
+        ("axl", left, "DT02"),
+        ("axb", lower, "DT03"),
+    ):
+        assert layout[cid]["box"] == box
+        assert set(plan["tick_components"][name]) == {"left", "right", "top", "bottom"}
+        pos = fig.axes[name].get_position()
+        assert (
+            pos.x0 * 255,
+            (1 - pos.y1) * 228,
+            pos.width * 255,
+            pos.height * 228,
+        ) == pytest.approx((box.x, box.y, box.w, box.h))
+    scale = fig.axes["axc"].get_position()
+    assert (
+        scale.x0 * 255,
+        (1 - scale.y1) * 228,
+        scale.width * 255,
+        scale.height * 228,
+    ) == pytest.approx((bar.x, bar.y, bar.w, bar.h))
+    for axis, cid in (
+        (fig.axes["ax"].ax.xaxis, "XL01"),
+        (fig.axes["ax"].ax.yaxis, "YL01"),
+    ):
+        title = layout[cid]["box"]
+        assert axis.label.get_position() == pytest.approx(
+            ((title.x + title.w / 2) / 255, 1 - (title.y + title.h / 2) / 228)
+        )
+
+
 def test_marginal_shared_dimensions_match_corresponding_edges(make_figure):
     fig = make_figure(
         "rectMarginal",
@@ -325,6 +402,105 @@ def test_shared_y_log_major_and_minor_ticks(make_figure):
             left.get_yaxis_transform().transform([(0, t) for t in ticks])[:, 1],
             main.get_yaxis_transform().transform([(0, t) for t in ticks])[:, 1],
         )
+
+
+def test_five_panels_use_matching_frames_and_one_shared_x_scale(make_figure):
+    names = ["Fundamental", "Second", "Third", "Fourth", "Fifth"]
+    frame = {f"ax{i}": {"labels": {"y": name}} for i, name in enumerate(names)}
+    frame["ax0"].update(
+        title="Five harmonics",
+        xlim=[0, 10],
+        ticks={"x": {"positions": [0, 3, 7, 10], "labels": list("ABCD")}},
+    )
+    frame["ax4"]["labels"]["x"] = "Time (s)"
+    fig = make_figure("rect_5x1", frame)
+    fig.render()
+    plan = fig._geometry["publication"]
+    slots = plan["components"]
+    assert len(slots) == 41
+    title = slots["FT01"]["box"]
+    assert (title.x, title.y, title.h) == (48, 0, 15)
+    assert slots["BR01"]["box"].y == 307
+    assert slots["XT01"]["box"].y == 297
+    assert slots["XL01"]["box"].bottom == 327
+    top = title.bottom
+    for i, height in enumerate((56, 58, 56, 56, 56)):
+        name = f"ax{i}"
+        key = f"{i + 1:02d}"
+        panel = slots["AX" + key]["box"]
+        assert (panel.x, panel.y, panel.w, panel.h) == (40, top, 205, height)
+        top = panel.bottom
+        assert panel == slots["DT" + key]["box"]
+        axis = fig.axes[name].ax
+        assert axis.get_position().bounds == pytest.approx(
+            (40 / 255, 1 - panel.bottom / 327, 205 / 255, height / 327)
+        )
+        assert axis.yaxis.label.get_fontsize() == 10
+        assert axis.yaxis.label.get_position() == pytest.approx(
+            (10 / 255, 1 - (panel.y + panel.h / 2) / 327)
+        )
+        assert set(plan["tick_components"][name]) == {"bottom", "top", "left", "right"}
+        assert [
+            text.get_text() for text in fig._publication_edges[name, "bottom"][1]
+        ] == (list("ABCD") if i == 4 else [])
+        assert not fig._publication_edges[name, "top"][1]
+        np.testing.assert_array_equal(axis.get_xticks(), [0, 3, 7, 10])
+    assert top == slots["XT01"]["box"].y
+    assert slots["AX02"]["box"].bottom == slots["AX03"]["box"].y == 129
+    assert slots["XT05"]["position"] == slots["XT06"]["position"] == "C0.8  R3.6"
+
+
+def test_dynesty_matches_five_panel_geometry_with_evidence_summary():
+    def boxes(name):
+        plan = compile_card(card(name))["Geometry"]["publication"]
+        return {cid: item["box"] for cid, item in plan["components"].items()}
+
+    diagnostics = boxes("dynesty_runplot")
+    evidence = diagnostics.pop("AN01")
+    assert diagnostics == boxes("rect_5x1")
+    panel = diagnostics["AX04"]
+    assert panel.x <= evidence.x < evidence.right <= panel.right
+    assert panel.y <= evidence.y < evidence.bottom <= panel.bottom
+
+
+def test_dynesty_axis_titles_fit_their_component_boxes(make_figure):
+    fig = make_figure("dynesty_runplot")
+    fig.render()
+    fig.fig.canvas.draw()
+    renderer = fig.fig.canvas.get_renderer()
+    slots = fig._geometry["publication"]["components"]
+    expected = [
+        r"$N_{\mathrm{live}}$",
+        "Likelihood",
+        "Weight PDF",
+        "Evidence",
+        "Iters",
+    ]
+    for i, text in enumerate(expected):
+        ax = fig.axes[f"ax{i}"].ax
+        assert ax.get_xlabel() == (r"$-\ln X$" if i == 4 else "")
+        label = ax.yaxis.label
+        assert label.get_text() == text
+        assert label.get_fontsize() == (11 if i == 2 else 12)
+        box = slots[f"YL{i+1:02d}"]["box"]
+        ink = label.get_window_extent(renderer).transformed(fig.fig.transFigure.inverted())
+        assert (ink.x0 + ink.x1) * 255 / 2 == pytest.approx(box.x + box.w / 2)
+        assert (1 - (ink.y0 + ink.y1) / 2) * 327 == pytest.approx(box.y + box.h / 2)
+        assert ink.height * 327 <= box.h
+        assert ink.width * 255 <= box.w
+    xlabel = fig.axes["ax4"].ax.xaxis.label
+    ink = xlabel.get_window_extent(renderer).transformed(fig.fig.transFigure.inverted())
+    assert ink.x1 * 255 == pytest.approx(slots["XL01"]["box"].right)
+
+
+@pytest.mark.parametrize("owner", ["ax0", "ax4"])
+def test_dynesty_yaml_replaces_default_shared_title(make_figure, owner):
+    fig = make_figure("dynesty_runplot", {owner: {"labels": {"x": "Volume", "y": "Y"}}})
+    fig.render()
+    assert fig.axes[owner].ax.get_ylabel() == "Y"
+    assert [fig.axes[f"ax{i}"].ax.get_xlabel() for i in range(5)] == [
+        "Volume" if f"ax{i}" == owner else "" for i in range(5)
+    ]
 
 
 def test_shared_x_chain_resolves_root_in_any_card_order(make_figure):
@@ -745,13 +921,17 @@ def test_report_cli_builds_the_json_component_reference(tmp_path, capsys, monkey
                 assert (form.width, form.height) == pytest.approx(
                     (
                         255,
-                        {"rectRatio": 228, "rect_5x1": 393, "dynesty_runplot": 393}.get(
-                            title, 195
-                        ),
+                        {
+                            "rectRatio": 228,
+                            "rectMarginal": 228,
+                            "rect_5x1": 327,
+                            "dynesty_runplot": 327,
+                        }.get(title, 195),
                     ),
                     abs=0.001,
                 )
             assert artwork.y0 == pytest.approx(design_view.y0)
+            assert artwork.x1 < design_view.x0
             rows = (folder / "report.md").read_text()
             ids = re.findall(r"^\| ([A-Z]+\d+) \|", rows, re.M)
             assert {"FG01", "BR01", "IC01", "CR01", "DT01"} <= set(ids)
@@ -787,6 +967,19 @@ def test_report_cli_builds_the_json_component_reference(tmp_path, capsys, monkey
                 )
                 assert "| LT02 | Text | LI02 +(4, 0) | 1C0×0R2 | 40 × 10 |" in rows
                 assert re.search(r"LI01\s+LS01", page.get_text(clip=design_view))
+            if title == "rectMarginal":
+                assert "| FG01 | Canvas | C0.0  R0.0 | 6C0×7R0 | 255 × 228 |" in rows
+                assert "| AX01 | Main axes | C1.6  R0.4 | 3C1×4R2 | 134 × 142 |" in rows
+            if title in ("rect_5x1", "dynesty_runplot"):
+                assert len(ids) == (42 if title == "dynesty_runplot" else 41)
+                assert "| FG01 | Canvas | C0.0  R0.0 | 6C0×10R0 | 255 × 327 |" in rows
+                for n, origin in enumerate(("R0.3", "R2.1", "R3.6", "R5.4", "R7.2"), 1):
+                    span = ("1R4", "1R5", "1R4", "1R4", "1R4G")[n - 1]
+                    height = 58 if n == 2 else 56
+                    assert (
+                        f"| AX{n:02d} | Panel {n} | C0.8  {origin} | 4C6×{span} | 205 × {height} |"
+                        in rows
+                    )
             if title == "dynesty_runplot":
                 assert "| AN01 | Evidence | AX04 +(1, 5) |" in rows
             if index == 3:

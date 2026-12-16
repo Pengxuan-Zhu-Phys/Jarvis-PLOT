@@ -114,11 +114,16 @@ Figures:
   - name: rect_5x1
     style: [publication_2x1, rect_5x1]
     frame:
-      ax0: {title: Five harmonics, xlim: [0, 10], labels: {y: Fundamental}}
-      ax1: {labels: {y: Second}}
-      ax2: {labels: {y: Third}}
-      ax3: {labels: {y: Fourth}}
-      ax4: {labels: {y: Fifth, x: Time (s)}}
+      ax0:
+        title: Five harmonics
+        xlim: [0, 10]
+        ylim: &harmonic_limits [-1.2, 1.2]
+        ticks: &harmonic_ticks {y: {positions: [-1, 0, 1]}}
+        labels: {y: Fundamental}
+      ax1: {ylim: *harmonic_limits, ticks: *harmonic_ticks, labels: {y: Second}}
+      ax2: {ylim: *harmonic_limits, ticks: *harmonic_ticks, labels: {y: Third}}
+      ax3: {ylim: *harmonic_limits, ticks: *harmonic_ticks, labels: {y: Fourth}}
+      ax4: {ylim: *harmonic_limits, ticks: *harmonic_ticks, labels: {y: Fifth, x: Time (s)}}
     layers:
       - {name: h1, method: plot, axes: ax0, data: *data, coordinates: {x: {expr: x}, y: {expr: "sin(x)"}}, style: {color: '#194CE0', linewidth: 1}}
       - {name: h2, method: plot, axes: ax1, data: *data, coordinates: {x: {expr: x}, y: {expr: "sin(2*x)"}}, style: {color: '#007B81', linewidth: 1}}
@@ -128,11 +133,7 @@ Figures:
   - name: dynesty_runplot
     style: [publication_2x1, dynesty_runplot]
     frame:
-      ax0: {title: Sampling diagnostics, labels: {y: Live points}}
-      ax1: {labels: {y: Likelihood}}
-      ax2: {labels: {y: Weight}}
-      ax3: {labels: {y: Evidence}}
-      ax4: {labels: {y: Iteration, x: Negative log volume}}
+      ax0: {title: Sampling diagnostics}
     layers:
       - {name: history, method: dynesty_runplot, axes: ax0, data: *data, style: {seed: 7}}
   - name: Ternary

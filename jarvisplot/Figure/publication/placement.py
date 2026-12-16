@@ -183,14 +183,14 @@ def place_axis_components(fig, name, plan):
             place_data(ax, layout, slot)
         owner = spec.get("axis")
         if owner != name:
-            # A shared X title may be supplied on the main axes in existing YAML.
-            if (
-                kind == "XTitle"
-                and plan["axes"][owner].get("share_x") == name
-                and ax.get_xlabel()
-                and not fig.axes[owner].ax.get_xlabel()
-            ):
-                place_text(ax.xaxis.label, slot, canvas, ax.xaxis)
+            # YAML may put the shared title on the main panel instead.
+            if kind in ("XTitle", "YTitle"):
+                dim = kind[0].lower()
+                if plan["axes"][owner].get("share_" + dim) == name:
+                    axis = getattr(ax, dim + "axis")
+                    outer = getattr(fig.axes[owner].ax, dim + "axis")
+                    if axis.label.get_text() and not outer.label.get_text():
+                        place_text(axis.label, slot, canvas, axis)
             continue
         if kind == "Title":
             title = fig._axis_headings.get(name, {}).get("title")

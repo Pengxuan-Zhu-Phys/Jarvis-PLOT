@@ -120,27 +120,25 @@
         {"cid": "CL01", "type": "columns", "children": [
           {"blocks": [
             {"cid": "H301", "type": "heading_3", "text": "A    /    Final artwork"},
-            {"cid": "FG01", "type": "figure", "source": "rectMarginal_artwork", "format": "figure"},
-            {"cid": "CP01", "type": "caption", "text": "The left and lower panels share their scales with the main panel. The colorbar spans the main panel."}
+            {"cid": "FG01", "type": "figure", "source": "rectMarginal_artwork", "format": "figure.marginal"},
+            {"cid": "CP01", "type": "caption", "text": "The left panel shares the Y axis with the main panel. The lower panel shares its X axis. Both meet the main frame."}
           ]},
           {"blocks": [
             {"cid": "H302", "type": "heading_3", "text": "B    /    Design mode"},
-            {"cid": "FG02", "type": "figure", "source": "rectMarginal_grid", "format": "figure"},
-            {"cid": "CP02", "type": "caption", "text": "Each cell measures 5 × 5 pt. Gold marks the 3 pt gutter. Components with the same origin share a tag."}
+            {"cid": "FG02", "type": "figure", "source": "rectMarginal_grid", "format": "figure.marginal"},
+            {"cid": "CP02", "type": "caption", "text": "Each marginal spans six 5 pt cells and one 3 pt gutter. The colorbar sits 5 pt inside the top and bottom edges of the main panel."}
           ]}
         ]},
         {"cid": "D01", "type": "divider"},
         {"cid": "H201", "type": "heading_2", "text": "Component dimensions"},
         {"cid": "CL02", "type": "columns", "children": [
           {"blocks": [
-            {"cid": "TB01", "type": "table", "format": "table.layout", "header": ["CID", "Label", "X, Y  (grid)", "W × H", "Size (pt)"], "rows": {"source": "rectMarginal_grid", "components": ["*"], "part": 1}}
+            {"cid": "TB01", "type": "table", "format": "table.layout-wide", "header": ["CID", "Label", "X, Y  (grid)", "W × H", "Size (pt)"], "rows": {"source": "rectMarginal_grid", "components": ["*"], "part": 1}}
           ]},
           {"blocks": [
-            {"cid": "TB02", "type": "table", "format": "table.layout", "header": ["CID", "Label", "X, Y  (grid)", "W × H", "Size (pt)"], "rows": {"source": "rectMarginal_grid", "components": ["*"], "part": 2}}
+            {"cid": "TB02", "type": "table", "format": "table.layout-wide", "header": ["CID", "Label", "X, Y  (grid)", "W × H", "Size (pt)"], "rows": {"source": "rectMarginal_grid", "components": ["*"], "part": 2}}
           ]}
-        ]},
-        {"cid": "D02", "type": "divider"},
-        {"cid": "CP03", "type": "caption", "text": "W × H gives the grid span. One column holds 8 cells and one row holds 6. Offsets start at the named parent. A final G includes a trailing gutter."}
+        ]}
       ]
     },
     {
@@ -210,11 +208,11 @@
         {"cid": "CL01", "type": "columns", "children": [
           {"blocks": [
             {"cid": "H301", "type": "heading_3", "text": "A    /    Final artwork"},
-            {"cid": "FG01", "type": "figure", "source": "rect_5x1_artwork", "format": "figure.stack"}
+            {"cid": "FG01", "type": "figure", "source": "rect_5x1_artwork", "format": "figure.stack-compact"}
           ]},
           {"blocks": [
             {"cid": "H302", "type": "heading_3", "text": "B    /    Design mode"},
-            {"cid": "FG02", "type": "figure", "source": "rect_5x1_grid", "format": "figure.stack"}
+            {"cid": "FG02", "type": "figure", "source": "rect_5x1_grid", "format": "figure.stack-compact"}
           ]}
         ]},
         {"cid": "H303", "type": "heading_3", "text": "Component dimensions"},
@@ -226,7 +224,7 @@
             {"cid": "TB02", "type": "table", "format": "table.layout-stack", "header": ["CID", "Label", "X, Y  (grid)", "W × H", "Size (pt)"], "rows": {"source": "rect_5x1_grid", "components": ["*"], "part": 2}}
           ]}
         ]},
-        {"cid": "CP03", "type": "caption", "text": "Coordinates start at the top left. Child offsets count grid steps from the named parent. W × H gives the grid span."}
+        {"cid": "CP03", "type": "caption", "text": "The second panel spans eleven cells and one gutter (58 pt). The other four span ten cells and two gutters (56 pt)."}
       ]
     },
     {
@@ -236,11 +234,11 @@
         {"cid": "CL01", "type": "columns", "children": [
           {"blocks": [
             {"cid": "H301", "type": "heading_3", "text": "A    /    Final artwork"},
-            {"cid": "FG01", "type": "figure", "source": "dynesty_runplot_artwork", "format": "figure.stack"}
+            {"cid": "FG01", "type": "figure", "source": "dynesty_runplot_artwork", "format": "figure.stack-compact"}
           ]},
           {"blocks": [
             {"cid": "H302", "type": "heading_3", "text": "B    /    Design mode"},
-            {"cid": "FG02", "type": "figure", "source": "dynesty_runplot_grid", "format": "figure.stack"}
+            {"cid": "FG02", "type": "figure", "source": "dynesty_runplot_grid", "format": "figure.stack-compact"}
           ]}
         ]},
         {"cid": "H303", "type": "heading_3", "text": "Component dimensions"},
@@ -252,7 +250,7 @@
             {"cid": "TB02", "type": "table", "format": "table.layout-stack", "header": ["CID", "Label", "X, Y  (grid)", "W × H", "Size (pt)"], "rows": {"source": "dynesty_runplot_grid", "components": ["*"], "part": 2}}
           ]}
         ]},
-        {"cid": "CP03", "type": "caption", "text": "Coordinates start at the top left. Child offsets count grid steps from the named parent. W × H gives the grid span."}
+        {"cid": "CP03", "type": "caption", "text": "The five panels match rect_5x1 at print size. AN01 marks the evidence summary in the fourth panel."}
       ]
     },
     {
