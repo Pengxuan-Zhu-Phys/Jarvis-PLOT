@@ -6,7 +6,7 @@ from itertools import combinations
 import numpy as np
 from matplotlib.backends.backend_agg import RendererAgg
 
-from .axes import decorate_panel, share_limits, validate_bands
+from .axes import decorate_panel, prepare_panel_axes, validate_bands
 from .cards import merge, select_layout
 from .guides import design as design
 
@@ -179,7 +179,7 @@ def validate_ink(fig, renderer):
                         text.set_rotation(angle)
                 boxes.append((f"{name}.{text.get_gid() or text.get_text()}", ink))
         legend = ax.get_legend()
-        if legend:
+        if legend and legend.get_visible():
             box = legend.get_window_extent(renderer)
             boxes.append((f"{name}.legend", rectangle(*box.extents)))
             # Inspect the actual data paths in display coordinates. Lines belonging
@@ -229,13 +229,24 @@ def validate_ink(fig, renderer):
 def decorate(fig):
     plan = fig._geometry["publication"]
     fig._publication_edges = {}
-    share_limits(fig, plan)
+    sides = prepare_panel_axes(fig, plan)
     for name, entry in plan["axes"].items():
-        if name in fig.axes and entry["kind"] == "panel":
-            decorate_panel(fig, name, plan)
+        if name not in fig.axes:
+            continue
+        if "tick_components" in plan and entry["kind"] in ("panel", "colorbar"):
+            from .placement import place_axis_components
+
+            place_axis_components(fig, name, plan)
+        if entry["kind"] == "panel":
+            decorate_panel(fig, name, plan, sides[name])
 
 
 def validate(fig):
+    plan = fig._geometry["publication"]
+    if "tick_components" in plan and "CR01" in plan["components"]:
+        from .placement import place_brand
+
+        place_brand(fig, plan["components"])
     renderer = RendererAgg(1, 1, fig.fig.dpi)
     fig.fig.draw(renderer)
     validate_bands(fig, renderer)

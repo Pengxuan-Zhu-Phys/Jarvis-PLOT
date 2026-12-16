@@ -1,0 +1,299 @@
+{
+  "schema": "jarvisplot.report/flow-draft-3",
+  "report_id": "figure-components",
+  "title": "Jarvis-PLOT Design References",
+  "frame": "@report/a4-reference-frame.json",
+  "formats": "@report/report-components/catalog.json",
+  "ruler": {"step": 5, "major": 25, "minor_length": 1.55, "major_length": 3.6},
+  "sources": {
+    "font_alignment": {"kind": "font_alignment", "card": "font-alignment.json", "view": "artwork"},
+    "rect_artwork": {"kind": "publication_yaml", "card": "standard.yaml", "figure": "rect", "view": "artwork"},
+    "rect_grid": {"kind": "publication_yaml", "card": "standard.yaml", "figure": "rect", "view": "layout"},
+    "rectRatio_artwork": {"kind": "publication_yaml", "card": "standard.yaml", "figure": "rectRatio", "view": "artwork"},
+    "rectRatio_grid": {"kind": "publication_yaml", "card": "standard.yaml", "figure": "rectRatio", "view": "layout"},
+    "rectcmap_artwork": {"kind": "publication_yaml", "card": "standard.yaml", "figure": "rectcmap", "view": "artwork"},
+    "rectcmap_grid": {"kind": "publication_yaml", "card": "standard.yaml", "figure": "rectcmap", "view": "layout"},
+    "rectMarginal_artwork": {"kind": "publication_yaml", "card": "standard.yaml", "figure": "rectMarginal", "view": "artwork"},
+    "rectMarginal_grid": {"kind": "publication_yaml", "card": "standard.yaml", "figure": "rectMarginal", "view": "layout"},
+    "Ternary_artwork": {"kind": "publication_yaml", "card": "standard.yaml", "figure": "Ternary", "view": "artwork"},
+    "Ternary_grid": {"kind": "publication_yaml", "card": "standard.yaml", "figure": "Ternary", "view": "layout"},
+    "TernaryCmap_artwork": {"kind": "publication_yaml", "card": "standard.yaml", "figure": "TernaryCmap", "view": "artwork"},
+    "TernaryCmap_grid": {"kind": "publication_yaml", "card": "standard.yaml", "figure": "TernaryCmap", "view": "layout"},
+    "rect_5x1_artwork": {"kind": "publication_yaml", "card": "standard.yaml", "figure": "rect_5x1", "view": "artwork"},
+    "rect_5x1_grid": {"kind": "publication_yaml", "card": "standard.yaml", "figure": "rect_5x1", "view": "layout"},
+    "dynesty_runplot_artwork": {"kind": "publication_yaml", "card": "standard.yaml", "figure": "dynesty_runplot", "view": "artwork"},
+    "dynesty_runplot_grid": {"kind": "publication_yaml", "card": "standard.yaml", "figure": "dynesty_runplot", "view": "layout"}
+  },
+  "pages": [
+    {
+      "title": "rect",
+      "blocks": [
+        {"cid": "H101", "type": "heading_1", "text": "rect"},
+        {"cid": "CL01", "type": "columns", "children": [
+          {"blocks": [
+            {"cid": "H301", "type": "heading_3", "text": "A    /    Final artwork"},
+            {"cid": "FG01", "type": "figure", "source": "rect_artwork", "format": "figure"},
+            {"cid": "CP01", "type": "caption", "text": "The band and line share one symbol. A 3 pt gutter surrounds the legend group."}
+          ]},
+          {"blocks": [
+            {"cid": "H302", "type": "heading_3", "text": "B    /    Design mode"},
+            {"cid": "FG02", "type": "figure", "source": "rect_grid", "format": "figure"},
+            {"cid": "CP02", "type": "caption", "text": "For LG01, 2G×2G adds two gutters per axis to the content grid. The point size includes them."}
+          ]}
+        ]},
+        {"cid": "D01", "type": "divider"},
+        {"cid": "H201", "type": "heading_2", "text": "Component dimensions"},
+        {"cid": "CL02", "type": "columns", "children": [
+          {"blocks": [
+            {"cid": "TB01", "type": "table", "format": "table.layout", "header": ["CID", "Label", "X, Y  (grid)", "W × H", "Size (pt)"], "rows": {"source": "rect_grid", "components": ["*"], "part": 1}}
+          ]},
+          {"blocks": [
+            {"cid": "TB02", "type": "table", "format": "table.layout", "header": ["CID", "Label", "X, Y  (grid)", "W × H", "Size (pt)"], "rows": {"source": "rect_grid", "components": ["*"], "part": 2}}
+          ]}
+        ]},
+        {"cid": "D02", "type": "divider"},
+        {"cid": "CP03", "type": "caption", "text": "Tick boxes reserve space outside the frame. Inward ticks alone reserve 0 pt. End labels may extend beyond the box. A final G includes the trailing gutter."}
+      ]
+    },
+    {
+      "title": "rectRatio",
+      "blocks": [
+        {"cid": "H101", "type": "heading_1", "text": "rectRatio"},
+        {"cid": "CL01", "type": "columns", "children": [
+          {"blocks": [
+            {"cid": "H301", "type": "heading_3", "text": "A    /    Final artwork"},
+            {"cid": "FG01", "type": "figure", "source": "rectRatio_artwork", "format": "figure.ratio"},
+            {"cid": "CP01", "type": "caption", "text": "The lower panel shows the sample divided by the model. The dashed line marks a ratio of one."}
+          ]},
+          {"blocks": [
+            {"cid": "H302", "type": "heading_3", "text": "B    /    Design mode"},
+            {"cid": "FG02", "type": "figure", "source": "rectRatio_grid", "format": "figure.ratio"},
+            {"cid": "CP02", "type": "caption", "text": "The main panel keeps its 205 × 150 pt size. The ratio spans 1R0G (33 pt), including the gutter."}
+          ]}
+        ]},
+        {"cid": "D01", "type": "divider"},
+        {"cid": "H201", "type": "heading_2", "text": "Component dimensions"},
+        {"cid": "CL02", "type": "columns", "children": [
+          {"blocks": [
+            {"cid": "TB01", "type": "table", "format": "table.layout", "header": ["CID", "Label", "X, Y  (grid)", "W × H", "Size (pt)"], "rows": {"source": "rectRatio_grid", "components": ["*"], "part": 1}}
+          ]},
+          {"blocks": [
+            {"cid": "TB02", "type": "table", "format": "table.layout", "header": ["CID", "Label", "X, Y  (grid)", "W × H", "Size (pt)"], "rows": {"source": "rectRatio_grid", "components": ["*"], "part": 2}}
+          ]}
+        ]}
+      ]
+    },
+    {
+      "title": "rectcmap",
+      "blocks": [
+        {"cid": "H101", "type": "heading_1", "text": "rectcmap"},
+        {"cid": "CL01", "type": "columns", "children": [
+          {"blocks": [
+            {"cid": "H301", "type": "heading_3", "text": "A    /    Final artwork"},
+            {"cid": "FG01", "type": "figure", "source": "rectcmap_artwork", "format": "figure"},
+            {"cid": "CP01", "type": "caption", "text": "A 5 pt gap separates the panel and the 8 pt colorbar. The tick values and title each occupy 20 pt."}
+          ]},
+          {"blocks": [
+            {"cid": "H302", "type": "heading_3", "text": "B    /    Design mode"},
+            {"cid": "FG02", "type": "figure", "source": "rectcmap_grid", "format": "figure"},
+            {"cid": "CP02", "type": "caption", "text": "Each cell measures 5 × 5 pt. Gold marks the 3 pt gutter. Components with the same origin share a tag."}
+          ]}
+        ]},
+        {"cid": "D01", "type": "divider"},
+        {"cid": "H201", "type": "heading_2", "text": "Component dimensions"},
+        {"cid": "CL02", "type": "columns", "children": [
+          {"blocks": [
+            {"cid": "TB01", "type": "table", "format": "table.layout-wide", "header": ["CID", "Label", "X, Y  (grid)", "W × H", "Size (pt)"], "rows": {"source": "rectcmap_grid", "components": ["*"], "part": 1}}
+          ]},
+          {"blocks": [
+            {"cid": "TB02", "type": "table", "format": "table.layout-wide", "header": ["CID", "Label", "X, Y  (grid)", "W × H", "Size (pt)"], "rows": {"source": "rectcmap_grid", "components": ["*"], "part": 2}}
+          ]}
+        ]},
+        {"cid": "D02", "type": "divider"},
+        {"cid": "CP03", "type": "caption", "text": "W × H gives the grid span. One column holds 8 cells and one row holds 6. Offsets start at the named parent. A final G includes a trailing gutter."}
+      ]
+    },
+    {
+      "title": "rectMarginal",
+      "blocks": [
+        {"cid": "H101", "type": "heading_1", "text": "rectMarginal"},
+        {"cid": "CL01", "type": "columns", "children": [
+          {"blocks": [
+            {"cid": "H301", "type": "heading_3", "text": "A    /    Final artwork"},
+            {"cid": "FG01", "type": "figure", "source": "rectMarginal_artwork", "format": "figure"},
+            {"cid": "CP01", "type": "caption", "text": "The left and lower panels share their scales with the main panel. The colorbar spans the main panel."}
+          ]},
+          {"blocks": [
+            {"cid": "H302", "type": "heading_3", "text": "B    /    Design mode"},
+            {"cid": "FG02", "type": "figure", "source": "rectMarginal_grid", "format": "figure"},
+            {"cid": "CP02", "type": "caption", "text": "Each cell measures 5 × 5 pt. Gold marks the 3 pt gutter. Components with the same origin share a tag."}
+          ]}
+        ]},
+        {"cid": "D01", "type": "divider"},
+        {"cid": "H201", "type": "heading_2", "text": "Component dimensions"},
+        {"cid": "CL02", "type": "columns", "children": [
+          {"blocks": [
+            {"cid": "TB01", "type": "table", "format": "table.layout", "header": ["CID", "Label", "X, Y  (grid)", "W × H", "Size (pt)"], "rows": {"source": "rectMarginal_grid", "components": ["*"], "part": 1}}
+          ]},
+          {"blocks": [
+            {"cid": "TB02", "type": "table", "format": "table.layout", "header": ["CID", "Label", "X, Y  (grid)", "W × H", "Size (pt)"], "rows": {"source": "rectMarginal_grid", "components": ["*"], "part": 2}}
+          ]}
+        ]},
+        {"cid": "D02", "type": "divider"},
+        {"cid": "CP03", "type": "caption", "text": "W × H gives the grid span. One column holds 8 cells and one row holds 6. Offsets start at the named parent. A final G includes a trailing gutter."}
+      ]
+    },
+    {
+      "title": "Ternary",
+      "blocks": [
+        {"cid": "H101", "type": "heading_1", "text": "Ternary"},
+        {"cid": "CL01", "type": "columns", "children": [
+          {"blocks": [
+            {"cid": "H301", "type": "heading_3", "text": "A    /    Final artwork"},
+            {"cid": "FG01", "type": "figure", "source": "Ternary_artwork", "format": "figure"},
+            {"cid": "CP01", "type": "caption", "text": "The three fractions sum to one. The triangle stays equilateral inside its rectangular grid box."}
+          ]},
+          {"blocks": [
+            {"cid": "H302", "type": "heading_3", "text": "B    /    Design mode"},
+            {"cid": "FG02", "type": "figure", "source": "Ternary_grid", "format": "figure"},
+            {"cid": "CP02", "type": "caption", "text": "Each cell measures 5 × 5 pt. Gold marks the 3 pt gutter. Components with the same origin share a tag."}
+          ]}
+        ]},
+        {"cid": "D01", "type": "divider"},
+        {"cid": "H201", "type": "heading_2", "text": "Component dimensions"},
+        {"cid": "CL02", "type": "columns", "children": [
+          {"blocks": [
+            {"cid": "TB01", "type": "table", "format": "table.layout", "header": ["CID", "Label", "X, Y  (grid)", "W × H", "Size (pt)"], "rows": {"source": "Ternary_grid", "components": ["*"], "part": 1}}
+          ]},
+          {"blocks": [
+            {"cid": "TB02", "type": "table", "format": "table.layout", "header": ["CID", "Label", "X, Y  (grid)", "W × H", "Size (pt)"], "rows": {"source": "Ternary_grid", "components": ["*"], "part": 2}}
+          ]}
+        ]},
+        {"cid": "D02", "type": "divider"},
+        {"cid": "CP03", "type": "caption", "text": "W × H gives the grid span. One column holds 8 cells and one row holds 6. Offsets start at the named parent. A final G includes a trailing gutter."}
+      ]
+    },
+    {
+      "title": "TernaryCmap",
+      "blocks": [
+        {"cid": "H101", "type": "heading_1", "text": "TernaryCmap"},
+        {"cid": "CL01", "type": "columns", "children": [
+          {"blocks": [
+            {"cid": "H301", "type": "heading_3", "text": "A    /    Final artwork"},
+            {"cid": "FG01", "type": "figure", "source": "TernaryCmap_artwork", "format": "figure"},
+            {"cid": "CP01", "type": "caption", "text": "The colorbar sits beside the triangle. The three edge titles follow their respective sides."}
+          ]},
+          {"blocks": [
+            {"cid": "H302", "type": "heading_3", "text": "B    /    Design mode"},
+            {"cid": "FG02", "type": "figure", "source": "TernaryCmap_grid", "format": "figure"},
+            {"cid": "CP02", "type": "caption", "text": "Each cell measures 5 × 5 pt. Gold marks the 3 pt gutter. Components with the same origin share a tag."}
+          ]}
+        ]},
+        {"cid": "D01", "type": "divider"},
+        {"cid": "H201", "type": "heading_2", "text": "Component dimensions"},
+        {"cid": "CL02", "type": "columns", "children": [
+          {"blocks": [
+            {"cid": "TB01", "type": "table", "format": "table.layout", "header": ["CID", "Label", "X, Y  (grid)", "W × H", "Size (pt)"], "rows": {"source": "TernaryCmap_grid", "components": ["*"], "part": 1}}
+          ]},
+          {"blocks": [
+            {"cid": "TB02", "type": "table", "format": "table.layout", "header": ["CID", "Label", "X, Y  (grid)", "W × H", "Size (pt)"], "rows": {"source": "TernaryCmap_grid", "components": ["*"], "part": 2}}
+          ]}
+        ]},
+        {"cid": "D02", "type": "divider"},
+        {"cid": "CP03", "type": "caption", "text": "W × H gives the grid span. One column holds 8 cells and one row holds 6. Offsets start at the named parent. A final G includes a trailing gutter."}
+      ]
+    },
+    {
+      "title": "rect_5x1",
+      "blocks": [
+        {"cid": "H101", "type": "heading_1", "text": "rect_5x1"},
+        {"cid": "CL01", "type": "columns", "children": [
+          {"blocks": [
+            {"cid": "H301", "type": "heading_3", "text": "A    /    Final artwork"},
+            {"cid": "FG01", "type": "figure", "source": "rect_5x1_artwork", "format": "figure.stack"}
+          ]},
+          {"blocks": [
+            {"cid": "H302", "type": "heading_3", "text": "B    /    Design mode"},
+            {"cid": "FG02", "type": "figure", "source": "rect_5x1_grid", "format": "figure.stack"}
+          ]}
+        ]},
+        {"cid": "H303", "type": "heading_3", "text": "Component dimensions"},
+        {"cid": "CL02", "type": "columns", "children": [
+          {"blocks": [
+            {"cid": "TB01", "type": "table", "format": "table.layout-stack", "header": ["CID", "Label", "X, Y  (grid)", "W × H", "Size (pt)"], "rows": {"source": "rect_5x1_grid", "components": ["*"], "part": 1}}
+          ]},
+          {"blocks": [
+            {"cid": "TB02", "type": "table", "format": "table.layout-stack", "header": ["CID", "Label", "X, Y  (grid)", "W × H", "Size (pt)"], "rows": {"source": "rect_5x1_grid", "components": ["*"], "part": 2}}
+          ]}
+        ]},
+        {"cid": "CP03", "type": "caption", "text": "Coordinates start at the top left. Child offsets count grid steps from the named parent. W × H gives the grid span."}
+      ]
+    },
+    {
+      "title": "dynesty_runplot",
+      "blocks": [
+        {"cid": "H101", "type": "heading_1", "text": "dynesty_runplot"},
+        {"cid": "CL01", "type": "columns", "children": [
+          {"blocks": [
+            {"cid": "H301", "type": "heading_3", "text": "A    /    Final artwork"},
+            {"cid": "FG01", "type": "figure", "source": "dynesty_runplot_artwork", "format": "figure.stack"}
+          ]},
+          {"blocks": [
+            {"cid": "H302", "type": "heading_3", "text": "B    /    Design mode"},
+            {"cid": "FG02", "type": "figure", "source": "dynesty_runplot_grid", "format": "figure.stack"}
+          ]}
+        ]},
+        {"cid": "H303", "type": "heading_3", "text": "Component dimensions"},
+        {"cid": "CL02", "type": "columns", "children": [
+          {"blocks": [
+            {"cid": "TB01", "type": "table", "format": "table.layout-stack", "header": ["CID", "Label", "X, Y  (grid)", "W × H", "Size (pt)"], "rows": {"source": "dynesty_runplot_grid", "components": ["*"], "part": 1}}
+          ]},
+          {"blocks": [
+            {"cid": "TB02", "type": "table", "format": "table.layout-stack", "header": ["CID", "Label", "X, Y  (grid)", "W × H", "Size (pt)"], "rows": {"source": "dynesty_runplot_grid", "components": ["*"], "part": 2}}
+          ]}
+        ]},
+        {"cid": "CP03", "type": "caption", "text": "Coordinates start at the top left. Child offsets count grid steps from the named parent. W × H gives the grid span."}
+      ]
+    },
+    {
+      "title": "Fonts",
+      "blocks": [
+        {"cid": "H101", "type": "heading_1", "text": "Fonts"},
+        {"cid": "H201", "type": "heading_2", "text": "Ink alignment"},
+        {"cid": "P01", "type": "paragraph", "text": "A font reserves space for letters that may never appear in a label. Jarvis-PLOT measures the visible glyph outlines so that the letters meet the edges and centers specified in the figure card."},
+        {"cid": "FG01", "type": "figure", "source": "font_alignment", "format": "figure.fonts"},
+        {"cid": "CP01", "type": "caption", "text": "Red guides mark the anchors. Both rows use the same fonts and sizes. The blue row shows ink alignment."},
+        {"cid": "CL01", "type": "columns", "format": "columns.triple", "children": [
+          {"blocks": [
+            {"cid": "H301", "type": "heading_3", "text": "A    /    Top left"},
+            {"cid": "P02", "type": "paragraph", "text": "The word “mass” has no tall letters. Its top and left edges meet the red guides."}
+          ]},
+          {"blocks": [
+            {"cid": "H302", "type": "heading_3", "text": "B    /    Tick center"},
+            {"cid": "P03", "type": "paragraph", "text": "The visible width of 0.61 is centered on the tick. The tick itself stays in place."}
+          ]},
+          {"blocks": [
+            {"cid": "H303", "type": "heading_3", "text": "C    /    Credit edges"},
+            {"cid": "P04", "type": "paragraph", "text": "The two lines share a right edge. The 7 pt and 8 pt credits in CR01 appear here at 2× size."}
+          ]}
+        ]},
+        {"cid": "D01", "type": "divider"},
+        {"cid": "H202", "type": "heading_2", "text": "How the correction works"},
+        {"cid": "P05", "type": "paragraph", "text": "Matplotlib’s TextToPath converts each string into outlines. Jarvis-PLOT measures their bounds in points and moves the text origin until the chosen edge or midpoint meets its anchor. The frame stays fixed."},
+        {"cid": "CL02", "type": "columns", "children": [
+          {"blocks": [
+            {"cid": "H304", "type": "heading_3", "text": "Horizontal alignment"},
+            {"cid": "TB01", "type": "table", "format": "table.reference", "header": ["Setting", "Anchor meets"], "rows": [["Left", "Leftmost ink"], ["Center", "Midpoint of the ink width"], ["Right", "Rightmost ink"]]}
+          ]},
+          {"blocks": [
+            {"cid": "H305", "type": "heading_3", "text": "Vertical alignment"},
+            {"cid": "TB02", "type": "table", "format": "table.reference", "header": ["Setting", "Anchor meets"], "rows": [["Top", "Highest ink"], ["Center", "Midpoint of the ink height"], ["Bottom", "Lowest ink"]]}
+          ]}
+        ]},
+        {"cid": "H203", "type": "heading_2", "text": "A centered axis title"},
+        {"cid": "P06", "type": "paragraph", "text": "XL01 spans four 5 pt cells. If the visible letters measure 6 pt high, centering them in this 20 pt band leaves 7 pt above and below. The font size alone cannot tell you the visible height."},
+        {"cid": "CP02", "type": "caption", "text": "Use baseline alignment for adjacent text that shares a common baseline, even when the letters have different heights."}
+      ]
+    }
+  ]
+}

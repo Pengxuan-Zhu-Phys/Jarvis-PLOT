@@ -1,15 +1,114 @@
 {
   "Publication": {
-    "rows": 6,
     "components": {
-      "AX01": {
-        "kind": "panel",
+      "FG01": {"kind": "Figure", "parent": null, "x": "C0.0", "y": "R0.0", "w": "6C0", "h": "6R0"},
+      "FT01": {
+        "kind": "Title",
+        "parent": "FG01",
         "axis": "ax",
-        "x": "C0.7",
-        "y": "R0.4",
-        "w": "4C7",
-        "h": "4R2"
-      }
+        "x": "C1.1",
+        "y": "R0.0",
+        "w": "4C4",
+        "h": "0R3",
+        "settings": {
+          "ha": "left",
+          "va": "center",
+          "pad_top": 1,
+          "fontfamily": "Helvetica",
+          "fontsize": 12,
+          "fontweight": "regular"
+        }
+      },
+      "BR01": {"kind": "Brand", "parent": "FG01", "x": "C0.1", "y": "R5.2", "w": "1C5", "h": "0R3", "child_grid": "continuous"},
+      "AX01": {"kind": "panel", "axis": "ax", "x": "C0.8", "y": "R0.3", "w": "4C6", "h": "4R3G", "parent": "FG01"},
+      "IC01": {"kind": "Logo", "parent": "BR01", "x": 0, "y": 0, "w": "0C3", "h": "0R3"},
+      "CR01": {
+        "kind": "Credit",
+        "parent": "BR01",
+        "x": 3,
+        "y": 0,
+        "w": "1C2",
+        "h": "0R3",
+        "settings": {
+          "pad_left": 3,
+          "ha": "right",
+          "lines": [
+            {
+              "fontfamily": "Fira Code",
+              "fontsize": 7,
+              "ink_align": "top"
+            },
+            {
+              "fontfamily": "Fira Code",
+              "fontsize": 8,
+              "ink_align": "bottom"
+            }
+          ]
+        }
+      },
+      "DT01": {"kind": "MainData", "parent": "AX01", "x": 0, "y": 0, "w": "4C6", "h": "4R3G"},
+      "YL01": {
+        "kind": "YTitle",
+        "parent": "FG01",
+        "axis": "ax",
+        "x": "C0.0",
+        "y": "R0.3",
+        "w": "0C4",
+        "h": "4R3G",
+        "settings": {
+          "ha": "center",
+          "va": "center",
+          "fontsize": 12
+        }
+      },
+      "XL01": {
+        "kind": "XTitle",
+        "parent": "FG01",
+        "axis": "ax",
+        "x": "C0.8",
+        "y": "R5.2",
+        "w": "4C6",
+        "h": "0R4",
+        "settings": {
+          "ha": "center",
+          "va": "center",
+          "fontsize": 12
+        }
+      },
+      "XT01": {
+        "kind": "Ticks",
+        "component": "XTicksIn",
+        "parent": "AX01",
+        "side": "bottom",
+        "labels": {
+          "fontsize": 6,
+          "va": "top",
+          "pad": 2
+        },
+        "minor_labels": {
+          "fontsize": 6,
+          "va": "top",
+          "pad": 2
+        }
+      },
+      "XT02": {"kind": "Ticks", "component": "XTicksInOnly", "parent": "AX01", "side": "top"},
+      "YT01": {
+        "kind": "Ticks",
+        "component": "YTicksIn",
+        "parent": "AX01",
+        "side": "left",
+        "label_units": 4,
+        "labels": {
+          "fontsize": 6,
+          "pad": 2
+        },
+        "minor_labels": {
+          "fontsize": 6,
+          "pad": 2
+        }
+      },
+      "YT02": {"kind": "Ticks", "component": "YTicksInOnly", "parent": "AX01", "side": "right"},
+      "LG01": {"kind": "InsetLegend", "parent": "AX01", "anchor": "upper right", "x": 0, "y": 0, "groups": [{}]}
     }
   },
   "Debug": {},

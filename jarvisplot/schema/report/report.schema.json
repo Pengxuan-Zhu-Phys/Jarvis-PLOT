@@ -86,10 +86,20 @@
               "kind": {"const": "publication_yaml"},
               "card": {"type": "string", "minLength": 1, "pattern": "[.]ya?ml$"},
               "figure": {"type": "string", "minLength": 1},
-              "view": {"enum": ["artwork", "grid", "components"]},
+              "view": {"enum": ["artwork", "grid", "components", "layout"]},
               "orientation": {"enum": ["horizontal", "vertical"]}
             },
             "required": ["kind", "card", "figure", "view"],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {"const": "font_alignment"},
+              "card": {"type": "string", "minLength": 1, "pattern": "[.]json$"},
+              "view": {"const": "artwork"}
+            },
+            "required": ["kind", "card", "view"],
             "additionalProperties": false
           },
           {
@@ -299,6 +309,7 @@
                       "type": "string",
                       "minLength": 1
                     },
+                    "part": {"type": "integer", "enum": [1, 2]},
                     "components": {
                       "type": "array",
                       "minItems": 1,

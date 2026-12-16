@@ -302,6 +302,13 @@ def compose_page(book: PageBook, env: PageEnv, placed=(), *, guides=True, report
                 underlay += (AlphaOp(wash, (RectOp(0, 0, frame.content_w, env.content_h, fill="#FFFFFF"),)),)
         if heights:
             annotations = layer("height_ruler", placed)
+            height_ruler = book.roots["height_ruler"]
+            if furniture and height_ruler.content.visible and height_ruler.card.style.boxes:
+                from .render.guides import component_outlines
+
+                annotations += tuple(component_outlines(
+                    height_ruler.card.style.boxes, env, furniture=occurrences,
+                ))
     blocks = measured_blocks(placed, env.fonts)
     body = body_marks(blocks)
     paper = Box(-frame.margin_x, -frame.margin_y, frame.paper_w,

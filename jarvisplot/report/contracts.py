@@ -246,6 +246,15 @@ class LegendStyle:
 
 
 @dataclass(frozen=True)
+class BoxGuide:
+    layer: str
+    color: str
+    stroke: float
+    visible: bool
+    dash: tuple[float, ...] = ()
+
+
+@dataclass(frozen=True)
 class HeightRulerStyle:
     cid_font: str
     cid_size: float
@@ -272,6 +281,7 @@ class HeightRulerStyle:
     bottom_dash: tuple[float, ...]
     legend: LegendStyle
     right_tick_shift: float
+    boxes: tuple[BoxGuide, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -315,7 +325,7 @@ class FigureLayout(Protocol):
 
     def axis_rows(self, panels: list[str]) -> Iterable[tuple[str, ...]]: ...
 
-    def dimensions(self, components: list[str]) -> Iterable[tuple[str, str, str]]: ...
+    def dimensions(self, components: list[str]) -> Iterable[tuple[str, ...]]: ...
 
 
 @dataclass(frozen=True)

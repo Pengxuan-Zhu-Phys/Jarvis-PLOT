@@ -12,11 +12,16 @@ from .boxes import Box, overlaps, _text_bounds
 from .contracts import FigureContent
 from .diagnostics import Diagnostic, ReportFailure
 from .ops import CircleOp, LineOp, PathOp, TextOp
+from .font_alignment import load_font_alignment
 from .ratio_grid import load_ratio
 
 from .vector_source import load_pdf
 
-CARD_LOADERS = {"rectRatio": load_ratio, "publication_pdf": load_pdf}
+CARD_LOADERS = {
+    "rectRatio": load_ratio,
+    "publication_pdf": load_pdf,
+    "font_alignment": load_font_alignment,
+}
 
 # The scan sample reserves this chrome for the legend, the Q label and the
 # x-axis caption. The plotting viewport is what remains. A non-positive

@@ -39,6 +39,6 @@
           "rows": {"source": "final", "components": ["RA01", "RD01", "RL01", "RG01", "RT01", "RN01", "LG01", "LI01", "LS01", "LT01", "LI02", "LS02", "LT02", "LI03", "LS03", "LT03"]}}
       ]}
     ]},
-    {"cid": "CP03", "type": "caption", "text": "One column holds 8 cells and one row holds 6, so 1C4 × 1R3 spans 12 × 9 cells. Add +G for a trailing gutter. Offsets start at the parent’s grid origin. LG01 sets this origin 1 pt from the left and 3 pt from the top."}
+    {"cid": "CP03", "type": "caption", "text": "One column holds 8 cells and one row holds 6, so 1C4 × 1R3 spans 12 × 9 cells. Append G for a trailing gutter. Offsets start at the parent’s grid origin. LG01 sets this origin 1 pt from the left and 3 pt from the top."}
   ]
 }

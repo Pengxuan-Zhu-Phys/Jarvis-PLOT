@@ -1,0 +1,30 @@
+{
+  "schema": "jarvisplot.component-format/draft-1",
+  "type": "table",
+  "style": {
+    "font": "Body",
+    "size": 7,
+    "line_height": 10,
+    "color": "#132349",
+    "header_font": "Title",
+    "header_color": "#292CB0",
+    "columns": [
+      1,
+      2,
+      2,
+      2,
+      2,
+      2,
+      1
+    ],
+    "header_rule": {
+      "color": "#8199CA",
+      "stroke": 0.55
+    },
+    "body_rule": {
+      "color": "#D0DAE9",
+      "stroke": 0.35
+    },
+    "rule_inset": 1
+  }
+}

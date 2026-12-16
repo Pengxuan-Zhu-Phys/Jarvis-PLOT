@@ -1,0 +1,162 @@
+# Deterministic publication proofs. All numeric columns are illustrative.
+version: '0.3'
+DataSet:
+  - name: scan
+    type: generated
+    generate:
+      columns:
+        x: {linspace: [0.0, 10.0, 121]}
+        y: {expr: "exp(-0.12*x)*(1.2 + sin(2*x))"}
+        sample: {expr: "y * (1.0 + 0.09*cos(11*x))"}
+        score: {expr: "0.5 + 0.45*sin(2*x)"}
+        a: {expr: "1.1 + sin(4*x)"}
+        b: {expr: "1.1 + cos(3*x)"}
+        c: {expr: "1.1 + sin(2*x)"}
+        logvol: {expr: "-x-0.01"}
+        logl: {expr: "-10*exp(-x/2)"}
+        logwt: {expr: "-6.662678182561308-0.35*(x-4)**2"}
+        logz: {expr: "-3-12*exp(-x/2)"}
+        logzerr: {expr: "0.04 + 0.1*exp(-x/3)"}
+        nlive: {expr: "60+20*cos(x/2)"}
+        it: {expr: "12*x"}
+Figures:
+  - name: rect
+    style: [publication_2x1, rect]
+    frame:
+      ax:
+        title: Decaying oscillation
+        xlim: [0, 10]
+        ylim: [0, 2.7]
+        labels: {x: Time (s), y: Amplitude}
+        legend: {loc: upper right, ncols: 2, alignment: left}
+    layers:
+      - &band
+        name: interval
+        axes: ax
+        method: fill_between
+        data: &data [{source: scan}]
+        coordinates: {x: {expr: x}, y1: {expr: "y*0.85"}, y2: {expr: "y*1.15"}}
+        style: {color: '#ACC7FE', alpha: 0.75, linewidth: 0}
+        legend: {object: fit, role: band, label: Model}
+      - &curve
+        name: mean
+        axes: ax
+        method: plot
+        data: *data
+        coordinates: {x: {expr: x}, y: {expr: y}}
+        style: {color: '#194CE0', linewidth: 1.3}
+        legend: {object: fit, role: line, label: Model}
+      - &points
+        name: sample
+        axes: ax
+        method: scatter
+        data: *data
+        coordinates: {x: {expr: x}, y: {expr: sample}}
+        style: {color: '#112543', s: 3}
+        legend: {object: observations, role: marker, label: Sample}
+  - name: rectRatio
+    style: [publication_2x1, rectRatio]
+    frame:
+      ax: {title: Model comparison, xlim: [0, 10], ylim: [0, 2.7], labels: {y: Amplitude}, legend: {loc: upper right}}
+      axr:
+        ylim: [0.85, 1.15]
+        labels: {x: Time (s), y: Ratio}
+        ticks: {y: {positions: [0.9, 1, 1.1], labels: ['0.9', '1.0', '1.1']}}
+    layers:
+      - *band
+      - *curve
+      - *points
+      - name: ratio
+        axes: axr
+        method: scatter
+        data: *data
+        coordinates: {x: {expr: x}, y: {expr: "sample/y"}}
+        style: {s: 3, color: '#BC4C26'}
+  - name: rectcmap
+    style: [publication_2x1, rectcmap]
+    frame:
+      ax:
+        title: Phase and amplitude
+        xlim: [0, 10]
+        ylim: [0, 2.5]
+        labels: {x: Time (s), y: Amplitude}
+        ticks: {x: {positions: [0, 2, 4, 6, 8, 10]}}
+      axc: &colors {label: {ylabel: Score}, color: {vmin: 0, vmax: 1, cmap: viridis}}
+    layers:
+      - &cloud
+        name: cloud
+        axes: ax
+        method: scatter
+        data: *data
+        coordinates: {x: {expr: x}, y: {expr: sample}, c: {expr: score}}
+        colorbar: axc
+        style: {s: 12}
+  - name: rectMarginal
+    style: [publication_2x1, rectMarginal]
+    frame:
+      ax: {title: Marginal profiles, xlim: [0, 10], ylim: [0, 2.5]}
+      axl: {labels: {y: Amplitude}}
+      axb: {labels: {x: Time (s)}}
+      axc: *colors
+    layers:
+      - *cloud
+      - name: side
+        method: plot
+        axes: axl
+        coordinates: {x: [0, 0.3, 0.45, 0.91, 0.82, 0.98, 1], y: [0, 0.4, 0.8, 1.2, 1.6, 2, 2.5]}
+        style: {color: '#037B82', linewidth: 1.1}
+      - name: lower
+        method: plot
+        axes: axb
+        data: *data
+        coordinates: {x: {expr: x}, y: {expr: score}}
+        style: {color: '#194CE0', linewidth: 1}
+  - name: rect_5x1
+    style: [publication_2x1, rect_5x1]
+    frame:
+      ax0: {title: Five harmonics, xlim: [0, 10], labels: {y: Fundamental}}
+      ax1: {labels: {y: Second}}
+      ax2: {labels: {y: Third}}
+      ax3: {labels: {y: Fourth}}
+      ax4: {labels: {y: Fifth, x: Time (s)}}
+    layers:
+      - {name: h1, method: plot, axes: ax0, data: *data, coordinates: {x: {expr: x}, y: {expr: "sin(x)"}}, style: {color: '#194CE0', linewidth: 1}}
+      - {name: h2, method: plot, axes: ax1, data: *data, coordinates: {x: {expr: x}, y: {expr: "sin(2*x)"}}, style: {color: '#007B81', linewidth: 1}}
+      - {name: h3, method: plot, axes: ax2, data: *data, coordinates: {x: {expr: x}, y: {expr: "sin(3*x)"}}, style: {color: '#7445B5', linewidth: 1}}
+      - {name: h4, method: plot, axes: ax3, data: *data, coordinates: {x: {expr: x}, y: {expr: "sin(4*x)"}}, style: {color: '#C42765', linewidth: 1}}
+      - {name: h5, method: plot, axes: ax4, data: *data, coordinates: {x: {expr: x}, y: {expr: "sin(5*x)"}}, style: {color: '#D64D25', linewidth: 1}}
+  - name: dynesty_runplot
+    style: [publication_2x1, dynesty_runplot]
+    frame:
+      ax0: {title: Sampling diagnostics, labels: {y: Live points}}
+      ax1: {labels: {y: Likelihood}}
+      ax2: {labels: {y: Weight}}
+      ax3: {labels: {y: Evidence}}
+      ax4: {labels: {y: Iteration, x: Negative log volume}}
+    layers:
+      - {name: history, method: dynesty_runplot, axes: ax0, data: *data, style: {seed: 7}}
+  - name: Ternary
+    style: [publication_2x1, Ternary]
+    frame:
+      axtri: {labels: {left: Fraction A, bottom: Fraction B, right: Fraction C}}
+    layers:
+      - name: fractions
+        method: scatter
+        axes: axtri
+        data: *data
+        coordinates: {left: {expr: a}, right: {expr: b}, bottom: {expr: c}}
+        style: {s: 9, color: '#194CE0'}
+  - name: TernaryCmap
+    style: [publication_2x1, TernaryCmap]
+    frame:
+      axtri: {labels: {left: Fraction A, bottom: Fraction B, right: Fraction C}}
+      axc: *colors
+    layers:
+      - name: scores
+        method: scatter
+        axes: axtri
+        colorbar: axc
+        data: *data
+        coordinates: {left: {expr: a}, right: {expr: b}, bottom: {expr: c}, c: {expr: score}}
+        style: {s: 12}
+output: {dir: ./plots, formats: [pdf, png], dpi: 216}

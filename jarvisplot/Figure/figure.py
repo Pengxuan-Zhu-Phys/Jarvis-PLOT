@@ -407,7 +407,9 @@ class Figure:
                 "style must name a card family or [family, variant], e.g. "
                 "a4paper_2x1 or [a4paper_2x1, rect]; got {!r}".format(value)
             )
-        family, selected, bundle = resolve_style_bundle_payload(self.jpstyles, value)
+        family, selected, bundle = resolve_style_bundle_payload(
+            self.jpstyles, value, orientation=getattr(self, "_publication_orientation", None)
+        )
         self._style_family = family
         self._paper_ticks = family.startswith("a4paper_") or family == "publication_2x1"
         from ..web_style import (WEB_FAMILIES, WEB_RIGHT_AXIS, apply_web_appearance, apply_web_fonts,

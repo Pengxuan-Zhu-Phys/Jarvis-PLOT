@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema": {"const": "jarvisplot.font-alignment/draft-1"},
+    "ink": {"$ref": "#/$defs/color"},
+    "guide": {"$ref": "#/$defs/color"},
+    "highlight": {"$ref": "#/$defs/color"},
+    "columns": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {"$ref": "#/$defs/label"},
+          "x": {"type": "number", "minimum": 0},
+          "samples": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/sample"}}
+        },
+        "required": ["title", "x", "samples"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["schema", "ink", "guide", "highlight", "columns"],
+  "additionalProperties": false,
+  "$defs": {
+    "color": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"},
+    "label": {"type": "string", "minLength": 1},
+    "sample": {
+      "type": "object",
+      "properties": {
+        "text": {"$ref": "#/$defs/label"},
+        "family": {"$ref": "#/$defs/label"},
+        "weight": {"enum": ["normal", "bold"]},
+        "size": {"type": "number", "exclusiveMinimum": 0},
+        "ha": {"enum": ["left", "center", "right"]},
+        "va": {"enum": ["top", "center", "bottom"]},
+        "dy": {"type": "number"}
+      },
+      "required": ["text", "size", "ha", "va", "dy"],
+      "additionalProperties": false
+    }
+  }
+}

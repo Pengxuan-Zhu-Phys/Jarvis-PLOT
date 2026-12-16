@@ -87,6 +87,8 @@ def apply_figure_config(fig, info: Mapping) -> bool:
         fig._web_cells = []
         fig._web_histograms = []
         fig._web_tick_anchors = {}
+        if family == "publication_2x1":
+            fig._publication_orientation = (info.get("frame") or {}).get("axc", {}).get("orientation")
         fig.style = style_tokens
         if 'web_vertical_fit' in info:
             fig._geometry['vertical_fit'] = info['web_vertical_fit']

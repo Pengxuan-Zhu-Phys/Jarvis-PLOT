@@ -40,7 +40,7 @@ def normalize_style_tokens(value):
     return value
 
 
-def resolve_style_bundle_payload(jpstyles: Mapping[str, Any], value) -> Tuple[str, str, dict]:
+def resolve_style_bundle_payload(jpstyles: Mapping[str, Any], value, *, orientation=None) -> Tuple[str, str, dict]:
     """Resolve style tokens to a full bundle payload."""
     value = normalize_style_tokens(value)
     if len(value) == 2:
@@ -61,9 +61,9 @@ def resolve_style_bundle_payload(jpstyles: Mapping[str, Any], value) -> Tuple[st
         raise TypeError("Style tokens must contain one family or family+variant")
 
     if family_name == "publication_2x1":
-        from .publication.cards import compile_card
+        from .publication.cards import compile_card, select_card
 
-        bundle = compile_card(bundle)
+        bundle = compile_card(select_card(variant_name, bundle, orientation))
     return family_name, variant_name, deepcopy(bundle)
 
 

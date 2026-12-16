@@ -7,6 +7,7 @@ from typing import Any
 from .contracts import (
     BandChildSpec,
     BandStyle,
+    BoxGuide,
     ColumnStyle,
     DimensionFace,
     DividerStyle,
@@ -180,6 +181,16 @@ def _stroke(data: dict[str, Any]) -> StrokeStyle:
     return StrokeStyle(data["color"], _num(data["stroke"]))
 
 
+def box_guides(data: dict[str, Any]) -> tuple[BoxGuide, ...]:
+    """Paint wide strokes first, even when a card lists the layers in a different order."""
+    return tuple(
+        BoxGuide(layer, item["color"], _num(item["stroke"]), item["visible"],
+                 tuple(map(_num, item.get("dash", ()))))
+        for layer in ("allocation", "content", "ink")
+        if (item := data.get(layer))
+    )
+
+
 def _height(style: dict[str, Any]) -> HeightRulerStyle:
     lanes = tuple(
         (name, LaneStyle(item["side"], _num(item["label"]), _num(item["tick"]), item["color"], item["caption"]))
@@ -227,4 +238,5 @@ def _height(style: dict[str, Any]) -> HeightRulerStyle:
             scale=legend["scale"],
         ),
         right_tick_shift=_num(style["right_tick_shift"]),
+        boxes=box_guides(style.get("boxes", {})),
     )

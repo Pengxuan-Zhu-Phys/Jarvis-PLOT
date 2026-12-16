@@ -208,34 +208,35 @@ class RatioLayout:
 def _extent(value, mark, cells, phase):
     """Return step count and canonical size. Continuous grids have no phase."""
     if isinstance(value, str):
-        modules, rest = value.removesuffix("+G").split(mark)
+        modules, rest = value.removesuffix("G").split(mark)
         count = int(modules) * cells + int(rest)
         # Only gaps before the last cell are implicit. A trailing gap
         # must be requested and must actually exist at that boundary.
         crossed = (phase + count - 1) // cells if phase is not None and count else 0
-        steps = count + crossed + int(value.endswith("+G"))
+        steps = count + crossed + int(value.endswith("G"))
     else:
         steps = int(value)
     gaps, end = divmod(phase + steps, cells + 1) if phase is not None else (0, 0)
     modules, rest = divmod(steps - gaps, cells)
-    tail = "+G" if gaps and end == 0 else ""
+    tail = "G" if gaps and end == 0 else ""
     return steps, f"{modules}{mark}{rest}{tail}"
 
 
-def load_ratio(path: Path, frame: Frame) -> RatioLayout:
-    raw = read_json(path)
-    validate_schema(raw, "rectRatio.schema.json", str(path))
-    spec = raw["components"]
-    cell, gutter = frame.cell, frame.gutter
-    nx, ny = int(frame.module_w / cell), int(frame.module_h / cell)
-    layout = RatioLayout(path, frame, {}, spec, raw["appearance"], {}, {})
+def resolve_slots(spec, grid, require):
+    """Resolve nested modular and continuous grids for prototypes and YAML figures."""
+    mw, mh, cell, gutter = grid
+    nx, ny = int(mw / cell), int(mh / cell)
+    slots, sizes, visiting = {}, {}, set()
     # Keep modular origins in boundary steps. Offsets inside an axis or
     # tick group must inherit the figure's gutter locations.
     origins = {}
 
     def resolve(cid):
-        if cid in layout.slots:
+        if cid in slots:
             return
+        if cid in visiting or cid not in spec:
+            raise ValueError(f"Missing or cyclic component {cid}")
+        visiting.add(cid)
         item = spec[cid]
         parent = item["parent"]
         if parent:
@@ -246,7 +247,7 @@ def load_ratio(path: Path, frame: Frame) -> RatioLayout:
         def axis(index, key, size, mark, cells):
             offset = item[key]
             if continuous:
-                box = layout.slots[parent]
+                box = slots[parent]
                 inset = group.get("child_offset_pt", (0, 0))[index]
                 start = (box.x, box.y)[index] + inset + offset * cell
                 phase = origin = None
@@ -258,7 +259,7 @@ def load_ratio(path: Path, frame: Frame) -> RatioLayout:
                 phase = origin % (cells + 1)
             value = item[size]
             steps, name = _extent(value, mark, cells, phase)
-            layout.require(
+            require(
                 steps > 0 and (not isinstance(value, str) or name == value),
                 cid,
                 f"has invalid {size}={value} at this grid position.",
@@ -271,12 +272,25 @@ def load_ratio(path: Path, frame: Frame) -> RatioLayout:
 
         x, w, ox, width = axis(0, "x", "w", "C", nx)
         y, h, oy, height = axis(1, "y", "h", "R", ny)
+        visiting.remove(cid)
         origins[cid] = (ox, oy)
-        layout.slots[cid] = Box(x, y, w, h)
-        layout.sizes[cid] = f"{width} × {height}"
+        slots[cid] = Box(x, y, w, h)
+        sizes[cid] = f"{width} × {height}"
 
     for cid in spec:
         resolve(cid)
+    return slots, sizes
+
+
+def load_ratio(path: Path, frame: Frame) -> RatioLayout:
+    raw = read_json(path)
+    validate_schema(raw, "rectRatio.schema.json", str(path))
+    spec = raw["components"]
+    layout = RatioLayout(path, frame, {}, spec, raw["appearance"], {}, {})
+    grid = (frame.module_w, frame.module_h, frame.cell, frame.gutter)
+    slots, sizes = resolve_slots(spec, grid, layout.require)
+    layout.slots.update(slots)
+    layout.sizes.update(sizes)
     layout.validate()
     layout.bind_sides()
     return layout

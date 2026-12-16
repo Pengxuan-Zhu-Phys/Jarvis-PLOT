@@ -1,0 +1,27 @@
+{
+  "schema": "jarvisplot.font-alignment/draft-1",
+  "ink": "#10244B",
+  "guide": "#DE466D",
+  "highlight": "#EFF6FF",
+  "columns": [
+    {
+      "title": "Left / top", "x": 135,
+      "samples": [
+        {"text": "mass", "size": 21, "ha": "left", "va": "top", "dy": -15}
+      ]
+    },
+    {
+      "title": "Center", "x": 300,
+      "samples": [
+        {"text": "0.61", "size": 22, "ha": "center", "va": "center", "dy": 0}
+      ]
+    },
+    {
+      "title": "Right / top + bottom", "x": 500,
+      "samples": [
+        {"text": "Powered by", "family": "Fira Code", "size": 14, "ha": "right", "va": "top", "dy": -15},
+        {"text": "Jarvis-HEP", "family": "Fira Code", "size": 16, "weight": "bold", "ha": "right", "va": "bottom", "dy": 15}
+      ]
+    }
+  ]
+}

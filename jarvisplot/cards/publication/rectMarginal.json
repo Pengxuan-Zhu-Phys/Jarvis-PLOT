@@ -1,8 +1,22 @@
 {
   "Publication": {
-    "rows": 6,
+    "layout": [
+      "title",
+      "brand",
+      "main",
+      "marginal",
+      "y_short",
+      "x_marginal",
+      "bar_short"
+    ],
     "components": {
+      "FG01": {"kind": "Figure", "parent": null, "x": "C0.0", "y": "R0.0", "w": "6C0", "h": "6R0"},
+      "FT01": {"parent": "FG01", "x": "C0.0", "y": "R0.0", "w": "4C2", "h": "0R3"},
+      "BR01": {"parent": "FG01", "x": "C4.3", "y": "R0.0", "w": "1C3", "h": "0R3"},
+      "IC01": {"parent": "BR01", "x": 0, "y": 0, "w": "0C3", "h": "0R3"},
+      "CR01": {"parent": "BR01", "x": 3, "y": 0, "w": "0C7", "h": "0R3"},
       "AX01": {
+        "parent": "FG01",
         "kind": "panel",
         "axis": "ax",
         "x": "C1.6",
@@ -22,7 +36,9 @@
           }
         }
       },
+      "DT01": {"parent": "AX01", "x": 0, "y": 0, "w": "3C1", "h": "3R2"},
       "ML01": {
+        "parent": "FG01",
         "kind": "panel",
         "axis": "axl",
         "x": "C0.7",
@@ -38,7 +54,9 @@
           }
         }
       },
+      "DT02": {"parent": "ML01", "x": 0, "y": 0, "w": "0C6", "h": "3R2"},
       "MB01": {
+        "parent": "FG01",
         "kind": "panel",
         "axis": "axb",
         "x": "C1.6",
@@ -54,31 +72,18 @@
           }
         }
       },
-      "CB01": {
-        "kind": "colorbar",
-        "axis": "axc",
-        "x": "C5.0",
-        "y": "R0.4",
-        "w": "0C1",
-        "h": "3R2"
-      }
-    },
-    "horizontal": {
-      "CB01": {
-        "x": "C0.7",
-        "y": "R5.0",
-        "w": "4C7",
-        "h": "0R1"
-      },
-      "AX01": {
-        "h": "2R2"
-      },
-      "ML01": {
-        "h": "2R2"
-      },
-      "MB01": {
-        "y": "R3.0"
-      }
+      "DT03": {"parent": "MB01", "x": 0, "y": 0, "w": "3C1", "h": "1R0"},
+      "YL01": {"parent": "FG01", "x": "C0.0", "y": "R0.4", "w": "0C2", "h": "3R2"},
+      "YG01": {"parent": "FG01", "x": "C0.2", "y": "R0.3", "w": "0C6", "h": "3R4"},
+      "YT01": {"parent": "YG01", "x": 5, "y": 1, "w": "0C1", "h": "3R2"},
+      "YN01": {"parent": "YG01", "x": 0, "y": 0, "w": "0C5", "h": "3R4"},
+      "XL01": {"parent": "FG01", "x": "C1.6", "y": "R5.3", "w": "3C1", "h": "0R3"},
+      "XG01": {"parent": "FG01", "x": "C1.4", "y": "R4.5", "w": "3C4G", "h": "0R4"},
+      "XT01": {"parent": "XG01", "x": 2, "y": 0, "w": "3C1", "h": "0R1"},
+      "XN01": {"parent": "XG01", "x": 0, "y": 1, "w": "3C4G", "h": "0R3"},
+      "CB01": {"parent": "FG01", "kind": "colorbar", "axis": "axc", "x": "C5.0", "y": "R0.4", "w": "0C1", "h": "3R2"},
+      "CN01": {"parent": "FG01", "x": "C5.1", "y": "R0.3", "w": "0C3", "h": "3R4"},
+      "CL01": {"parent": "FG01", "x": "C5.4", "y": "R0.3", "w": "0C4", "h": "3R4"}
     }
   },
   "Debug": {},

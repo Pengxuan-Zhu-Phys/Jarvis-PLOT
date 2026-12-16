@@ -1,0 +1,46 @@
+{
+  "Publication": {
+    "layout": [
+      "brand",
+      "triangle_short",
+      "bar_horizontal"
+    ],
+    "components": {
+      "FG01": {"kind": "Figure", "parent": null, "x": "C0.0", "y": "R0.0", "w": "6C0", "h": "6R0"},
+      "BR01": {"parent": "FG01", "x": "C4.3", "y": "R0.0", "w": "1C3", "h": "0R3"},
+      "IC01": {"parent": "BR01", "x": 0, "y": 0, "w": "0C3", "h": "0R3"},
+      "CR01": {"parent": "BR01", "x": 3, "y": 0, "w": "0C7", "h": "0R3"},
+      "TR01": {"parent": "FG01", "kind": "triangle", "axis": "axtri", "x": "C1.6", "y": "R0.6", "w": "3C5", "h": "3R0"},
+      "DT01": {"parent": "TR01", "x": 0, "y": 0, "w": "3C5", "h": "3R0"},
+      "TL01": {"parent": "FG01", "x": "C2.5", "y": "R4.2", "w": "2C2", "h": "0R3"},
+      "TN01": {"parent": "FG01", "x": "C2.5", "y": "R3.6", "w": "2C2", "h": "0R2"},
+      "TL02": {"parent": "FG01", "x": "C4.1", "y": "R1.3", "w": "1C1", "h": "1R3"},
+      "TN02": {"parent": "FG01", "x": "C3.6", "y": "R1.1", "w": "1C2", "h": "2R2"},
+      "TL03": {"parent": "FG01", "x": "C2.1", "y": "R1.3", "w": "0C7", "h": "1R3"},
+      "TN03": {"parent": "FG01", "x": "C2.1", "y": "R1.1", "w": "1C2", "h": "2R2"},
+      "CB01": {
+        "parent": "FG01",
+        "kind": "colorbar",
+        "axis": "axc",
+        "x": "C0.7",
+        "y": "R5.0",
+        "w": "4C7",
+        "h": "0R1",
+        "settings": {
+          "orientation": "horizontal"
+        }
+      },
+      "CN01": {"parent": "FG01", "x": "C0.5", "y": "R5.1", "w": "5C3", "h": "0R2"},
+      "CL01": {"parent": "FG01", "x": "C0.7", "y": "R5.3", "w": "4C7", "h": "0R3"}
+    }
+  },
+  "Debug": {},
+  "Style": {
+    "scatter": {
+      "marker": "o",
+      "linewidths": 0,
+      "s": 7,
+      "zorder": 3
+    }
+  }
+}

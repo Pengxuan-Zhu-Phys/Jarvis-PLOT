@@ -14,11 +14,18 @@
     "table.axes": "cards/table.axes.json",
     "table.compact": "cards/table.compact.json",
     "figure": "cards/figure.json",
+    "figure.fonts": "cards/figure.fonts.json",
+    "figure.ratio": "cards/figure.ratio.json",
     "figure.stack": "cards/figure.stack.json",
     "figure.contour": "cards/figure.contour.json",
     "columns": "cards/columns.json",
     "columns.triple": "cards/columns.triple.json",
     "columns.asymmetric": "cards/columns.asymmetric.json",
-    "table.reference": "cards/table.reference.json"
+    "table.reference": "cards/table.reference.json",
+    "table.dimensions": "cards/table.dimensions.json",
+    "table.dimensions-stack": "cards/table.dimensions-stack.json",
+    "table.layout": "cards/table.layout.json",
+    "table.layout-wide": "cards/table.layout-wide.json",
+    "table.layout-stack": "cards/table.layout-stack.json"
   }
 }

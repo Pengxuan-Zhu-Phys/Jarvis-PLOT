@@ -68,6 +68,11 @@
       1,
       2
     ],
+    "boxes": {
+      "allocation": {"visible": true, "color": "#2363D5", "stroke": 0.58},
+      "content": {"visible": true, "color": "#00945F", "stroke": 0.47, "dash": [2.4, 1.8]},
+      "ink": {"visible": true, "color": "#E14654", "stroke": 0.24}
+    },
     "legend": {
       "visible": true,
       "clearance": 29,
@@ -85,7 +90,7 @@
       },
       "title": "CID  /  HEIGHT IN PT",
       "title_color": "#18247C",
-      "description": "Solid rule = top     Dotted rule = bottom     Yellow = figure grid",
+      "description": "Blue = allocation     Green = content     Red = ink",
       "scale": "{step} pt ticks  /  {major} pt labels  /  {gutter} pt gap"
     },
     "right_tick_shift": 1

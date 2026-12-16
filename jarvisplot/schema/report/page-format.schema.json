@@ -11,6 +11,20 @@
       "minItems": 2,
       "maxItems": 2
     },
+    "boxGuide": {
+      "type": "object",
+      "properties": {
+        "visible": {"type": "boolean"},
+        "color": {"$ref": "#/$defs/color"},
+        "stroke": {"$ref": "#/$defs/positive"},
+        "dash": {
+          "type": "array", "minItems": 2, "maxItems": 2,
+          "items": {"$ref": "#/$defs/positive"}
+        }
+      },
+      "required": ["visible", "color", "stroke"],
+      "additionalProperties": false
+    },
     "stroke": {
       "type": "object",
       "properties": {
@@ -309,6 +323,16 @@
                 "group": {"$ref": "#/$defs/lane"}
               },
               "required": ["first", "middle", "last", "group"],
+              "additionalProperties": false
+            },
+            "boxes": {
+              "type": "object",
+              "properties": {
+                "allocation": {"$ref": "#/$defs/boxGuide"},
+                "content": {"$ref": "#/$defs/boxGuide"},
+                "ink": {"$ref": "#/$defs/boxGuide"}
+              },
+              "required": ["allocation", "content", "ink"],
               "additionalProperties": false
             },
             "group_fill": {"$ref": "#/$defs/color"},

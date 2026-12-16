@@ -310,7 +310,12 @@ def _block(raw, pointer, report_id, catalog: FormatCatalog, registry, sources, s
             if "axis_sides" in rows:
                 rows = layout.axis_rows(rows["axis_sides"])
             else:
+                part = rows.get("part")
                 rows = layout.dimensions(rows["components"])
+                if part:
+                    rows = tuple(rows)
+                    midpoint = (len(rows) + 1) // 2
+                    rows = rows[:midpoint] if part == 1 else rows[midpoint:]
         content = TableContent(tuple(raw["header"]), tuple(tuple(row) for row in rows))
         node = SourceNode(cid, kind, header=content.header, rows=content.rows, format_id=card.ref.format_id)
     elif kind == "divider":

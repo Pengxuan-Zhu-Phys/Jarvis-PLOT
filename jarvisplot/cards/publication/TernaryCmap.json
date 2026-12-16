@@ -1,35 +1,26 @@
 {
   "Publication": {
-    "rows": 6,
+    "layout": [
+      "brand",
+      "triangle",
+      "bar"
+    ],
     "components": {
-      "TR01": {
-        "kind": "triangle",
-        "axis": "axtri",
-        "x": "C1.2",
-        "y": "R0.6",
-        "w": "3C5",
-        "h": "4R0"
-      },
-      "CB01": {
-        "kind": "colorbar",
-        "axis": "axc",
-        "x": "C5.0",
-        "y": "R0.4",
-        "w": "0C1",
-        "h": "4R2"
-      }
-    },
-    "horizontal": {
-      "CB01": {
-        "x": "C0.7",
-        "y": "R5.0",
-        "w": "4C7",
-        "h": "0R1"
-      },
-      "TR01": {
-        "x": "C1.6",
-        "h": "3R0"
-      }
+      "FG01": {"kind": "Figure", "parent": null, "x": "C0.0", "y": "R0.0", "w": "6C0", "h": "6R0"},
+      "BR01": {"parent": "FG01", "x": "C4.3", "y": "R0.0", "w": "1C3", "h": "0R3"},
+      "IC01": {"parent": "BR01", "x": 0, "y": 0, "w": "0C3", "h": "0R3"},
+      "CR01": {"parent": "BR01", "x": 3, "y": 0, "w": "0C7", "h": "0R3"},
+      "TR01": {"parent": "FG01", "kind": "triangle", "axis": "axtri", "x": "C1.2", "y": "R0.6", "w": "3C5", "h": "4R0"},
+      "DT01": {"parent": "TR01", "x": 0, "y": 0, "w": "3C5", "h": "4R0"},
+      "TL01": {"parent": "FG01", "x": "C2.0", "y": "R5.2", "w": "2C1", "h": "0R3"},
+      "TN01": {"parent": "FG01", "x": "C1.6", "y": "R4.6", "w": "2C5", "h": "0R2"},
+      "TL02": {"parent": "FG01", "x": "C3.7", "y": "R2.0", "w": "0C7", "h": "1R3"},
+      "TN02": {"parent": "FG01", "x": "C3.3", "y": "R1.2", "w": "1C4", "h": "3R0"},
+      "TL03": {"parent": "FG01", "x": "C1.3", "y": "R2.0", "w": "0C7", "h": "1R3"},
+      "TN03": {"parent": "FG01", "x": "C1.3", "y": "R1.2", "w": "1C3", "h": "3R0"},
+      "CB01": {"parent": "FG01", "kind": "colorbar", "axis": "axc", "x": "C5.0", "y": "R0.4", "w": "0C1", "h": "4R2"},
+      "CN01": {"parent": "FG01", "x": "C5.1", "y": "R0.3", "w": "0C3", "h": "4R4"},
+      "CL01": {"parent": "FG01", "x": "C5.4", "y": "R0.3", "w": "0C4", "h": "4R4"}
     }
   },
   "Debug": {},

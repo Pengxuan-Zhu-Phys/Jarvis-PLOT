@@ -286,10 +286,15 @@ class HeightRulerComponent(AbstractComponent[LeafContent, HeightRulerStyle]):
             if block.type == "columns":
                 for edge in block.measured.splits:
                     operations.append(RectOp(edge, y, frame.gutter, height, fill=style.group_fill))
-                operations.append(LineOp(block.x, y + height, block.x + block.w, y + height, color, style.group_stroke))
-            else:
+                if not style.boxes:
+                    operations.append(LineOp(block.x, y + height, block.x + block.w, y + height, color, style.group_stroke))
+            elif not style.boxes:
                 operations.append(LineOp(block.x, y, block.x + block.w, y, color, style.top_stroke))
                 operations.append(LineOp(block.x, y + height, block.x + block.w, y + height, color, style.bottom_stroke, style.bottom_dash))
+        if style.boxes:
+            from ..render.guides import component_outlines
+
+            operations.extend(component_outlines(style.boxes, env, placed))
         legend = style.legend
         if placed and legend.visible and env.content_h - max(block.y + block.h for block in placed) > legend.clearance:
             heading_color = legend.heading_color
@@ -319,11 +324,21 @@ class HeightRulerComponent(AbstractComponent[LeafContent, HeightRulerStyle]):
                 legend.body_font, legend.body_size, legend.body_color,
             )
             label_mark(f"{self.identity.cid} / legend / scale", drawn, box, "/style/legend/bottom")
-            drawn, box = label_text(
-                0, env.content_h + legend.bottom, legend.description,
-                legend.body_font, legend.body_size, legend.body_color,
-            )
-            label_mark(f"{self.identity.cid} / legend / description", drawn, box, "/style/legend/bottom")
+            if style.boxes:
+                for index, guide in enumerate(style.boxes):
+                    if guide.visible:
+                        drawn, box = label_text(
+                            index * 2 * frame.pitch_x, env.content_h + legend.bottom,
+                            guide.layer.upper(), legend.body_font, legend.body_size, guide.color,
+                        )
+                        label_mark(f"{self.identity.cid} / legend / {guide.layer}", drawn, box,
+                                   f"/style/boxes/{guide.layer}/color")
+            else:
+                drawn, box = label_text(
+                    0, env.content_h + legend.bottom, legend.description,
+                    legend.body_font, legend.body_size, legend.body_color,
+                )
+                label_mark(f"{self.identity.cid} / legend / description", drawn, box, "/style/legend/bottom")
         occurrence = PageOccurrence(
             env.sheet, self.identity.cid, self.identity.type, self.card.ref.format_id,
             address(env.sheet, self.identity.cid), 0.0, 0.0, frame.content_w, env.content_h, True,

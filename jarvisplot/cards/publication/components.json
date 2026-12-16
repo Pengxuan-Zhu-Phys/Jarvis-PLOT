@@ -326,11 +326,26 @@
     }
   },
   "guides": {
+    "labels": {
+      "AX": "Plot panel", "RA": "Ratio panel", "ML": "Left marginal", "MB": "Bottom marginal",
+      "TR": "Equilateral triangle", "CB": "Colorbar", "IC": "Jarvis icon", "CR": "Brand credit",
+      "FT": "Figure title", "ST": "Subtitle", "XL": "X-axis title", "YL": "Y-axis title",
+      "XN": "X tick labels", "YN": "Y tick labels", "LG": "Legend", "LI": "Legend text",
+      "CL": "Colorbar title", "CN": "Colorbar labels", "AN": "Annotation",
+      "TL01": "Bottom title", "TL02": "Right title", "TL03": "Left title",
+      "TN01": "Bottom tick labels", "TN02": "Right tick labels", "TN03": "Left tick labels"
+    },
     "grid": "#BFCFEF",
     "gutter": "#FFCC55",
     "outline": "#2454C5",
     "text": "#FFFFFF",
-    "detail_size": 4.25,
+    "boxes": {
+      "allocation": {"visible": true, "color": "#2363D5", "stroke": 0.42},
+      "content": {"visible": true, "color": "#00945F", "stroke": 0.36, "dash": [2.4, 1.8]},
+      "ink": {"visible": true, "color": "#E14654", "stroke": 0.22}
+    },
+    "grid_alpha": 0.38,
+    "detail_size": 5.2,
     "size": 5
   },
   "anchors": {
@@ -339,5 +354,248 @@
     "left": 5,
     "x_center": 140,
     "y_center": 92.5
+  },
+  "tick_defaults": {
+    "x": {"mark_units": 1, "label_units": 2, "labels": {"pad": 0}, "minor_labels": {"pad": 0}},
+    "y": {"mark_units": 1, "label_units": 4, "labels": {"pad": 5.5}, "minor_labels": {"pad": 5.5}}
+  },
+  "tick_components": {
+    "XTicksIn": {"axis": "x", "direction": "in", "numbers": true, "label": "X in"},
+    "XTicksOut": {"axis": "x", "direction": "out", "numbers": true, "label": "X out"},
+    "XTicksInOut": {"axis": "x", "direction": "inout", "numbers": true, "label": "X in/out"},
+    "XTicksInOnly": {"axis": "x", "direction": "in", "numbers": false, "label": "X in only"},
+    "XTicksOutOnly": {"axis": "x", "direction": "out", "numbers": false, "label": "X out only"},
+    "XTicksInOutOnly": {"axis": "x", "direction": "inout", "numbers": false, "label": "X dual only"},
+    "XLabelsOnly": {"axis": "x", "direction": "none", "numbers": true, "label": "X labels"},
+    "XNone": {"axis": "x", "direction": "none", "numbers": false, "label": "X off"},
+    "YTicksIn": {"axis": "y", "direction": "in", "numbers": true, "label": "Y in"},
+    "YTicksOut": {"axis": "y", "direction": "out", "numbers": true, "label": "Y out"},
+    "YTicksInOut": {"axis": "y", "direction": "inout", "numbers": true, "label": "Y in/out"},
+    "YTicksInOnly": {"axis": "y", "direction": "in", "numbers": false, "label": "Y in only"},
+    "YTicksOutOnly": {"axis": "y", "direction": "out", "numbers": false, "label": "Y out only"},
+    "YTicksInOutOnly": {"axis": "y", "direction": "inout", "numbers": false, "label": "Y dual only"},
+    "YLabelsOnly": {"axis": "y", "direction": "none", "numbers": true, "label": "Y labels"},
+    "YNone": {"axis": "y", "direction": "none", "numbers": false, "label": "Y off"}
+  },
+  "legend_defaults": {
+    "anchor": "upper right",
+    "x": 0,
+    "y": 0,
+    "groups": [{}],
+    "group_width": "1C4",
+    "gutter_pt": "grid",
+    "item_height": "0R2",
+    "symbol_width": "0C4",
+    "title_height": "0R2",
+    "title_settings": {"fontsize": 7, "weight": "bold", "ha": "left", "va": "center"},
+    "text_settings": {"fontsize": 7, "ha": "left", "va": "center"}
+  },
+  "components": {
+    "FG01": {"kind": "Figure", "parent": null, "x": "C0.0", "y": "R0.0", "w": "6C0", "h": "6R0", "label": "Canvas", "color": "brand"},
+    "FT01": {"kind": "Title", "parent": "FG01", "axis": "ax", "x": "C0.0", "y": "R0.0", "w": "4C2", "h": "0R3", "label": "Title", "color": "brand", "settings": {"ha": "left", "va": "center", "pad_top": 1}},
+    "BR01": {"kind": "Brand", "parent": "FG01", "x": "C4.3", "y": "R0.0", "w": "1C3", "h": "0R3", "child_grid": "continuous", "label": "Brand", "color": "brand"},
+    "AX01": {"kind": "panel", "axis": "ax", "x": "C0.8", "y": "R0.3", "w": "4C6", "h": "4R3G", "parent": "FG01", "label": "Main axes", "color": "panel", "tag_edge": "above"},
+    "IC01": {"kind": "Logo", "parent": "BR01", "x": 0, "y": 0, "w": "0C3", "h": "0R3", "label": "Icon", "color": "brand"},
+    "CR01": {"kind": "Credit", "parent": "BR01", "x": 3, "y": 0, "w": "0C7", "h": "0R3", "label": "Credit", "color": "brand", "tag_edge": "below", "settings": {"pad_left": 3}},
+    "DT01": {"kind": "MainData", "parent": "AX01", "x": 0, "y": 0, "w": "4C6", "h": "4R3G", "label": "Data", "color": "panel"},
+    "YL01": {"kind": "YTitle", "parent": "FG01", "axis": "ax", "x": "C0.0", "y": "R0.3", "w": "0C2", "h": "4R3G", "label": "Y title", "color": "scale", "settings": {"ha": "center", "va": "center"}},
+    "XL01": {"kind": "XTitle", "parent": "FG01", "axis": "ax", "x": "C0.8", "y": "R5.3", "w": "4C6", "h": "0R3", "label": "X title", "color": "scale", "settings": {"ha": "center", "va": "center"}},
+    "XT01": {"kind": "Ticks", "component": "XTicksIn", "parent": "AX01", "side": "bottom", "color": "scale"},
+    "XT02": {"kind": "Ticks", "component": "XTicksInOnly", "parent": "AX01", "side": "top", "color": "scale"},
+    "YT01": {"kind": "Ticks", "component": "YTicksIn", "parent": "AX01", "side": "left", "color": "scale"},
+    "YT02": {"kind": "Ticks", "component": "YTicksInOnly", "parent": "AX01", "side": "right", "color": "scale"},
+    "LG01": {"kind": "InsetLegend", "parent": "AX01", "label": "Legend", "color": "legend", "tag_edge": "above"},
+    "CB01": {"kind": "colorbar", "axis": "axc", "parent": "FG01", "label": "Colorbar", "color": "colorbar", "tag_edge": "above"},
+    "CN01": {"kind": "Ticks", "component": "YTicksIn", "parent": "CB01", "side": "right", "color": "colorbar", "label": "Bar values"},
+    "CL01": {"kind": "YTitle", "parent": "FG01", "axis": "axc", "x": "C0.0", "y": "R0.3", "w": "0C2", "h": "4R3G", "label": "Bar title", "color": "colorbar", "settings": {"ha": "center", "va": "center"}},
+    "RA01": {"kind": "panel", "axis": "axr", "parent": "FG01", "label": "Ratio axes", "color": "ratio", "tag_edge": "above"},
+    "RD01": {"kind": "MainData", "parent": "RA01", "x": 0, "y": 0, "w": "4C6", "h": "4R3G", "label": "Data", "color": "ratio"},
+    "RL01": {"kind": "YTitle", "parent": "FG01", "axis": "axr", "x": "C0.0", "y": "R0.3", "w": "0C2", "h": "4R3G", "label": "Ratio title", "color": "ratio", "settings": {"ha": "center", "va": "center"}},
+    "RT01": {"kind": "Ticks", "component": "YTicksIn", "parent": "RA01", "side": "left", "color": "ratio"},
+    "RT02": {"kind": "Ticks", "component": "YTicksInOnly", "parent": "RA01", "side": "right", "color": "ratio"},
+    "XT03": {"kind": "Ticks", "component": "XTicksInOnly", "parent": "AX01", "side": "bottom", "color": "scale"},
+    "XT04": {"kind": "Ticks", "component": "XTicksInOnly", "parent": "RA01", "side": "top", "color": "ratio"}
+  },
+  "appearance": {
+    "colors": {
+      "brand": "#C42765",
+      "panel": "#194CE0",
+      "scale": "#7445B5",
+      "ratio": "#D64D25",
+      "legend": "#007B81",
+      "colorbar": "#007B81"
+    },
+    "stroke": 0.35,
+    "tag": {
+      "size": 4.15,
+      "padding": 0.3,
+      "text": "#FFFFFF"
+    },
+    "grid": "#BFCFEF",
+    "grid_alpha": 0.9,
+    "gutter_alpha": 0.95,
+    "gutter": "#FFF0BF",
+    "gap": "#F6B629"
+  },
+  "groups": {
+    "brand": {
+      "BR01": {"label": "Brand", "parent": "FG01", "x": "C4.3", "y": "R0.0", "w": "1C3", "h": "0R3", "color": "brand", "child_grid": "continuous"},
+      "IC01": {"label": "Icon", "parent": "BR01", "x": 0, "y": 0, "w": "0C3", "h": "0R3", "color": "brand"},
+      "CR01": {"label": "Credit", "tag_edge": "below", "parent": "BR01", "x": 3, "y": 0, "w": "0C7", "h": "0R3", "color": "brand"}
+    },
+    "title": {
+      "FT01": {"label": "Title", "parent": "FG01", "x": "C0.0", "y": "R0.0", "w": "4C2", "h": "0R3", "color": "brand"}
+    },
+    "main": {
+      "AX01": {"label": "Main axes", "parent": "FG01", "axis": "AX01", "color": "panel"},
+      "DT01": {"label": "Data", "parent": "AX01", "fill_parent": true, "color": "panel"}
+    },
+    "y": {
+      "YL01": {"label": "Y title", "parent": "FG01", "x": "C0.0", "y": "R0.4", "w": "0C2", "h": "4R2", "color": "scale"},
+      "YG01": {"label": "Y scale", "parent": "FG01", "x": "C0.2", "y": "R0.3", "w": "0C6", "h": "4R4", "color": "scale"},
+      "YT01": {"label": "Y ticks", "parent": "YG01", "x": 5, "y": 1, "w": "0C1", "h": "4R2", "color": "scale"},
+      "YN01": {"label": "Y values", "parent": "YG01", "x": 0, "y": 0, "w": "0C5", "h": "4R4", "color": "scale"}
+    },
+    "y_short": {
+      "YL01": {"label": "Y title", "parent": "FG01", "x": "C0.0", "y": "R0.4", "w": "0C2", "h": "3R2", "color": "scale"},
+      "YG01": {"label": "Y scale", "parent": "FG01", "x": "C0.2", "y": "R0.3", "w": "0C6", "h": "3R4", "color": "scale"},
+      "YT01": {"label": "Y ticks", "parent": "YG01", "x": 5, "y": 1, "w": "0C1", "h": "3R2", "color": "scale"},
+      "YN01": {"label": "Y values", "parent": "YG01", "x": 0, "y": 0, "w": "0C5", "h": "3R4", "color": "scale"}
+    },
+    "ratio": {
+      "RA01": {"label": "Ratio axes", "parent": "FG01", "axis": "RA01", "color": "ratio"},
+      "RD01": {"label": "Data", "parent": "RA01", "fill_parent": true, "color": "ratio"},
+      "RL01": {"label": "R title", "parent": "FG01", "x": "C0.0", "y": "R4.0", "w": "0C2", "h": "1R1", "color": "ratio"},
+      "RG01": {"label": "R scale", "parent": "FG01", "x": "C0.2", "y": "R4.0", "w": "0C6", "h": "1R1", "color": "ratio"},
+      "RT01": {"label": "R ticks", "parent": "RG01", "x": 5, "y": 0, "w": "0C1", "h": "1R1", "color": "ratio"},
+      "RN01": {"label": "R values", "parent": "RG01", "x": 0, "y": 0, "w": "0C5", "h": "1R1", "color": "ratio"}
+    },
+    "x_ratio": {
+      "XL01": {"label": "X title", "parent": "FG01", "x": "C0.7", "y": "R5.4", "w": "4C7", "h": "0R2", "color": "scale"},
+      "XG01": {"label": "X scale", "parent": "FG01", "x": "C0.5", "y": "R5.0", "w": "5C3", "h": "0R4", "color": "scale"},
+      "XT01": {"label": "X ticks", "parent": "XG01", "x": 2, "y": 0, "w": "4C7", "h": "0R1", "color": "scale"},
+      "XN01": {"label": "X values", "parent": "XG01", "x": 0, "y": 1, "w": "5C3", "h": "0R3", "color": "scale"}
+    },
+    "x_narrow": {
+      "XL01": {"label": "X title", "parent": "FG01", "x": "C0.7", "y": "R5.3", "w": "4C0", "h": "0R3", "color": "scale"},
+      "XG01": {"label": "X scale", "parent": "FG01", "x": "C0.5", "y": "R4.5", "w": "4C3G", "h": "0R4", "color": "scale"},
+      "XT01": {"label": "X ticks", "parent": "XG01", "x": 2, "y": 0, "w": "4C0", "h": "0R1", "color": "scale"},
+      "XN01": {"label": "X values", "parent": "XG01", "x": 0, "y": 1, "w": "4C3G", "h": "0R3", "color": "scale"}
+    },
+    "x_above_bar": {
+      "XL01": {"label": "X title", "parent": "FG01", "x": "C0.7", "y": "R4.3", "w": "4C7", "h": "0R3", "color": "scale"},
+      "XG01": {"label": "X scale", "parent": "FG01", "x": "C0.5", "y": "R3.5", "w": "5C3", "h": "0R4", "color": "scale"},
+      "XT01": {"label": "X ticks", "parent": "XG01", "x": 2, "y": 0, "w": "4C7", "h": "0R1", "color": "scale"},
+      "XN01": {"label": "X values", "parent": "XG01", "x": 0, "y": 1, "w": "5C3", "h": "0R3", "color": "scale"}
+    },
+    "x_marginal": {
+      "XL01": {"label": "X title", "parent": "FG01", "x": "C1.6", "y": "R5.3", "w": "3C1", "h": "0R3", "color": "scale"},
+      "XG01": {"label": "X scale", "parent": "FG01", "x": "C1.4", "y": "R4.5", "w": "3C4G", "h": "0R4", "color": "scale"},
+      "XT01": {"label": "X ticks", "parent": "XG01", "x": 2, "y": 0, "w": "3C1", "h": "0R1", "color": "scale"},
+      "XN01": {"label": "X values", "parent": "XG01", "x": 0, "y": 1, "w": "3C4G", "h": "0R3", "color": "scale"}
+    },
+    "x_stack": {
+      "XL01": {"label": "X title", "parent": "FG01", "x": "C0.7", "y": "R11.3", "w": "4C7", "h": "0R3", "color": "scale"},
+      "XG01": {"label": "X scale", "parent": "FG01", "x": "C0.5", "y": "R10.5", "w": "5C3", "h": "0R4", "color": "scale"},
+      "XT01": {"label": "X ticks", "parent": "XG01", "x": 2, "y": 0, "w": "4C7", "h": "0R1", "color": "scale"},
+      "XN01": {"label": "X values", "parent": "XG01", "x": 0, "y": 1, "w": "5C3", "h": "0R3", "color": "scale"}
+    },
+    "y_marginal_short": {
+      "YL01": {"label": "Y title", "parent": "FG01", "x": "C0.0", "y": "R0.4", "w": "0C2", "h": "2R2", "color": "scale"},
+      "YG01": {"label": "Y scale", "parent": "FG01", "x": "C0.2", "y": "R0.3", "w": "0C6", "h": "2R4", "color": "scale"},
+      "YT01": {"label": "Y ticks", "parent": "YG01", "x": 5, "y": 1, "w": "0C1", "h": "2R2", "color": "scale"},
+      "YN01": {"label": "Y values", "parent": "YG01", "x": 0, "y": 0, "w": "0C5", "h": "2R4", "color": "scale"}
+    },
+    "x_marginal_short": {
+      "XL01": {"label": "X title", "parent": "FG01", "x": "C1.6", "y": "R4.3", "w": "3C1", "h": "0R3", "color": "scale"},
+      "XG01": {"label": "X scale", "parent": "FG01", "x": "C1.4", "y": "R3.5", "w": "3C4G", "h": "0R4", "color": "scale"},
+      "XT01": {"label": "X ticks", "parent": "XG01", "x": 2, "y": 0, "w": "3C1", "h": "0R1", "color": "scale"},
+      "XN01": {"label": "X values", "parent": "XG01", "x": 0, "y": 1, "w": "3C4G", "h": "0R3", "color": "scale"}
+    },
+    "marginal": {
+      "ML01": {"label": "Left axes", "parent": "FG01", "axis": "ML01", "color": "panel"},
+      "DT02": {"label": "Data", "parent": "ML01", "fill_parent": true, "color": "panel"},
+      "MB01": {"label": "Lower axes", "parent": "FG01", "axis": "MB01", "color": "panel"},
+      "DT03": {"label": "Data", "parent": "MB01", "fill_parent": true, "color": "panel"}
+    },
+    "bar": {
+      "CB01": {"label": "Colorbar", "parent": "FG01", "axis": "CB01", "color": "colorbar"},
+      "CN01": {"label": "Bar values", "parent": "FG01", "x": "C5.1", "y": "R0.3", "w": "0C3", "h": "4R4", "color": "colorbar"},
+      "CL01": {"label": "Bar title", "parent": "FG01", "x": "C5.4", "y": "R0.3", "w": "0C4", "h": "4R4", "color": "colorbar"}
+    },
+    "bar_short": {
+      "CB01": {"label": "Colorbar", "parent": "FG01", "axis": "CB01", "color": "colorbar"},
+      "CN01": {"label": "Bar values", "parent": "FG01", "x": "C5.1", "y": "R0.3", "w": "0C3", "h": "3R4", "color": "colorbar"},
+      "CL01": {"label": "Bar title", "parent": "FG01", "x": "C5.4", "y": "R0.3", "w": "0C4", "h": "3R4", "color": "colorbar"}
+    },
+    "bar_horizontal": {
+      "CB01": {"label": "Colorbar", "parent": "FG01", "axis": "CB01", "color": "colorbar"},
+      "CN01": {"label": "Bar values", "parent": "FG01", "x": "C0.5", "y": "R5.1", "w": "5C3", "h": "0R2", "color": "colorbar"},
+      "CL01": {"label": "Bar title", "parent": "FG01", "x": "C0.7", "y": "R5.3", "w": "4C7", "h": "0R3", "color": "colorbar"}
+    },
+    "triangle": {
+      "TR01": {"label": "Triangle", "parent": "FG01", "axis": "TR01", "color": "panel"},
+      "DT01": {"label": "Data", "parent": "TR01", "fill_parent": true, "color": "panel"},
+      "TL01": {"label": "Base title", "parent": "FG01", "x": "C2.0", "y": "R5.2", "w": "2C1", "h": "0R3", "color": "scale"},
+      "TN01": {"label": "Base ticks", "parent": "FG01", "x": "C1.6", "y": "R4.6", "w": "2C5", "h": "0R2", "color": "scale"},
+      "TL02": {"label": "Right title", "parent": "FG01", "x": "C3.7", "y": "R2.0", "w": "0C7", "h": "1R3", "color": "scale"},
+      "TN02": {"label": "Right ticks", "parent": "FG01", "x": "C3.3", "y": "R1.2", "w": "1C4", "h": "3R0", "color": "scale"},
+      "TL03": {"label": "Left title", "parent": "FG01", "x": "C1.3", "y": "R2.0", "w": "0C7", "h": "1R3", "color": "scale"},
+      "TN03": {"label": "Left ticks", "parent": "FG01", "x": "C1.3", "y": "R1.2", "w": "1C3", "h": "3R0", "color": "scale"}
+    },
+    "triangle_short": {
+      "TR01": {"label": "Triangle", "parent": "FG01", "axis": "TR01", "color": "panel"},
+      "DT01": {"label": "Data", "parent": "TR01", "fill_parent": true, "color": "panel"},
+      "TL01": {"label": "Base title", "parent": "FG01", "x": "C2.5", "y": "R4.2", "w": "2C2", "h": "0R3", "color": "scale"},
+      "TN01": {"label": "Base ticks", "parent": "FG01", "x": "C2.5", "y": "R3.6", "w": "2C2", "h": "0R2", "color": "scale"},
+      "TL02": {"label": "Right title", "parent": "FG01", "x": "C4.1", "y": "R1.3", "w": "1C1", "h": "1R3", "color": "scale"},
+      "TN02": {"label": "Right ticks", "parent": "FG01", "x": "C3.6", "y": "R1.1", "w": "1C2", "h": "2R2", "color": "scale"},
+      "TL03": {"label": "Left title", "parent": "FG01", "x": "C2.1", "y": "R1.3", "w": "0C7", "h": "1R3", "color": "scale"},
+      "TN03": {"label": "Left ticks", "parent": "FG01", "x": "C2.1", "y": "R1.1", "w": "1C2", "h": "2R2", "color": "scale"}
+    },
+    "stack": {
+      "AX01": {"label": "Panel 1", "parent": "FG01", "axis": "AX01", "color": "panel"},
+      "DT01": {"label": "Data", "parent": "AX01", "fill_parent": true, "color": "panel"},
+      "YL01": {"label": "Y title", "parent": "FG01", "x": "C0.0", "y": "R1.0", "w": "0C2", "h": "2R0", "color": "scale"},
+      "YG01": {"label": "Y scale", "parent": "FG01", "x": "C0.2", "y": "R0.5", "w": "0C6", "h": "2R2", "color": "scale"},
+      "YT01": {"label": "Y ticks", "parent": "YG01", "x": 5, "y": 2, "w": "0C1", "h": "2R0", "color": "scale"},
+      "YN01": {"label": "Y values", "parent": "YG01", "x": 0, "y": 0, "w": "0C5", "h": "2R2", "color": "scale"},
+      "AX02": {"label": "Panel 2", "parent": "FG01", "axis": "AX02", "color": "panel"},
+      "DT02": {"label": "Data", "parent": "AX02", "fill_parent": true, "color": "panel"},
+      "YL02": {"label": "Y title", "parent": "FG01", "x": "C0.0", "y": "R3.0", "w": "0C2", "h": "2R0", "color": "scale"},
+      "YG02": {"label": "Y scale", "parent": "FG01", "x": "C0.2", "y": "R2.5", "w": "0C6", "h": "2R2", "color": "scale"},
+      "YT02": {"label": "Y ticks", "parent": "YG02", "x": 5, "y": 2, "w": "0C1", "h": "2R0", "color": "scale"},
+      "YN02": {"label": "Y values", "parent": "YG02", "x": 0, "y": 0, "w": "0C5", "h": "2R2", "color": "scale"},
+      "AX03": {"label": "Panel 3", "parent": "FG01", "axis": "AX03", "color": "panel"},
+      "DT03": {"label": "Data", "parent": "AX03", "fill_parent": true, "color": "panel"},
+      "YL03": {"label": "Y title", "parent": "FG01", "x": "C0.0", "y": "R5.0", "w": "0C2", "h": "2R0", "color": "scale"},
+      "YG03": {"label": "Y scale", "parent": "FG01", "x": "C0.2", "y": "R4.5", "w": "0C6", "h": "2R2", "color": "scale"},
+      "YT03": {"label": "Y ticks", "parent": "YG03", "x": 5, "y": 2, "w": "0C1", "h": "2R0", "color": "scale"},
+      "YN03": {"label": "Y values", "parent": "YG03", "x": 0, "y": 0, "w": "0C5", "h": "2R2", "color": "scale"},
+      "AX04": {"label": "Panel 4", "parent": "FG01", "axis": "AX04", "color": "panel"},
+      "DT04": {"label": "Data", "parent": "AX04", "fill_parent": true, "color": "panel"},
+      "YL04": {"label": "Y title", "parent": "FG01", "x": "C0.0", "y": "R7.0", "w": "0C2", "h": "2R0", "color": "scale"},
+      "YG04": {"label": "Y scale", "parent": "FG01", "x": "C0.2", "y": "R6.5", "w": "0C6", "h": "2R2", "color": "scale"},
+      "YT04": {"label": "Y ticks", "parent": "YG04", "x": 5, "y": 2, "w": "0C1", "h": "2R0", "color": "scale"},
+      "YN04": {"label": "Y values", "parent": "YG04", "x": 0, "y": 0, "w": "0C5", "h": "2R2", "color": "scale"},
+      "AX05": {"label": "Panel 5", "parent": "FG01", "axis": "AX05", "color": "panel"},
+      "DT05": {"label": "Data", "parent": "AX05", "fill_parent": true, "color": "panel"},
+      "YL05": {"label": "Y title", "parent": "FG01", "x": "C0.0", "y": "R9.0", "w": "0C2", "h": "2R0", "color": "scale"},
+      "YG05": {"label": "Y scale", "parent": "FG01", "x": "C0.2", "y": "R8.5", "w": "0C6", "h": "2R2", "color": "scale"},
+      "YT05": {"label": "Y ticks", "parent": "YG05", "x": 5, "y": 2, "w": "0C1", "h": "2R0", "color": "scale"},
+      "YN05": {"label": "Y values", "parent": "YG05", "x": 0, "y": 0, "w": "0C5", "h": "2R2", "color": "scale"}
+    },
+    "evidence": {
+      "AN01": {"label": "Evidence", "parent": "AX04", "x": 1, "y": 5, "w": "1C2", "h": "0R3", "color": "panel", "tag_edge": "above"}
+    },
+    "legend_stack": {
+      "LG01": {"label": "Legend", "tag_edge": "above", "parent": "AX01", "x": 34, "y": 0, "w": "1C1", "h": "0R4", "color": "legend", "child_grid": "continuous", "child_offset_pt": [2, 2]},
+      "LI01": {"label": "Entry 1", "tag_edge": "left", "parent": "LG01", "x": 0, "y": 0, "w": "1C1", "h": "0R2", "color": "legend", "child_grid": "continuous"},
+      "LS01": {"label": "Symbol", "parent": "LI01", "x": 0, "y": 0, "w": "0C3", "h": "0R2", "color": "legend"},
+      "LT01": {"label": "Text", "parent": "LI01", "x": 3, "y": 0, "w": "0C6", "h": "0R2", "color": "legend"},
+      "LI02": {"label": "Entry 2", "tag_edge": "left", "parent": "LG01", "x": 0, "y": 2, "w": "1C1", "h": "0R2", "color": "legend", "child_grid": "continuous"},
+      "LS02": {"label": "Symbol", "parent": "LI02", "x": 0, "y": 0, "w": "0C3", "h": "0R2", "color": "legend"},
+      "LT02": {"label": "Text", "parent": "LI02", "x": 3, "y": 0, "w": "0C6", "h": "0R2", "color": "legend"}
+    }
   }
 }

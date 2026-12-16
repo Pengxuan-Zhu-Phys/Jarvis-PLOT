@@ -1,0 +1,52 @@
+{
+  "Publication": {
+    "layout": [
+      "title",
+      "brand",
+      "main",
+      "y_short",
+      "x_above_bar",
+      "bar_horizontal"
+    ],
+    "components": {
+      "FG01": {"kind": "Figure", "parent": null, "x": "C0.0", "y": "R0.0", "w": "6C0", "h": "6R0"},
+      "FT01": {"parent": "FG01", "x": "C0.0", "y": "R0.0", "w": "4C2", "h": "0R3"},
+      "BR01": {"parent": "FG01", "x": "C4.3", "y": "R0.0", "w": "1C3", "h": "0R3"},
+      "IC01": {"parent": "BR01", "x": 0, "y": 0, "w": "0C3", "h": "0R3"},
+      "CR01": {"parent": "BR01", "x": 3, "y": 0, "w": "0C7", "h": "0R3"},
+      "AX01": {"parent": "FG01", "kind": "panel", "axis": "ax", "x": "C0.7", "y": "R0.4", "w": "4C7", "h": "3R2"},
+      "DT01": {"parent": "AX01", "x": 0, "y": 0, "w": "4C7", "h": "3R2"},
+      "YL01": {"parent": "FG01", "x": "C0.0", "y": "R0.4", "w": "0C2", "h": "3R2"},
+      "YG01": {"parent": "FG01", "x": "C0.2", "y": "R0.3", "w": "0C6", "h": "3R4"},
+      "YT01": {"parent": "YG01", "x": 5, "y": 1, "w": "0C1", "h": "3R2"},
+      "YN01": {"parent": "YG01", "x": 0, "y": 0, "w": "0C5", "h": "3R4"},
+      "XL01": {"parent": "FG01", "x": "C0.7", "y": "R4.3", "w": "4C7", "h": "0R3"},
+      "XG01": {"parent": "FG01", "x": "C0.5", "y": "R3.5", "w": "5C3", "h": "0R4"},
+      "XT01": {"parent": "XG01", "x": 2, "y": 0, "w": "4C7", "h": "0R1"},
+      "XN01": {"parent": "XG01", "x": 0, "y": 1, "w": "5C3", "h": "0R3"},
+      "CB01": {
+        "parent": "FG01",
+        "kind": "colorbar",
+        "axis": "axc",
+        "x": "C0.7",
+        "y": "R5.0",
+        "w": "4C7",
+        "h": "0R1",
+        "settings": {
+          "orientation": "horizontal"
+        }
+      },
+      "CN01": {"parent": "FG01", "x": "C0.5", "y": "R5.1", "w": "5C3", "h": "0R2"},
+      "CL01": {"parent": "FG01", "x": "C0.7", "y": "R5.3", "w": "4C7", "h": "0R3"}
+    }
+  },
+  "Debug": {},
+  "Style": {
+    "scatter": {
+      "marker": "o",
+      "linewidths": 0,
+      "s": 7,
+      "zorder": 3
+    }
+  }
+}

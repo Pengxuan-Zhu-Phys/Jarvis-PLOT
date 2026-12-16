@@ -47,6 +47,34 @@ def rulers_only(book: PageBook, env: PageEnv, operations: list[Any]) -> None:
             operations.extend(row.compose(env).operations)
 
 
+def component_outlines(styles, env, placed=(), furniture=()):
+    """Trace the same geometry exported in layout.json and page.layout.json.
+
+    Body coordinates are relative to the content origin. Page occurrences
+    use physical sheet coordinates, including the margins.
+    """
+    from ..export import layout_records
+
+    records = layout_records(placed, env.fonts) if placed else ()
+    for guide in styles:
+        if not guide.visible:
+            continue
+        for record in records:
+            bounds = record[guide.layer]
+            if bounds:
+                yield RectOp(**bounds, stroke=guide.color, stroke_width=guide.stroke,
+                             dash=guide.dash, role=f"box.{guide.layer}")
+        for item in furniture:
+            if not item.visible or item.scope != "page":
+                continue
+            bounds = getattr(item, guide.layer)
+            if bounds:
+                x, y, w, h = bounds
+                yield RectOp(x - env.frame.margin_x, y - env.frame.margin_y, w, h,
+                             stroke=guide.color, stroke_width=guide.stroke,
+                             dash=guide.dash, role=f"box.{guide.layer}")
+
+
 def annotation_operations(book: PageBook, env: PageEnv, placed: tuple[Any, ...]) -> tuple[Any, ...]:
     ruler = book.roots["height_ruler"]
     if not ruler.content.visible:

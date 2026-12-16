@@ -126,7 +126,8 @@ def test_a26_short_leading_and_short_rows_are_rejected(plan, tmp_path):
     assert placed(plan, "P01").y == 66
     root = tree(tmp_path)
     card = root / "report-components" / "cards" / "heading_1.json"
-    edit(card, lambda data: data["style"].__setitem__("line_height", 10))
+    # Exercise a short line with a valid offset, independently of the default inset.
+    edit(card, lambda data: data["style"].update(line_height=10, offset=[0, 0]))
     failed = _fail(lambda: prepare(root / "report-components" / "report.json"))
     assert "REPORT_INK_OVERFLOW" in codes(failed)
     assert any(item.cid == "H101" and item.role == "heading" for item in failed.diagnostics)
@@ -830,7 +831,7 @@ def test_a44_marks_accents_and_sibling_ink(plan, tmp_path):
     assert not LayoutValidator().check_body(accented.blocks, accented.fonts, accented.report_id)
 
     stacked = tree(tmp_path / "stacked")
-    edit(stacked / "report-components" / "cards" / "heading_1.json", lambda data: data["style"].update(size=40, line_height=30))
+    edit(stacked / "report-components" / "cards" / "heading_1.json", lambda data: data["style"].update(size=40, line_height=30, offset=[0, 0]))
 
     def use_stack(data):
         find(data, "H101")["text"] = "H" * 12
@@ -1018,6 +1019,9 @@ def test_a49_fira_configuration_renders_and_can_overflow(tmp_path):
     assert str(reference.fonts.face("Body").path).endswith("Arial.ttf")
 
     full = tree(tmp_path / "full")
+    # Pin the wrapping metrics for this specific page-overflow boundary.
+    edit(full / "report-components/cards/heading_1.json",
+         lambda data: data["style"].update(size=29, offset=[0, 0]))
     edit(full / "report-components" / "report.json", lambda data: data.__setitem__("fonts", "../fonts-fira.json"))
     overflow = _fail(lambda: prepare(full / "report-components" / "report.json"))
     assert any(item.code == "REPORT_PAGE_OVERFLOW" and item.cid == "D02" for item in overflow.diagnostics)
@@ -1047,7 +1051,7 @@ def test_a51_overhang_across_regions(tmp_path, nested):
     root = tree(tmp_path)
     report = root / "report-components/report.json"
     card = root / "report-components/cards/heading_1.json"
-    edit(card, lambda d: d["style"].update(size=40, line_height=30))
+    edit(card, lambda d: d["style"].update(size=40, line_height=30, offset=[0, 0]))
     first = dict(cid="H101", type="heading_1", text="H" * 12)
     if nested:
         left = dict(cid="H102", type="heading_1", text="É" * 9)
@@ -1228,3 +1232,29 @@ def test_a60_header_accents_cannot_touch_adjacent_fields(tmp_path):
                for d in failure.diagnostics)
     edit(header, lambda d: d["style"]["children"][2].update(dy=20))
     assert validate_report(source)["ok"]
+
+
+def test_design_component_boxes_follow_exported_geometry(plan, tmp_path):
+    """The design layer must trace actual body and page boxes in body coordinates."""
+    from jarvisplot.report.export import layout_records
+
+    records = layout_records(plan.blocks, plan.fonts)
+    for key in ("allocation", "content", "ink"):
+        rectangles = [
+            (op.x, op.y, op.w, op.h) for op in plan.sheet.annotations
+            if isinstance(op, RectOp) and op.role == f"box.{key}"
+        ]
+        expected = [tuple(item[key][k] for k in ("x", "y", "w", "h")) for item in records if item[key]]
+        for item in plan.sheet.occurrences:
+            if item.visible and item.scope == "page" and getattr(item, key):
+                x, y, w, h = getattr(item, key)
+                expected.append((x - plan.frame.margin_x, y - plan.frame.margin_y, w, h))
+        assert rectangles == expected
+    root = tree(tmp_path)
+    card = root / "page-components/height.json"
+    edit(card, lambda d: d["style"]["boxes"]["ink"].update(visible=False))
+    edited = prepare(root / "report-components/report.json")
+    assert geometry(edited) == geometry(plan)
+    assert not any(op.role == "box.ink" for op in edited.sheet.annotations)
+    assert any(op.role == "box.content" for op in edited.sheet.annotations)
+    assert any(op.role == "box.allocation" for op in edited.sheet.annotations)
