@@ -9,6 +9,7 @@ from matplotlib.path import Path
 from matplotlib.patches import PathPatch, Wedge
 
 from ..font_runtime import pin_figure_fonts
+from .ink import align_figure_text
 from ..forest_text import wrap_text
 from ..pie_contract import load_pie_slices
 from ..utils.pathing import resolve_project_path
@@ -437,6 +438,7 @@ def render_pie(fig, spec):
     for text in texts:
         text.set(parse_math=False, usetex=False)
     pin_figure_fonts(canvas)
+    align_figure_text(canvas)
     place_pie(canvas, ax, title, legend, layout, spec.context)
     from .axis_titles import fit_axis_headings
 
@@ -624,6 +626,7 @@ def draw_inside_labels(figure, ax, slices, patches, anchors, settings, *, label_
                        fontproperties=FontProperties(**font), parse_math=False, usetex=False, **appearance)
         texts.append((text, item, patch))
     pin_figure_fonts(figure)
+    align_figure_text(figure)
     for text, item, patch in texts:
         if label_overflow == 'show':
             _keep_label_on_canvas(text, item, renderer)

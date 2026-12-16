@@ -1337,14 +1337,16 @@ class Figure:
             _wrap_add(m)
 
     def savefig(self):
-        from contextlib import nullcontext
-
         interaction = getattr(self, '_interaction_payload', None)
         fixed_canvas = "publication" in (getattr(self, "_geometry", None) or {}) or interaction is not None or 'width_px' in (getattr(self, '_geometry', None) or {})
         log = self.logger
         if log is None:
             from loguru import logger as log
-        with mpl.rc_context({'savefig.bbox': None}) if fixed_canvas else nullcontext():
+        # Keep raster glyph advances consistent with the unhinted print outlines.
+        settings = {'text.hinting': 'none'}
+        if fixed_canvas:
+            settings['savefig.bbox'] = None
+        with mpl.rc_context(settings):
             for fmt in self.fmts:
                 spf = os.path.join(self.dir, "{}.{}".format(self.name, fmt))
                 metadata = _savefig_metadata(fmt, self._output_metadata)
@@ -1424,14 +1426,20 @@ class Figure:
             draw_design_grid(self)
         if self.debug:
             draw_design_reference(self)
+        if self.design or self.debug:
+            from .ink import align_figure_text
+
+            align_figure_text(self.fig)
         self.savefig()
         import matplotlib.pyplot as plt
         plt.close(self.fig)
         
     def render(self):
         from ..font_runtime import pin_figure_fonts, rc_font_settings
+        from .ink import align_figure_text
         card = getattr(self, '_font_card', None)
-        with mpl.rc_context(rc_font_settings(card) if card is not None else {}):
+        settings = rc_font_settings(card) if card is not None else {}
+        with mpl.rc_context({**settings, 'text.hinting': 'none'}):
             self._render()
             publication = "publication" in (getattr(self, "_geometry", None) or {})
             if publication:
@@ -1441,10 +1449,12 @@ class Figure:
             if card is not None:
                 self.fig._jarvis_axes = self.axes
                 pin_figure_fonts(self.fig, self.frame, card)
+            align_figure_text(self.fig)
             if getattr(self, '_web_rect', False):
                 from .web_rect_runtime import finalize_web_rect
 
                 finalize_web_rect(self)
+                align_figure_text(self.fig)
             elif publication:
                 validate(self)
             elif getattr(self, "_pie_input", None) is None:

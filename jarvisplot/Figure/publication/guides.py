@@ -8,6 +8,8 @@ from matplotlib.patches import Rectangle
 from matplotlib.collections import PathCollection
 from matplotlib.transforms import Bbox
 
+from ..ink import align_text
+
 
 def groups(fig, name, ax):
     """Group dynamic artists by role. Numbers follow panel and legend order."""
@@ -152,6 +154,7 @@ def design(fig):
             size=size,
             bbox=dict(boxstyle="square,pad=0.1", fc=g["outline"], ec="none"),
         )
+        align_text(tag)
         ext = tag.get_window_extent(renderer)
         tw, th = ext.width * scale + 1.5, ext.height * scale + 1.5
         x = min(max(0, x), w - tw)

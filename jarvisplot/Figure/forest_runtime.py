@@ -109,7 +109,8 @@ class ForestFigure(Figure):
         annotations = []
         row_graphics = {}
         header_artists = []
-        from ..forest_text import font_properties, wrap_text, text_metrics_mm
+        from ..forest_text import font_properties, wrap_text
+        from .ink import align_figure_text
         from ..font_runtime import forest_font_properties
 
         def text(x, y, value, size, *, slot=None, row=None, **kwargs):
@@ -133,16 +134,14 @@ class ForestFigure(Figure):
         title_prop = forest_font_properties(fonts, 'title', title_size, title_weight)
         title_right = origin+g['title_columns']*g['grid_unit_mm']
         for i, line in enumerate(wrap_text(title.get('text', ''), title_size, fonts['family'], title_weight, title_right-origin, math=title.get('math', False), prop=title_prop)):
-            left_overhang = text_metrics_mm(line, title_size, fonts['family'], title_weight, math=title.get('math', False), prop=title_prop)[1]
-            artist = text(origin+left_overhang, g['title_y_mm']+i*g['title_line_pitch_mm'], line, title_size, parse_math=title.get('math', False), fontproperties=title_prop, color=title.get('color', style['rows']['text_color']), slot=(origin, title_right, g['meta_y_mm']+1, g['x_label_y_mm']-1.5))
+            artist = text(origin, g['title_y_mm']+i*g['title_line_pitch_mm'], line, title_size, parse_math=title.get('math', False), fontproperties=title_prop, color=title.get('color', style['rows']['text_color']), slot=(origin, title_right, g['meta_y_mm']+1, g['x_label_y_mm']-1.5))
             if artist is not None:
                 artist.set_gid(f'forest-title-{i:02d}')
         note = info.get('header_note', {})
         note_size, note_weight = note.get('fontsize', fonts['meta_pt']), note.get('fontweight', fonts['_font_roles']['caption']['weight'])
         note_prop = forest_font_properties(fonts, 'caption', note_size, note_weight)
         for i, line in enumerate(wrap_text(note.get('text', ''), note_size, fonts['family'], note_weight, width-g['margin_right_mm']-origin, math=note.get('math', False), prop=note_prop)):
-            left_overhang = text_metrics_mm(line, note_size, fonts['family'], note_weight, math=note.get('math', False), prop=note_prop)[1]
-            artist = text(origin+left_overhang, g.get('header_note_y_mm', g['meta_y_mm'])+i*g['text_line_pitch_mm'], line, note_size,
+            artist = text(origin, g.get('header_note_y_mm', g['meta_y_mm'])+i*g['text_line_pitch_mm'], line, note_size,
                           color=note.get('color', style['rows']['text_color']), fontproperties=note_prop, parse_math=note.get('math', False),
                           slot=(origin, width-g['margin_right_mm'], 0, g['title_y_mm']-1.5))
             if artist is not None:
@@ -317,8 +316,7 @@ class ForestFigure(Figure):
                                        'parse_math': description.get('math', False)}
         description_artists = []
         for i, line in enumerate(wrap_text(description.get('text', '').strip(), desc_size, fonts['family'], desc_weight, desc_right-desc_origin, math=description.get('math', False), prop=desc_prop)):
-            left_overhang = text_metrics_mm(line, desc_size, fonts['family'], desc_weight, math=description.get('math', False), prop=desc_prop)[1]
-            artist = text(desc_origin+left_overhang, base+g['description_y_mm']+i*g['text_line_pitch_mm'], line, desc_size,
+            artist = text(desc_origin, base+g['description_y_mm']+i*g['text_line_pitch_mm'], line, desc_size,
                 parse_math=description.get('math', False), fontproperties=desc_prop, color=description.get('color', style['rows']['secondary_color']),
                 slot=(desc_origin, desc_right, base+g['legend_y_mm'], height-1))
             if artist is not None:
@@ -365,6 +363,7 @@ class ForestFigure(Figure):
                 artist.set_ha('left')
                 artist.set_parse_math(style.get('legend_math', False))
                 artist.set_usetex(False)
+            align_figure_text(self.fig)
             # Keep canonical items, with keys at declared reference columns.
             # Labels start one reference column after their keys.
             ncols = legend._ncols
@@ -406,34 +405,12 @@ class ForestFigure(Figure):
                 from matplotlib.text import Text
                 if isinstance(artist, Text) and artist.get_text():
                     checks.append((artist, (0, width, height-g['logo_bottom_mm']-g['logo_size_mm']-1, height), None))
+        align_figure_text(self.fig)
         self.fig.canvas.draw()
         renderer = self.fig.canvas.get_renderer()
         def mm_bounds(artist):
             b = artist.get_window_extent(renderer)
-            # Text's window bbox reserves the font's unused ascender/descender
-            # space (e.g. 'lp' even for B001). Measure actual literal glyph ink
-            # against the physical slot; do not shrink type to that padding.
-            from matplotlib.text import Text
-            if isinstance(artist, Text):
-                from matplotlib.textpath import TextToPath
-                from matplotlib.path import Path as MplPath
-                from matplotlib.transforms import Bbox
-                anchor = artist.get_transform().transform(artist.get_position())
-                _, lines, _ = artist._get_layout(renderer)
-                bounds = []
-                for line in lines:
-                    label = line[0]
-                    ox, oy = line[2] if len(line) == 3 else line[2:4]
-                    from matplotlib.cbook import is_math_text
-                    vertices, codes = TextToPath().get_text_path(artist.get_fontproperties(), label, ismath=artist.get_parse_math() and is_math_text(label))
-                    if len(vertices):
-                        ink = MplPath(vertices, codes).get_extents()
-                        scale = artist.get_fontsize()/100*self.fig.dpi/72
-                        bounds.append(Bbox.from_extents(anchor[0]+ox+ink.x0*scale, anchor[1]+oy+ink.y0*scale,
-                                                       anchor[0]+ox+ink.x1*scale, anchor[1]+oy+ink.y1*scale))
-                if bounds:
-                    b = Bbox.union(bounds)
-            elif isinstance(artist, PathCollection):
+            if isinstance(artist, PathCollection):
                 # Scatter collections report an empty window extent. Measure
                 # the rendered marker path and its offset instead.
                 from matplotlib.transforms import Affine2D, Bbox

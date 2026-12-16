@@ -175,6 +175,7 @@ class FlowchartRenderer:
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
         from PIL import Image
+        from .Figure.ink import align_figure_text
 
         graph = _ClassicGraph(self.scene, self.card)
         graph.layout()
@@ -189,16 +190,18 @@ class FlowchartRenderer:
         ax.set_xlim(graph.xlim)
         ax.set_ylim(graph.ylim)
 
-        source_left = self._draw_classic_nodes(ax, graph, Image)
-        self._draw_classic_edges(ax, graph)
-        if source_left is not None:
-            self._align_output_margin(ax, graph, source_left)
-        self._draw_classic_logo(ax, Image)
-        self._warn_if_figure_is_large(*fig.get_size_inches())
+        with matplotlib.rc_context({"text.hinting": "none"}):
+            source_left = self._draw_classic_nodes(ax, graph, Image)
+            align_figure_text(fig)
+            self._draw_classic_edges(ax, graph)
+            if source_left is not None:
+                self._align_output_margin(ax, graph, source_left)
+            self._draw_classic_logo(ax, Image)
+            self._warn_if_figure_is_large(*fig.get_size_inches())
 
-        output = Path(output_path)
-        output.parent.mkdir(parents=True, exist_ok=True)
-        fig.savefig(output, **savefig)
+            output = Path(output_path)
+            output.parent.mkdir(parents=True, exist_ok=True)
+            fig.savefig(output, **savefig)
         plt.close(fig)
         if self.logger:
             self.logger.warning(f"JarvisPLOT flowchart rendered -> {output}")
@@ -287,7 +290,8 @@ class FlowchartRenderer:
 
     def _draw_classic_logo(self, ax, Image) -> None:
         from matplotlib.font_manager import FontProperties
-        from matplotlib.textpath import TextPath, TextToPath
+        from matplotlib.textpath import TextPath
+        from .Figure.ink import align_text
         from matplotlib.transforms import offset_copy
 
         logo_path = self.card.get("icons", {}).get("logo", "&JP/jarvisplot/cards/icons/JarvisHEP.png")
@@ -320,23 +324,21 @@ class FlowchartRenderer:
         for label, weight, fraction in (("Powered by", "normal", 0.37), ("Jarvis-HEP", "bold", 0.57)):
             font = FontProperties(family="Fira Code", weight=weight, size=height_pt * fraction)
             ink = TextPath((0, 0), label, prop=font).get_extents()
-            advance = TextToPath().get_text_width_height_descent(label, font, False)[0]
-            lines.append((label, font, ink, advance))
+            lines.append((label, font, ink.width))
 
         gap = width_pt * 0.12 if right > left else 0
         available = (ax.bbox.x1 - ax.transData.transform((right, center))[0]) * px_to_pt
-        longest = max(ink.width for _, _, ink, _ in lines)
+        longest = max(width for _, _, width in lines)
         scale = min(1, max(1, available - gap - 1) / longest)
         edge = gap + longest * scale
         center += float(classic.get("logo_text_dy", 0.14)) - 0.14
-        for label, font, ink, advance in lines:
+        for label, font, _ in lines:
             font.set_size(font.get_size() * scale)
-            baseline = (height_pt / 2 - ink.y1 * scale if label == "Powered by"
-                        else -height_pt / 2 - ink.y0 * scale)
+            top = label == "Powered by"
             transform = offset_copy(ax.transData, fig=ax.figure, units="points",
-                                    x=edge + (advance - ink.x1) * scale, y=baseline)
-            ax.text(right, center, label, transform=transform, ha="right", va="baseline",
-                    fontproperties=font, color="black")
+                                    x=edge, y=height_pt / 2 if top else -height_pt / 2)
+            align_text(ax.text(right, center, label, transform=transform, ha="right",
+                               va="top" if top else "bottom", fontproperties=font, color="black"))
 
     def _draw_classic_nodes(self, ax, graph, Image) -> float | None:
         source_left = None
