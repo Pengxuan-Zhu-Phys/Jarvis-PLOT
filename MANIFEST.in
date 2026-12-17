@@ -1,18 +1,30 @@
 include VERSION
-include tools/check_release.py
-include tools/verify_web_report_cards.py
 include CHANGELOG.md
-recursive-include Example *.yaml *.csv *.md *.html *.js
-include tests/conftest.py
-include tests/jforge-tests.yaml
-include tests/report_support.py
-include tests/test_report_system.py
-include tests/test_report_validation.py
+
+# Clear cached egg-info entries before selecting runnable example inputs.
+prune Example
+include Example/README.md Example/*.yaml Example/*.csv
+include Example/forest/README.md Example/forest/*.yaml Example/forest/data/*.csv
+include Example/pie/*.yaml Example/pie/*.csv
+include Example/publication/standard.yaml
+include Example/publication/components.json Example/publication/font-alignment.json
+include Example/web/*.yaml Example/web/*.csv
+include Example/web/desktop/*.yaml Example/web/desktop/*.csv
+include Example/web/report/*.yaml Example/web/report/data/*.csv
+include Example/web/report-cards/*.yaml Example/web/report-cards/*.csv
+include Example/web/ticks/*.yaml Example/web/ticks/*.csv
+
+# Include the public regression suite and its helpers.
+prune tests
+include tests/conftest.py tests/report_support.py tests/test_*.py
+prune tools
+include tools/check_release.py
 
 # Git ignores do not control source distributions.
 exclude jprel
 prune docs
 prune .github
+prune .claude
 prune .codex
 prune .agents
 prune .cursor
@@ -35,7 +47,4 @@ prune .ipynb_checkpoints
 global-exclude .DS_Store *.py[cod] .env .env.* .envrc .pypirc .pypirc.* .twinerc .pypi-token* .mcp.json release.env twine.env *.code-workspace *.swp *.swo *~ *.bak *.tmp
 prune bin
 prune Workshop
-prune Example/plots
-prune Example/.cache
-prune Example/forest/plots
-prune Example/forest/.cache
+prune output

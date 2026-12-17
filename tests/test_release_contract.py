@@ -1,10 +1,11 @@
 """Version/resource drift is a release failure, not a successful local smoke."""
 from pathlib import Path
+import tarfile
 import zipfile
 
 import pytest
 
-from tools.check_release import LIVE_DOCS, check_source, check_wheel, main
+from tools.check_release import LIVE_DOCS, check_sdist, check_source, check_wheel, main
 
 
 def source(tmp_path):
@@ -24,10 +25,13 @@ def source(tmp_path):
     return tmp_path
 
 
-def wheel(root, *, omit=None, stale=None):
+def wheel(root, *, omit=None, stale=None, pdf=True):
     target = root/'jarvisplot-2.1.9-py3-none-any.whl'
     with zipfile.ZipFile(target, 'w') as archive:
-        archive.writestr('jarvisplot-2.1.9.dist-info/METADATA', 'Name: JarvisPLOT\nVersion: 2.1.9\n')
+        metadata = 'Name: JarvisPLOT\nVersion: 2.1.9\n'
+        if pdf:
+            metadata += 'Requires-Dist: reportlab>=4\nRequires-Dist: pypdf>=4\nRequires-Dist: pymupdf>=1.24\n'
+        archive.writestr('jarvisplot-2.1.9.dist-info/METADATA', metadata)
         archive.writestr('jarvisplot-2.1.9.dist-info/entry_points.txt', '[console_scripts]\njplot = jarvisplot.client:main\n')
         for path in (root/'jarvisplot').rglob('*'):
             if path.is_file():
@@ -82,3 +86,29 @@ def test_wheel_and_tag_gates_are_read_only(tmp_path, capsys):
     with pytest.raises(SystemExit) as failure:
         main(['--root', str(root), '--tag', 'v2.1.8'])
     assert failure.value.code == 1
+
+
+def test_wheel_requires_reporting_by_default(tmp_path):
+    root = source(tmp_path)
+    with pytest.raises(ValueError, match='reporting dependencies'):
+        check_wheel(root, wheel(root, pdf=False), '2.1.9')
+
+
+def test_wheel_rejects_unexpected_files(tmp_path):
+    root = source(tmp_path)
+    artifact = wheel(root)
+    with zipfile.ZipFile(artifact, 'a') as archive:
+        archive.writestr('jarvisplot/cards/notes.txt', 'local')
+    with pytest.raises(ValueError, match='Unexpected wheel file'):
+        check_wheel(root, artifact, '2.1.9')
+
+
+@pytest.mark.parametrize('extra', ['tools/local.py', 'tests/runner.yaml',
+                                   'Example/web/figures/nested/data.csv', 'Example/.cache/plot.yaml'])
+def test_sdist_rejects_local_files(tmp_path, extra):
+    root = source(tmp_path)
+    artifact = root/'sample.tar.gz'
+    with tarfile.open(artifact, 'w:gz') as archive:
+        archive.add(root/'VERSION', arcname='sample/'+extra)
+    with pytest.raises(ValueError, match='Unexpected'):
+        check_sdist(root, artifact)

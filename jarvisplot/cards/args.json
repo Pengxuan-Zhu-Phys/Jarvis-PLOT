@@ -141,7 +141,7 @@
     "positionals": [
         {
             "name": "file",
-            "help": "YAML to render (bare path; not a verb — DR-08)",
+            "help": "YAML file to render",
             "group": "Render"
         },
         {

@@ -116,11 +116,11 @@ def _grouped_command_sections(
     unknown leftovers fall into a final "Other" panel so the CLI never hides a verb.
     """
     by_name = _command_by_name(spec)
-    # Synthetic render entry: bare path is not a verb (DR-08).
+    # The bare file argument appears in the Render panel.
     synthetic = {
         "file": {
             "name": "file",
-            "help": "YAML to render (bare path; not a verb — DR-08)",
+            "help": "YAML file to render",
         }
     }
     claimed: set[str] = set()

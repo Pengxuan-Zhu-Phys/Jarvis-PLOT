@@ -46,6 +46,6 @@ human:
 agent:
   body_markdown: |
     Prefer `jplot cap cli --json` for an up-to-date list.
-    DR-08: there is no `jplot run`.
+    Render a YAML file directly with `jplot plot.yaml`.
     Read `jplot fonts show --json` and `jplot fonts check --json` before rendering.
     Use `jplot man fonts --json` for role defaults, font discovery and persistent card edits.

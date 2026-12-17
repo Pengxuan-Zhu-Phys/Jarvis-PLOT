@@ -1,9 +1,4 @@
-"""B1/B2/B3 acceptance: the schema catalog, its self-check, and closed vocabulary.
-
-The four cases at the top of Jarvis-Books
-`Docs/archive/Jarvis-PLOT/2026-10-17/docs/roadmap/V2_YAML_AGENT_ERGONOMICS.md` §1 are
-the reason this track exists; three of them are regression-tested here.
-"""
+"""Check the schema catalog, its self-check and its closed vocabulary."""
 
 from __future__ import annotations
 
@@ -116,7 +111,7 @@ def test_lint_rejects_an_object_without_a_zone(monkeypatch, tmp_path):
 
 
 # --------------------------------------------------------------------------- #
-# DR-05: hand-written schema, kept honest by CI
+# Check the hand-written schema against the runtime vocabulary.
 # --------------------------------------------------------------------------- #
 
 

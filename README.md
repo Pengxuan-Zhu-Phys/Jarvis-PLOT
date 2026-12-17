@@ -1,9 +1,9 @@
 # Jarvis-PLOT
 
-Jarvis-PLOT is a lightweight, Python/Matplotlib-based plotting framework developed for **Jarvis-HEP**,  
-but it can also be used as a **standalone scientific plotting tool**.
-
-It provides a simple command-line interface (CLI) to generate publication-quality figures from YAML configuration files, with most layout and style decisions handled by predefined profiles and style cards.
+Jarvis-PLOT renders scientific figures from YAML and multi-page A4 reports
+from JSON. Use it on its own or with **Jarvis-HEP**. Style cards control
+the physical layout so a batch of figures can share the same dimensions,
+axis alignment and typography.
 
 Current source candidate: **2.1.17** (`jplot -v` reports the installed version).
 Release history: [CHANGELOG.md](https://github.com/Pengxuan-Zhu-Phys/Jarvis-PLOT/blob/main/CHANGELOG.md). Documentation: [Jarvis-PLOT overview](https://pengxuan-zhu-phys.github.io/Jarvis-Docs/jarvisplot/jarvisplot/).
@@ -16,23 +16,15 @@ Release history: [CHANGELOG.md](https://github.com/Pengxuan-Zhu-Phys/Jarvis-PLOT
 pip install JarvisPLOT
 ```
 
-The PyPI / distribution name is `JarvisPLOT` (normalized wheel name: `jarvisplot`).
-The product name remains **Jarvis-PLOT**.
-The Python import package and entrypoint remain unchanged:
-
-```python
-import jarvisplot
-```
+Python 3.10 or later is required. The standard installation includes the
+`jarvisplot` Python package, the `jplot` command and PDF reporting.
+Fonts are installed separately. The default report card uses Arial Regular
+and Bold and Fira Code Regular and SemiBold. You can select different
+TrueType files with a report font card.
 
 ```bash
-jplot path/to/config.yaml
-```
-
-If you have an older environment that still uses a historical package name, replace:
-
-```bash
-pip uninstall jarvisplot Jarvis-PLOT JarvisPLOT
-pip install JarvisPLOT
+jplot -v
+jplot fonts check
 ```
 
 ## Command-Line Usage
@@ -150,6 +142,77 @@ diameters in millimetres.
 styles and debug guides work as before. When both overlays are enabled,
 the design grid replaces duplicate pie and forest column lines.
 
+## Publication Layout System
+
+Choose `style: [publication_2x1, rect]` for a single panel on the publication
+grid. Existing `a4paper` and `gambit` styles retain their original figure
+dimensions. Text in all three families aligns to the visible glyph outlines,
+so the positions of some labels may change slightly.
+
+Save this example as `decay.yaml`. It generates its own data.
+
+```yaml
+version: '0.3'
+DataSet:
+  - name: signal
+    type: generated
+    generate:
+      columns:
+        t: {linspace: [0, 10, 101]}
+        y: {expr: "exp(-0.3*t)"}
+Figures:
+  - name: decay
+    style: [publication_2x1, rect]
+    frame:
+      ax:
+        title: Exponential decay
+        labels: {x: Time (s), y: Amplitude}
+    layers:
+      - name: curve
+        axes: ax
+        method: plot
+        data: [{source: signal}]
+        coordinates: {x: {expr: t}, y: {expr: y}}
+output: {dir: ./plots, formats: [pdf, png]}
+```
+
+```bash
+jplot decay.yaml --design
+jplot decay.yaml
+```
+
+The first command draws a grid and labels the component frames. The second
+writes clean artwork to the same filenames in `plots/`. Use separate
+`output.dir` values to keep both sets.
+
+| Layout | Use | Axes |
+| --- | --- | --- |
+| `rect` | Single panel | `ax` |
+| `rectRatio` | Comparison with a ratio panel on the same X scale | `ax`, `axr` |
+| `rectcmap` | Panel with a vertical colorbar | `ax`, `axc` |
+| `rectMarginal` | Shared scales with left and bottom marginals | `ax`, `axl`, `axb`, `axc` |
+| `rect_5x1` | Five stacked panels | `ax0` through `ax4` |
+| `dynesty_runplot` | Nested sampling diagnostics | `ax0` through `ax4` |
+| `Ternary` | Equilateral composition plot | `axtri` |
+| `TernaryCmap` | Composition plot with a vertical colorbar | `axtri`, `axc` |
+
+### Reading the grid
+
+The A4 reference page has 12 columns. A module measures 40 × 30 pt,
+with 5 × 5 pt cells and 3 pt gutters. A six-column figure spans
+6 × 40 + 5 × 3 = 255 pt. The `rect` canvas spans six rows, or 195 pt.
+
+The [publication cards](jarvisplot/cards/publication/) place components by
+ID. In [rect.json](jarvisplot/cards/publication/rect.json), `AX01` is the
+plotting panel and `XL01` holds its X label. A component takes its defaults
+from `components.json`. The layout card supplies the fields specific to
+that figure. The artwork and the design guides use the same coordinates.
+
+Page coordinates start at the upper left. `C0.8` marks the start of the
+first column gutter and `C1.0` marks its end. A trailing `G` in a span
+includes the final gutter. Ternary axes use local coordinates along each
+edge, with the second coordinate pointing outwards.
+
 ## For Coding Agents
 
 Jarvis-PLOT is built so a coding agent can drive it without ever seeing a
@@ -220,35 +283,47 @@ Two things worth knowing before trusting a config:
 
 ## Report Rendering
 
-`jplot report` paints a single A4 report from JSON cards. Visual settings
-live in the cards. Python owns measurement, flow and painting. Install the
-PDF extras with `pip install -e ".[report]"`. The default output directory
-is `report-out` in the current working directory.
+`jplot report` lays out headings, paragraphs, columns, tables, formulas
+and figures from JSON cards. Each block has a component ID (`cid`) that
+connects the document, design guides and exported layout data.
+
+### Build the Design References
+
+From the repository root or an unpacked source distribution, run
 
 ```bash
-jplot report build path/to/report.json --both
-jplot report manual path/to/component.manual.flow3.json
-jplot report manual path/to/component.manual.flow3.json --cid H101
-jplot report proof
-jplot report frame path/to/frame-only.json
-jplot report validate path/to/report.json --both --json
-jplot report inspect path/to/report.json --both --json
-jplot report formats path/to/report.json --json
+jplot report build Example/publication/components.json --out output/pdf --both
 ```
 
-`build` writes `JarvisPLOT-Flow-Print.pdf` unless `--design` or `--both` is
-set, plus `layout.json`, `page.layout.json`, `report.md`, `notion-plan.json`, `cid-map.json`
-and one `figures/{cid}.png` crop for each figure. Design Mode draws guides
-around the same layout and does not reflow the body. `validate` and `inspect` do not write files. `--json` prints one
-indented envelope. Invalid cards and layout errors exit 2 and leave the
-previous output unchanged. `jplot report -h` does not load the PDF renderer.
+The [report card](Example/publication/components.json) renders the eight
+figures in [standard.yaml](Example/publication/standard.yaml). Each page
+pairs the final artwork with its annotated view at the same physical size
+and lists component dimensions. The ninth page shows how text aligns to
+visible ink. For a paper proof, print at 100% with page scaling disabled.
 
-Use `--both` to check the print layout and Design guides together. Inspect
-`layout.json` for body coordinates and `page.layout.json` for page and guide
-coordinates relative to the top left of the paper. A manual build records
-each sheet in `manual.layout.json`. For a collision, find the CID and peer
-in the diagnostic, adjust the relevant JSON card and validate again.
-The renderer preserves the declared font size, leading and offsets.
+The command writes `JarvisPLOT-Flow-Print.pdf` and
+`JarvisPLOT-Flow-Design.pdf` to `output/pdf/`. The design PDF adds page
+guides without moving the content. Each `pages/NN/` directory includes
+the page layout, Markdown, a CID map and figure previews.
+
+### Work with your own report
+
+```bash
+jplot report validate report.json --both --json
+jplot report inspect report.json --both --json
+jplot report formats report.json --json
+jplot report build report.json --out report-out --both
+```
+
+`validate` and `inspect` leave the output directory untouched. If a block
+overflows, use its CID in the diagnostic to find the block and adjust its
+card. A failed build preserves the previous output. Omit `--both` for
+print only or use `--design` for design only.
+
+For individual component examples, run `jplot report manual` with a manual
+card and `--cid H101`. Use `jplot report proof` to compare page styles and
+`jplot report frame` for fixed pages. See `jplot report -h` for the full
+command list.
 
 The packaged examples live under `jarvisplot/cards/report/`. Draft 3 is
 `report-components/report.json`. Draft 2 remains readable at
@@ -288,7 +363,7 @@ exports. Sizes are calculated when listing, rather than stored in the registry.
 
 ```bash
 jplot cache list
-jplot cache scan ~/Jarvis-Workshop               # register existing plot caches
+jplot cache scan ~/plots               # register existing plot caches
 jplot cache clean --workdir /path/to/project    # this directory and all nested projects; repeatable
 jplot cache clean --all --older-than 30         # unused for at least 30 days
 jplot cache clean --all --dry-run               # preview; no deletion/index changes
@@ -450,8 +525,8 @@ Both BeefCOT grids choose rectangular-axis ticks from the final plot size
 and measured labels. Histograms use their native bin edges, count axes use
 integers, and authored positions, labels and formats take priority. Defaults
 are 5 CSS px outward major ticks, 2.5 px minor ticks and 1 px strokes.
-See the [272/560 px tick examples](Example/web/ticks/plots.yaml) and
-[SVG/PNG comparison page](Example/web/ticks/reference.html).
+Run `jplot Example/web/ticks/plots.yaml` to compare SVG and PNG at 272 and
+560 CSS px in `Workshop/web-ticks/`.
 Dense categorical labels in the report grid rotate vertically when needed;
 the canvas grows to fit their measured height. SVG units are points
 (`CSS px × 72/96`); display a raster at its CSS width rather than its
@@ -572,12 +647,11 @@ With `web_layout: right_legend`, the interaction JSON also includes a
 hover or keyboard focus, place SVG hit areas over the legend rows and draw
 the matching mark paths with their original clipping. This works when the
 chart SVG is displayed as an `<img>` with an interactive overlay.
-See the [browser overlay example](Example/web/desktop/legend-hover.js).
 
 Run `jplot doctor Example/web/desktop/plots.yaml --json` followed by
-`jplot Example/web/desktop/plots.yaml` to build SVG, PNG, PDF and JPEG.
-Open the [1440 px reference page](Example/web/desktop/reference.html) after
-rendering the [desktop examples](Example/web/desktop/plots.yaml).
+`jplot Example/web/desktop/plots.yaml` to render the [1440 px desktop
+examples](Example/web/desktop/plots.yaml). The command writes SVG, PNG,
+PDF and JPEG files to `Example/web/desktop/figures/`.
 
 ## License
 

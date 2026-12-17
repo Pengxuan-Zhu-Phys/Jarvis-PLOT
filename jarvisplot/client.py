@@ -6,10 +6,8 @@ import sys
 def main(argv=None, *, prog="jplot"):
     """Entry point: verb router in front, bare-path render behind.
 
-    Render is **not** a verb: ``jplot <file>`` (and therefore
-    ``Jarvis2 plot <file>``) draws figures. Agent verbs are dispatched without
-    touching :mod:`jarvisplot.core`, so they never pay for the render stack.
-    See DR-08: there is no ``jplot run``.
+    A bare path starts a render. Other commands load their own dependencies
+    on demand so that help and discovery can run without Matplotlib.
     """
     from jarvisplot.verbs import route
 

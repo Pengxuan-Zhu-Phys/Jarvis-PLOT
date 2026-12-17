@@ -43,7 +43,7 @@ def test_root_help_uses_one_fixed_panel_width_and_aligned_columns(monkeypatch):
     render_block = rendered.split("╭─ Render")[1].split("╭─ ")[0]
     assert "flowchart" not in render_block
     assert "file" in render_block
-    assert "│ run " not in rendered  # DR-08: no jplot run
+    assert "│ run " not in rendered
     assert "│ --help                    -h" in rendered
     assert "│ --parse-data" in rendered
     assert "│ --rebuild-cache" in rendered
@@ -55,7 +55,7 @@ def test_root_help_uses_one_fixed_panel_width_and_aligned_columns(monkeypatch):
         for i, line in enumerate(rendered.splitlines())
         for description in (
             "render a Jarvis-HEP flowchart scene JSON",
-            "YAML to render (bare path; not a verb — DR-08)",
+            "YAML file to render",
             "show this help message and exit",
         )
         if description in line

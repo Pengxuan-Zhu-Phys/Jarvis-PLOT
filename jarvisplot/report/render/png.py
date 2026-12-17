@@ -52,7 +52,7 @@ def _raster(fonts, block: Any) -> bytes:
     except ImportError as exc:
         raise ReportFailure((Diagnostic(
             "REPORT_OUTPUT",
-            "Figure PNG export needs PyMuPDF. Install Jarvis-PLOT with the report extra.",
+            "Figure PNG export requires PyMuPDF. Reinstall JarvisPLOT with its dependencies.",
         ),)) from exc
     from ..vector_source import place_vectors
     document = fitz.open(stream=place_vectors(pdf, buffer.getvalue()), filetype="pdf")

@@ -2,14 +2,9 @@
 
 """The single JSON wire format every agent-facing ``jplot`` verb speaks.
 
-Contract (Jarvis-Books ``Docs/Jarvis-PLOT/specs/AGENT_DATA_API.md`` §2): each agent verb prints **exactly
-one** JSON object on stdout; humans and logs go to stderr. This module owns the
-envelope shape and the exit-code mapping so no verb hand-rolls either.
-
-One extension over the frozen §2 shape: a top-level ``diagnostics`` array.
-The spec's singular ``error`` cannot express "the config has nine problems",
-which is the whole point of one-round validation. ``error`` is kept and still
-means "the verb itself could not run".
+Each command writes a single JSON object to stdout and sends logs to stderr.
+The diagnostics array holds individual findings. The error field describes
+a failure to run the command. All verbs share the same exit codes.
 """
 
 from __future__ import annotations

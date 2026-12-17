@@ -91,7 +91,7 @@ def test_unknown_bare_command_is_rejected(capsys):
 
 
 def test_run_is_rejected_not_aliased(capsys):
-    """DR-08: bare path renders; `jplot run` is not a verb — same unknown-command shape."""
+    """Render a bare path and report `jplot run` as an unknown command."""
     assert is_verb("run") is False
     handled, code = route(["run", "x.yaml"])
     assert handled is True
@@ -130,7 +130,7 @@ def test_root_help_lists_commands_from_the_card():
     assert "│ validate" not in rendered
     assert "doctor" in rendered
     assert "flowchart" in rendered
-    # DR-08: render is bare path; never advertise `run` as a command.
+    # Rendering takes a bare file path.
     assert "│ run " not in rendered
     assert "jplot run" not in rendered
 

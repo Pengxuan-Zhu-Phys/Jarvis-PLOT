@@ -1,9 +1,11 @@
-"""Read-only, stdlib-only source/wheel release gates; never publish or tag."""
+"""Read-only, stdlib-only source and distribution release gates; never publish or tag."""
 import argparse
 from email.parser import BytesParser
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
+import subprocess
+import tarfile
 import zipfile
 
 
@@ -40,6 +42,77 @@ def check_source(root):
     return version
 
 
+def tracked_files(root):
+    """A checkout can also detect local files that match a packaging glob."""
+    if not (root/'.git').exists():
+        return None
+    paths = subprocess.check_output(['git', 'ls-files', '-z'], cwd=root)
+    return set(paths.decode('utf-8').split('\0'))
+
+
+def check_member(name, tracked):
+    path = PurePosixPath(name)
+    if (path.is_absolute() or str(path) != name or '\\' in name or
+            any(part.startswith('.') for part in path.parts)):
+        raise ValueError(f'Unexpected archive path: {name}')
+    if tracked is not None and name not in tracked:
+        raise ValueError(f'Untracked file in distribution: {name}')
+
+
+def runtime_files(root):
+    patterns = ('**/*.py', 'cards/**/*.json', 'cards/**/*.png',
+                'Figure/cards/**/*.json', 'schema/**/*.json', 'manual_cards/**/*.yaml')
+    return {file.relative_to(root).as_posix() for pattern in patterns
+            for file in (root/'jarvisplot').glob(pattern) if file.is_file()}
+
+
+def check_sdist(root, sdist):
+    """Verify the runnable publication example and reject generated example files."""
+    required = (
+        'Example/publication/components.json',
+        'Example/publication/font-alignment.json',
+        'Example/publication/standard.yaml',
+    )
+    tracked = tracked_files(root)
+    allowed = runtime_files(root) | {
+        'pyproject.toml', 'VERSION', 'CHANGELOG.md', 'MANIFEST.in', 'README.md',
+        'tools/check_release.py', 'tests/conftest.py', 'tests/report_support.py',
+    }
+    generated = {'setup.cfg', 'PKG-INFO'} | {
+        folder + '/' + file for folder in ('JarvisPLOT.egg-info', 'jarvisplot.egg-info')
+        for file in (
+            'PKG-INFO', 'SOURCES.txt', 'dependency_links.txt', 'entry_points.txt',
+            'requires.txt', 'top_level.txt',
+        )
+    }
+    prefix = Path(sdist).name.removesuffix('.tar.gz')
+    with tarfile.open(sdist, 'r:gz') as archive:
+        members = {}
+        for item in archive:
+            if item.isdir():
+                continue
+            folder, _, name = item.name.partition('/')
+            if folder != prefix or not item.isfile() or not name or name in members:
+                raise ValueError(f'Unexpected source archive member: {item.name}')
+            members[name] = item
+            if name in generated:
+                continue
+            check_member(name, tracked)
+            if name.startswith('Example/'):
+                output = {'plots', 'figures'}.intersection(PurePosixPath(name).parts)
+                if output or (name not in required and not name.endswith(('.yaml', '.csv', '.md'))):
+                    raise ValueError(f'Unexpected example file in source distribution: {name}')
+            elif name not in allowed and not re.fullmatch(r'tests/test_[^/]+[.]py', name):
+                raise ValueError(f'Unexpected source distribution file: {name}')
+        for name in required:
+            if name not in members:
+                raise ValueError(f'Source distribution is missing {name}')
+            with archive.extractfile(members[name]) as stream:
+                if stream.read() != (root/name).read_bytes():
+                    raise ValueError(f'Source distribution has stale content: {name}')
+    return {'sdist': str(sdist)}
+
+
 def check_wheel(root, wheel, version):
     """Compare every native module and declared resource with the built wheel."""
     with zipfile.ZipFile(wheel) as archive:
@@ -51,25 +124,40 @@ def check_wheel(root, wheel, version):
         if metadata['Name'] != 'JarvisPLOT' or metadata['Version'] != version:
             raise ValueError('Wheel name/version disagrees with source')
         prefix = metadata_paths[0].rsplit('/', 1)[0]
+        if prefix.lower() != f'jarvisplot-{version}.dist-info':
+            raise ValueError('Unexpected wheel metadata directory')
         entry = archive.read(prefix+'/entry_points.txt').decode('utf-8')
         if 'jplot = jarvisplot.client:main' not in entry:
             raise ValueError('Wheel is missing the official jplot entry point')
-        paths = list((root/'jarvisplot').rglob('*.py'))
-        for relative in ('cards', 'Figure/cards', 'schema', 'manual_cards'):
-            paths.extend(p for p in (root/'jarvisplot'/relative).rglob('*')
-                         if p.is_file() and not any(part.startswith('.') for part in p.relative_to(root).parts))
-        for path in set(paths):
-            name = path.relative_to(root).as_posix()
+        dependencies = {re.split(r'[ <>=!~]', value, maxsplit=1)[0].lower()
+                        for value in metadata.get_all('Requires-Dist', []) if ';' not in value}
+        if not {'reportlab', 'pypdf', 'pymupdf'} <= dependencies:
+            raise ValueError('Wheel must include PDF reporting dependencies by default')
+        if 'report' in metadata.get_all('Provides-Extra', []):
+            raise ValueError('Unexpected optional reporting dependency group')
+        paths = runtime_files(root)
+        tracked = tracked_files(root)
+        metadata_files = {prefix+'/'+file for file in
+                          ('METADATA', 'WHEEL', 'entry_points.txt', 'top_level.txt', 'RECORD')}
+        if len(names) != len(archive.namelist()):
+            raise ValueError('Duplicate wheel member')
+        for name in sorted(names - metadata_files):
+            check_member(name, tracked)
+            if name not in paths:
+                raise ValueError(f'Unexpected wheel file: {name}')
+        for name in sorted(paths):
+            path = root/name
             if name not in names:
                 raise ValueError(f'Wheel is missing {name}')
             if archive.read(name) != path.read_bytes():
                 raise ValueError(f'Wheel has stale content: {name}')
-    return {'wheel': str(wheel), 'modules_and_resources': len(set(paths))}
+    return {'wheel': str(wheel), 'modules_and_resources': len(paths)}
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument('--sdist', type=Path, help='Source archive to verify before release')
     parser.add_argument('--wheel', type=Path, help='Built wheel to compare against the source')
     parser.add_argument('--tag', help='Optional release tag; must be VERSION or vVERSION')
     args = parser.parse_args(argv)
@@ -78,9 +166,11 @@ def main(argv=None):
         if args.tag is not None and args.tag not in (version, 'v'+version):
             raise ValueError(f'Release tag {args.tag!r} does not match {version}')
         result = {'version': version, 'source': 'passed', 'publishes': False}
+        if args.sdist:
+            result.update(check_sdist(args.root, args.sdist))
         if args.wheel:
             result.update(check_wheel(args.root, args.wheel, version))
-    except (OSError, ValueError, zipfile.BadZipFile, KeyError) as exc:
+    except (OSError, ValueError, subprocess.CalledProcessError, tarfile.TarError, zipfile.BadZipFile, KeyError) as exc:
         parser.exit(1, f'Release check failed: {exc}\n')
     print(json.dumps(result))
     return 0

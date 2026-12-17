@@ -6,21 +6,39 @@ the [online documentation](https://pengxuan-zhu-phys.github.io/Jarvis-Docs/jarvi
 
 ## Unreleased
 
-- `jplot plot.yaml --design` adds a column grid without changing ordinary
-  exports or the existing pie and forest debug guides.
+### Publication figures
 
-- `jplot report` measures and paints a card-driven A4 report from JSON
-  cards. `build`, `manual`, `proof`, `frame`, `validate`, `inspect` and
-  `formats` share one layout plan. Print and Design use the same body
-  geometry. Every painted occurrence is checked as
-  InkBox ⊆ ContentBox ⊆ AllocationBox before publication. A build also
-  writes one `figures/{cid}.png` crop for each figure. A scan records a
-  plotting viewport apart from its canvas. Page furniture, guides and the
-  component manual use the same measured geometry, and the PDF painter
-  consumes the frozen sheet. An optional report `fonts` card selects the
-  face set. Install the PDF extras with `pip install -e ".[report]"`. A
-  failed build leaves the previous output in place. Backup cleanup after
-  a committed replacement does not restore the older files.
+- Select `publication_2x1` in YAML to align panels, labels, legends and
+  colorbars on a 5 pt grid. The eight layouts cover single panels, ratios,
+  color maps, marginal distributions, five-panel stacks, Dynesty diagnostics
+  and ternary plots with or without a colorbar.
+- Use `jplot plot.yaml --design` to inspect component IDs and boundaries on
+  publication figures. The same flag adds grid guides to existing styles.
+  Existing `a4paper` and `gambit` YAML files keep their original dimensions.
+- Ratio and marginal panels share the corresponding axis limits and ticks.
+  Legends support groups and group titles. Ternary tick labels and axis
+  titles follow each edge at its actual length.
+- Text alignment now uses the visible glyph outlines. Labels may shift
+  slightly in existing figures, especially for rotated text and numbers
+  with uneven side bearings.
+
+### A4 reports
+
+- `pip install JarvisPLOT` includes PDF reporting. Build multi-page reports
+  from JSON cards with headings, columns, tables, equations and figures.
+  Print and design PDFs share the same page layout.
+- Run `jplot report validate` to check a card before rendering. Reports
+  identify layout problems by component ID and export Markdown, layout
+  data and individual figure previews alongside the PDF.
+- The source distribution includes the nine-page Design References.
+  Each layout appears at print size beside its annotated view and a table
+  of component dimensions. The final page explains text alignment.
+
+### Examples
+
+- Web examples include their YAML and CSV inputs. Render them locally
+  with `jplot` to regenerate the images and interaction data. The old
+  browser preview pages and static A4 demo have been removed.
 
 ## 2.1.17 — 2026-12-13
 - Axis headers support `frame.ax.subtitle` alongside `title`. The defaults

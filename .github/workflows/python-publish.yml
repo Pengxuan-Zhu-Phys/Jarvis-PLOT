@@ -25,7 +25,7 @@ jobs:
           python tools/check_release.py --tag "$GITHUB_REF_NAME"
           python -m build
           python -m twine check dist/*
-          python tools/check_release.py --wheel dist/*.whl
+          python tools/check_release.py --sdist dist/*.tar.gz --wheel dist/*.whl
 
       - name: Upload distributions
         uses: actions/upload-artifact@v4

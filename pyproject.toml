@@ -24,22 +24,25 @@ dependencies = [
   "scipy",
   "shapely",
   "deepmerge",
-  "rich"
+  "rich",
+  "reportlab>=4",
+  "pypdf>=4",
+  "pymupdf>=1.24"
 ]
 
 [project.optional-dependencies]
-report = ["reportlab>=4", "pypdf>=4", "pymupdf>=1.24"]
-test = ["pytest", "pyarrow", "reportlab>=4", "pypdf>=4", "pymupdf>=1.24"]
+test = ["pytest", "pyarrow"]
 
 [project.scripts]
 jplot = "jarvisplot.client:main"
 
 [tool.setuptools.package-data]
 jarvisplot = [
-  "cards/**/*",
-  "Figure/cards/**/*",
+  "cards/**/*.json",
+  "cards/**/*.png",
+  "Figure/cards/**/*.json",
   "schema/**/*.json",
-  "manual_cards/**/*",
+  "manual_cards/**/*.yaml",
 ]
 
 [tool.setuptools.packages.find]

@@ -582,7 +582,7 @@ def test_six_shared_ticks_align_marks_and_labels_in_png_and_pdf(tmp_path):
 
 
 def test_exported_pdf_six_tick_vector_paths_and_top_labels(tmp_path):
-    fitz = pytest.importorskip('fitz', reason='PDF vector audit requires optional PyMuPDF')
+    import fitz
     info, frames = fixture('box')
     frames['rows'] = frames['rows'].astype({key: float for key in ('lower', 'q1', 'median', 'q3', 'upper')})
     frames['rows'].loc[0, ['lower', 'q1', 'median', 'q3', 'upper']] = [.615, .625, .635, .645, .655]
@@ -614,7 +614,15 @@ def test_exported_pdf_six_tick_vector_paths_and_top_labels(tmp_path):
             labels = [word for word in words if word[4] == f'{value:g}' and
                       abs((word[1]+word[3])/2*mm-g['top_tick_y_mm']) < 1.1]
             assert len(labels) == 1
-            assert (labels[0][0]+labels[0][2])/2*mm == pytest.approx(target, abs=.12)
+            # A PDF word rectangle includes unequal side bearings (especially
+            # the trailing "1" in 0.61). Audit the exported pixels instead.
+            import numpy as np
+            crop = fitz.Rect(labels[0][:4])
+            pix = page.get_pixmap(matrix=fitz.Matrix(20, 20), clip=crop, colorspace=fitz.csGRAY)
+            pixels = np.frombuffer(pix.samples, np.uint8).reshape(pix.height, pix.width)
+            columns = np.flatnonzero((pixels < 190).any(axis=0))
+            center = (pix.x + (columns[0] + columns[-1] + 1) / 2) / 20
+            assert center * mm == pytest.approx(target, abs=.03)
 
 
 def test_grid_coordinate_merge_ignores_floating_point_overlap():

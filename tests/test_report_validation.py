@@ -455,6 +455,9 @@ def test_a33_sdist_contains_the_helper_and_the_wheel_renders(tmp_path):
         cwd=ROOT,
     )
     archive = next(dist.glob("*.tar.gz"))
+    subprocess.check_call(
+        [sys.executable, "tools/check_release.py", "--sdist", str(archive)], cwd=ROOT
+    )
     extracted = tmp_path / "src"
     import tarfile
 

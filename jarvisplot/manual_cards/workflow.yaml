@@ -81,7 +81,7 @@ agent:
     - Expecting doctor/dryrun to re-run profile or density (no --deep)
     - Skipping jplot <file> and asking dryrun to "prove" the figure
     - Inventing cmap/method strings without cap
-    - Using jplot run (does not exist; DR-08 bare path)
+    - Using jplot run instead of passing the YAML path directly to jplot
     - Expecting man or config to write the full plot YAML for you
   examples:
     - title: type-first posterior

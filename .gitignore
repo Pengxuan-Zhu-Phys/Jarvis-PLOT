@@ -25,6 +25,7 @@ github CI/
 # Build artifacts
 build/
 dist/
+/output/
 *.egg-info/
 Workshop/
 
