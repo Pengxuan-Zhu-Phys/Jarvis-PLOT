@@ -149,12 +149,12 @@
           {"blocks": [
             {"cid": "H301", "type": "heading_3", "text": "A    /    Final artwork"},
             {"cid": "FG01", "type": "figure", "source": "Ternary_artwork", "format": "figure"},
-            {"cid": "CP01", "type": "caption", "text": "The three fractions sum to one. The triangle stays equilateral inside its rectangular grid box."}
+            {"cid": "CP01", "type": "caption", "text": "The fractions sum to one. Each edge has a length of 169 pt. The equilateral triangle fits inside a 169 × 150 pt grid box."}
           ]},
           {"blocks": [
             {"cid": "H302", "type": "heading_3", "text": "B    /    Design mode"},
             {"cid": "FG02", "type": "figure", "source": "Ternary_grid", "format": "figure"},
-            {"cid": "CP02", "type": "caption", "text": "Each cell measures 5 × 5 pt. Gold marks the 3 pt gutter. Components with the same origin share a tag."}
+            {"cid": "CP02", "type": "caption", "text": "Blue marks the three axes. Purple tick bands and teal title bands follow the bottom, right and left edges."}
           ]}
         ]},
         {"cid": "D01", "type": "divider"},
@@ -168,7 +168,7 @@
           ]}
         ]},
         {"cid": "D02", "type": "divider"},
-        {"cid": "CP03", "type": "caption", "text": "W × H gives the grid span. One column holds 8 cells and one row holds 6. Offsets start at the named parent. A final G includes a trailing gutter."}
+        {"cid": "CP03", "type": "caption", "text": "Local X follows increasing percentages along each edge. Local Y points outwards. Offsets count 5 pt cells and 3 pt gutters from the starting vertex."}
       ]
     },
     {
@@ -179,26 +179,26 @@
           {"blocks": [
             {"cid": "H301", "type": "heading_3", "text": "A    /    Final artwork"},
             {"cid": "FG01", "type": "figure", "source": "TernaryCmap_artwork", "format": "figure"},
-            {"cid": "CP01", "type": "caption", "text": "The colorbar sits beside the triangle. The three edge titles follow their respective sides."}
+            {"cid": "CP01", "type": "caption", "text": "The triangle retains its 169 pt sides. The vertical colorbar maps each point to a score between 0 and 1."}
           ]},
           {"blocks": [
             {"cid": "H302", "type": "heading_3", "text": "B    /    Design mode"},
             {"cid": "FG02", "type": "figure", "source": "TernaryCmap_grid", "format": "figure"},
-            {"cid": "CP02", "type": "caption", "text": "Each cell measures 5 × 5 pt. Gold marks the 3 pt gutter. Components with the same origin share a tag."}
+            {"cid": "CP02", "type": "caption", "text": "CB01 spans 8 × 132 pt. Both ends move in by two grid steps. The lower end crosses one 3 pt gutter."}
           ]}
         ]},
         {"cid": "D01", "type": "divider"},
         {"cid": "H201", "type": "heading_2", "text": "Component dimensions"},
         {"cid": "CL02", "type": "columns", "children": [
           {"blocks": [
-            {"cid": "TB01", "type": "table", "format": "table.layout", "header": ["CID", "Label", "X, Y  (grid)", "W × H", "Size (pt)"], "rows": {"source": "TernaryCmap_grid", "components": ["*"], "part": 1}}
+            {"cid": "TB01", "type": "table", "format": "table.layout-wide", "header": ["CID", "Label", "X, Y  (grid)", "W × H", "Size (pt)"], "rows": {"source": "TernaryCmap_grid", "components": ["*"], "part": 1}}
           ]},
           {"blocks": [
-            {"cid": "TB02", "type": "table", "format": "table.layout", "header": ["CID", "Label", "X, Y  (grid)", "W × H", "Size (pt)"], "rows": {"source": "TernaryCmap_grid", "components": ["*"], "part": 2}}
+            {"cid": "TB02", "type": "table", "format": "table.layout-wide", "header": ["CID", "Label", "X, Y  (grid)", "W × H", "Size (pt)"], "rows": {"source": "TernaryCmap_grid", "components": ["*"], "part": 2}}
           ]}
         ]},
         {"cid": "D02", "type": "divider"},
-        {"cid": "CP03", "type": "caption", "text": "W × H gives the grid span. One column holds 8 cells and one row holds 6. Offsets start at the named parent. A final G includes a trailing gutter."}
+        {"cid": "CP03", "type": "caption", "text": "The page grid places TR01 at C0.4 R0.3. Each edge starts its own grid at the zero-percent vertex. The extra page gutter stays outside the triangle."}
       ]
     },
     {

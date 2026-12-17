@@ -7,8 +7,10 @@ import numpy as np
 from matplotlib.backends.backend_agg import RendererAgg
 
 from .axes import decorate_panel, prepare_panel_axes, validate_bands
-from .cards import merge, select_layout
+from .cards import select_layout
 from .guides import design as design
+from .triangle import SIDES, EdgeFrame
+from ...report.boxes import Box
 
 
 def prepare(fig, overrides):
@@ -63,26 +65,55 @@ def prepare(fig, overrides):
 
 
 def triangle(fig, ax):
-    """The equilateral data transform is exact. Tick displacements use unit normals."""
+    """Draw ticks along constant-fraction lines and offset labels normal to the edge."""
     cfg = fig.frame["axtri"]
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
     bounds = ax.get_position()
-    width, height = (
-        bounds.width * fig.fig.get_figwidth() * 72,
-        bounds.height * fig.fig.get_figheight() * 72,
+    plan = fig._geometry["publication"]
+    viewport = Box(
+        bounds.x0 * plan["width"],
+        (1 - bounds.y1) * plan["height"],
+        bounds.width * plan["width"],
+        bounds.height * plan["height"],
     )
-    scale = np.array([width, height])
+    overrides = fig._publication_overrides.get("axtri", {})
     vertices = np.array([[0, 0], [1, 0], [0.5, 1.0]])
-    cid = fig._geometry["publication"]["axes"]["axtri"]["cid"]
-    for i, name in enumerate(("bottom", "right", "left")):
+    cid = plan["axes"]["axtri"]["cid"]
+    if "triangle_edges" in plan and isinstance(cfg.get("title"), str):
+        from ..layout_runtime import apply_axis_title
+
+        apply_axis_title(fig, ax, "axtri")
+    for i, name in enumerate(SIDES):
         a, b, c = vertices[[i, (i + 1) % 3, (i + 2) % 3]]
-        vector = (b - a) * scale
-        normal = np.array([vector[1], -vector[0]]) / np.linalg.norm(vector) / scale
         edge = cfg.get("sides", {}).get(name, {})
-        frame = merge(cfg["frame"], edge.get("frame", {}))
+        slots = {
+            role: plan["components"][key]
+            for role, key in plan.get("triangle_edges", {}).get(name, {}).items()
+        }
+        basis = (
+            slots["frame"]["frame"]
+            if slots
+            else EdgeFrame.from_viewport(viewport, name)
+        )
+        width = basis.viewport.w
+        # In physical space AC has length "width" and meets AB at 60 degrees.
+        # Use the same direction for grid lines and fixed-length marks.
+        grid_vector = c - a
+        inward_per_pt = grid_vector / width
+        frame = dict(cfg["frame"])
+        ticks = dict(cfg["ticks"])
+        if slots:
+            frame.update(slots["frame"]["spec"].get("settings", {}))
+            frame.update(overrides.get("frame", {}))
+            band = slots["ticks"]["box"]
+            ticks["pad"] = band.y + band.h / 2
+            ticks.update(slots["ticks"]["spec"].get("settings", {}))
+            ticks.update(overrides.get("ticks", {}))
+        frame.update(edge.get("frame", {}))
+        ticks.update(edge.get("ticks", {}))
         ax.plot(
-            *np.array([a, b]).T,
+            *zip(basis.axes_point(0, 0), basis.axes_point(width, 0)),
             **frame,
             gid=f"{cid}.{name}.frame",
             zorder=20,
@@ -94,59 +125,74 @@ def triangle(fig, ax):
         for t in np.arange(grid["sep"], 1, grid["sep"]):
             start = a + t * (b - a)
             ax.plot(
-                *np.array([start, start + (c - a) * (1 - t)]).T,
+                *np.array([start, start + grid_vector * (1 - t)]).T,
                 **grid["style"],
                 gid=f"{cid}.{name}.grid",
                 zorder=0,
             )
-        ticks = merge(cfg["ticks"], edge.get("ticks", {}))
-        angle = (0, -60, 60)[i]
+        angle = basis.angle
         for level in ("major", "minor"):
             step = ticks[level + "sep"]
             if not 0.001 <= step <= 1:
                 raise ValueError(f"Invalid {name} {level} step")
-            for t in np.arange(step, 1 - 1e-8, step):
+            length = ticks[level + "length"]
+            d0, d1 = {
+                "in": (-length, 0),
+                "out": (0, length),
+                "inout": (-length / 2, length / 2),
+            }[ticks["direction"]]
+            positions = np.arange(step, 1 - 1e-8, step)
+            for t in positions:
                 if level == "minor" and np.isclose(
                     t / ticks["majorsep"], round(t / ticks["majorsep"])
                 ):
                     continue
-                v = a + t * (b - a)
-                length = ticks[level + "length"]
-                d0, d1 = {
-                    "in": (-length, 0),
-                    "out": (0, length),
-                    "inout": (-length / 2, length / 2),
-                }[ticks["direction"]]
+                anchor = a + t * (b - a)
                 ax.plot(
-                    *np.array([v + normal * d0, v + normal * d1]).T,
+                    *zip(anchor - d0 * inward_per_pt, anchor - d1 * inward_per_pt),
                     color=frame["color"],
                     linewidth=ticks["stroke"],
                     zorder=21,
                     gid=f"{cid}.{name}.{level}",
                     clip_on=False,
                 )
-                if level == "major":
-                    ax.text(
-                        *(v + normal * (ticks["pad"] + d1)),
-                        f"{t:.0%}",
-                        gid=f"{cid}.{name}.labels",
-                        fontsize=ticks["size"],
-                        ha="center",
-                        va="center",
-                        rotation=angle,
-                        color=frame["color"],
-                    )
-        title = cfg["title"]
+            if level != "major":
+                continue
+            # A vertex already joins two frame lines. Add only its percentage.
+            labels = [0, *positions, 1] if ticks.get("endpoint_labels") else positions
+            for t in labels:
+                x = t * width
+                ha = "center"
+                if t in (0, 1):
+                    # Anchor both ends towards the interior of the readable scale.
+                    ha = "left" if (t == 0) == (basis.tangent[0] > 0) else "right"
+                    x += (1 - 2 * t) * ticks.get("endpoint_inset_pt", 0)
+                ax.text(
+                    *basis.axes_point(x, ticks["pad"] + d1),
+                    f"{t:.0%}",
+                    gid=f"{cid}.{name}.labels",
+                    fontsize=ticks["size"],
+                    ha=ha,
+                    va="center",
+                    rotation=angle,
+                    rotation_mode="anchor" if ha != "center" else "default",
+                    color=frame["color"],
+                )
+        if slots:
+            slot = slots["title"]
+            box = slot["box"]
+            position = basis.axes_point(box.x + box.w / 2, box.y + box.h / 2)
+            style = slot["spec"]["settings"]
+        else:
+            title = cfg["title"]
+            position = basis.axes_point(width / 2, title["pad"])
+            style = {"fontsize": title["size"], "fontweight": "bold"}
         ax.text(
-            *((a + b) / 2 + normal * title["pad"]),
+            *position,
             cfg["labels"][name],
             gid=f"{cid}.{name}.title",
-            fontsize=title["size"],
-            ha="center",
-            va="center",
+            **{"ha": "center", "va": "center", "color": frame["color"], **style},
             rotation=angle,
-            color=frame["color"],
-            weight="bold",
         )
     for i, text in enumerate(cfg.get("vertices", [])):
         v = vertices[i]
@@ -241,7 +287,11 @@ def decorate(fig):
     for name, entry in plan["axes"].items():
         if name not in fig.axes:
             continue
-        if "tick_components" in plan and entry["kind"] in ("panel", "colorbar"):
+        if "tick_components" in plan and entry["kind"] in (
+            "panel",
+            "colorbar",
+            "triangle",
+        ):
             from .placement import place_axis_components
 
             place_axis_components(fig, name, plan)

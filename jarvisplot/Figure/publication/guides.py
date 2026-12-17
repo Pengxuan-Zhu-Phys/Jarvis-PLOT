@@ -5,10 +5,11 @@ from contextlib import contextmanager, ExitStack
 
 import numpy as np
 from matplotlib.backends.backend_agg import RendererAgg
-from matplotlib.patches import Rectangle
+from matplotlib.patches import Polygon, Rectangle
 from matplotlib.collections import PathCollection
 from matplotlib.transforms import Bbox
 
+from ...report.boxes import Box
 from ...report.styles import box_guides
 from ..ink import align_text
 from .cards import component_slot
@@ -24,10 +25,12 @@ def groups(fig, name, ax):
         yield "CR", ax.texts
         return
     if name == "axtri":
+        edges = fig._geometry["publication"].get("triangle_edges", {})
         for side in ("bottom", "right", "left"):
             for part, prefix in (("title", "TL"), ("labels", "TN")):
+                role = "title" if part == "title" else "ticks"
                 yield (
-                    prefix,
+                    edges.get(side, {}).get(role, prefix),
                     [
                         t
                         for t in ax.texts
@@ -74,7 +77,7 @@ def groups(fig, name, ax):
                 yield "LI", [text]
 
 
-def _ink_bounds(renderer, artists, scale, height):
+def _ink_bounds(renderer, artists, scale, height, frame=None):
     """Measure painted pixels on a transparent layer at the native figure DPI."""
     renderer.clear()
     for artist in artists:
@@ -85,6 +88,19 @@ def _ink_bounds(renderer, artists, scale, height):
     ys = np.flatnonzero(alpha.any(axis=1))
     if not xs.size:
         return None
+    if frame is not None:
+        # Project painted pixel centers, then include the projected pixel radius.
+        rows, cols = np.nonzero(alpha)
+        along, normal = frame.local(
+            (cols + 0.5) * scale, height - (alpha.shape[0] - rows - 0.5) * scale
+        )
+        radius = sum(map(abs, frame.tangent)) * scale / 2
+        return (
+            along.min() - radius,
+            normal.min() - radius,
+            np.ptp(along) + 2 * radius,
+            np.ptp(normal) + 2 * radius,
+        )
     # The renderer has an integer pixel height, unlike the physical canvas.
     return (
         xs[0] * scale,
@@ -92,6 +108,26 @@ def _ink_bounds(renderer, artists, scale, height):
         (xs[-1] + 1 - xs[0]) * scale,
         (ys[-1] + 1 - ys[0]) * scale,
     )
+
+
+def _edge_content(artists, renderer, frame, height):
+    """Measure before rotation to avoid enveloping the whitespace between tilted labels."""
+    boxes = []
+    scale = 1 / renderer.points_to_pixels(1)
+    for text in artists:
+        angle = text.get_rotation()
+        try:
+            text.set_rotation(0)
+            extent = text.get_window_extent(renderer)
+        finally:
+            text.set_rotation(angle)
+        px, py = text.get_transform().transform(text.get_position())
+        x, y = frame.local(px * scale, height - py * scale)
+        sign = 1 if frame.tangent[0] > 0 else -1
+        xs = x + sign * (extent.intervalx - px) * scale
+        ys = y - sign * (extent.intervaly - py) * scale
+        boxes.append(Bbox.from_extents(min(xs), min(ys), max(xs), max(ys)))
+    return Bbox.union(boxes).bounds
 
 
 def _outlines(overlay, plan, records, artists, dpi, components_only):
@@ -104,11 +140,16 @@ def _outlines(overlay, plan, records, artists, dpi, components_only):
             slots[cid] = component_slot(item, records, plan["grid"])
             continue
         box = component["box"]
-        slots[cid] = (box.x, box.y, box.w, box.h)
+        if "frame" in component:
+            slots[cid] = Bbox.null()
+            slots[cid].update_from_data_xy(component["frame"].corners(box))
+            slots[cid] = slots[cid].bounds
+        else:
+            slots[cid] = (box.x, box.y, box.w, box.h)
         item["allocation"] = [component["spec"][key] for key in ("x", "y", "w", "h")]
     if components_only:
         return slots
-    renderer = None
+    renderer = RendererAgg(1, 1, dpi)
     for style in styles:
         if not style.visible:
             continue
@@ -121,16 +162,28 @@ def _outlines(overlay, plan, records, artists, dpi, components_only):
         drawn = set()
         for cid, record in records.items():
             owner = cid
+            component = plan["components"].get(cid, {})
+            frame = component.get("frame")
             if style.layer == "allocation":
                 owner = record.get("tick_owner", cid)
                 if owner in drawn:
                     continue
                 drawn.add(owner)
-                bounds = slots[cid]
+                if frame:
+                    box = component["box"]
+                    bounds = box.x, box.y, box.w, box.h
+                else:
+                    bounds = slots[cid]
             elif style.layer == "content":
-                bounds = record["box"]
+                bounds = (
+                    _edge_content(artists[cid], renderer, frame, plan["height"])
+                    if frame
+                    else record["box"]
+                )
             else:
-                bounds = _ink_bounds(renderer, artists[cid], 72 / dpi, plan["height"])
+                bounds = _ink_bounds(
+                    renderer, artists[cid], 72 / dpi, plan["height"], frame
+                )
             if bounds is None:
                 continue
             x, y, width, height = bounds
@@ -138,19 +191,20 @@ def _outlines(overlay, plan, records, artists, dpi, components_only):
             dash = (
                 (0, tuple(d / style.stroke for d in style.dash)) if style.dash else "-"
             )
-            overlay.add_patch(
-                Rectangle(
-                    (x, y),
-                    width,
-                    height,
-                    fill=False,
-                    edgecolor=style.color,
-                    linewidth=style.stroke,
-                    linestyle=dash,
-                    zorder=2.5,
-                    gid=f"{owner}.{style.layer}",
-                )
+            patch = (
+                Polygon(frame.corners(Box(*bounds)))
+                if frame
+                else Rectangle((x, y), width, height)
             )
+            patch.set(
+                fill=False,
+                edgecolor=style.color,
+                linewidth=style.stroke,
+                linestyle=dash,
+                zorder=2.5,
+                gid=f"{owner}.{style.layer}",
+            )
+            overlay.add_patch(patch)
     return slots
 
 

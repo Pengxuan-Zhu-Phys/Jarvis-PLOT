@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 
-from matplotlib.patches import Rectangle
+from matplotlib.patches import Polygon, Rectangle
 from matplotlib.transforms import Bbox
 
 from ..ink import align_text
@@ -96,6 +96,23 @@ def draw_layout(overlay, records, appearance, renderer, scale, occupied, points,
     seen = set()
     for cid, entry in records.items():
         box = entry["box"]
+        if "frame" in entry:
+            frame = entry["frame"]
+            vertices = frame.corners(box)
+            # The corner nearest the start of the upright text can be the far vertex.
+            corner = vertices[0 if frame.tangent[0] > 0 else 2]
+            corners[corner].append(cid)
+            overlay.add_patch(
+                Polygon(
+                    vertices,
+                    fill=False,
+                    linewidth=appearance["stroke"],
+                    edgecolor=entry["color"],
+                    zorder=2.5,
+                    gid=cid + ".slot",
+                )
+            )
+            continue
         corners[box.x, box.y].append(cid)
         if box in seen:
             continue
@@ -111,12 +128,15 @@ def draw_layout(overlay, records, appearance, renderer, scale, occupied, points,
                 gid=cid + ".slot",
             )
             continue
+        viewport = entry["spec"].get("kind") == "triangle" and "TE01" in records
         overlay.add_patch(
             Rectangle(
                 (box.x + stroke / 2, box.y + stroke / 2),
                 box.w - stroke,
                 box.h - stroke,
                 fill=False,
+                linestyle="--" if viewport else "-",
+                alpha=0.42 if viewport else 1,
                 linewidth=stroke,
                 edgecolor=entry["color"],
                 zorder=2.5,

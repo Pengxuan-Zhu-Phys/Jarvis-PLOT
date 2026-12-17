@@ -82,8 +82,7 @@ def test_compiled_grid(name):
     assert plan["axes"]["axlogo"]["cid"] == "IC01"
     if "axc" in plan["axes"]:
         cb = plan["axes"]["axc"]
-        bar_width = 8 if name in ("rectcmap", "rectMarginal") else 5
-        assert cb["rect"][2] * plan["width"] == pytest.approx(bar_width)
+        assert cb["rect"][2] * plan["width"] == pytest.approx(8)
         assert "horizontal_axes" not in plan
         assert "horizontal_variant" not in plan
         assert "bar_horizontal" not in plan.get("groups", {})
@@ -402,6 +401,226 @@ def test_shared_y_log_major_and_minor_ticks(make_figure):
             left.get_yaxis_transform().transform([(0, t) for t in ticks])[:, 1],
             main.get_yaxis_transform().transform([(0, t) for t in ticks])[:, 1],
         )
+
+
+@pytest.mark.parametrize("variant", ["Ternary", "TernaryCmap"])
+def test_ternary_title_centers_on_all_six_columns(make_figure, variant):
+    fig = make_figure(variant, {"axtri": {"title": "Ternary composition"}})
+    if "axc" in fig.axes:
+        fig.axes["axc"]._cb.update(used=True, vmin=0, vmax=1)
+    fig.render()
+    fig.fig.canvas.draw()
+    title = fig._axis_headings["axtri"]["title"]
+    ink = title.get_window_extent(fig.fig.canvas.get_renderer())
+    assert (ink.x0 + ink.x1) / 2 == pytest.approx(fig.fig.bbox.width / 2)
+
+
+@pytest.mark.parametrize("variant", ["Ternary", "TernaryCmap"])
+@pytest.mark.parametrize("direction, anchor", [("in", 1), ("out", 0), ("inout", 0.5)])
+def test_ternary_ticks_follow_fraction_grid_at_sixty_degrees(
+    make_figure, variant, direction, anchor
+):
+    fig = make_figure(variant, {"axtri": {"ticks": {"direction": direction}}})
+    ax = fig.axes["axtri"].ax
+    for side in ("bottom", "right", "left"):
+
+        def segments(role):
+            return [
+                ax.transData.transform(line.get_xydata()) * 72 / fig.fig.dpi
+                for line in ax.lines
+                if line.get_gid() == f"TR01.{side}.{role}"
+            ]
+
+        start, end = segments("frame")[0]
+        tangent = (end - start) / np.linalg.norm(end - start)
+        a, b = segments("grid")[0]
+        inward = (b - a) / np.linalg.norm(b - a)
+        assert tangent @ inward == pytest.approx(0.5)
+        for level, length, count in (("major", 3.5, 4), ("minor", 1.7, 15)):
+            ticks = segments(level)
+            assert len(ticks) == count
+            for first, last in ticks:
+                np.testing.assert_allclose(first - last, length * inward, atol=1e-9)
+                point = first + anchor * (last - first)
+                offset = point - start
+                assert offset @ [-tangent[1], tangent[0]] == pytest.approx(0, abs=1e-9)
+                assert 0 < offset @ tangent < np.linalg.norm(end - start)
+        labels = [
+            t.get_text() for t in ax.texts if t.get_gid() == f"TR01.{side}.labels"
+        ]
+        assert labels.count("0%") == labels.count("100%") == 1
+
+
+def test_ternary_endpoint_labels_can_be_disabled_per_side(make_figure):
+    recipe = card("Ternary")
+    recipe["Publication"]["components"]["TN02"]["settings"]["endpoint_labels"] = False
+    fig = make_figure("Ternary", recipe=recipe)
+    ax = fig.axes["axtri"].ax
+    for side in ("bottom", "right", "left"):
+        values = [
+            t.get_text() for t in ax.texts if t.get_gid() == f"TR01.{side}.labels"
+        ]
+        assert len(values) == (4 if side == "right" else 6)
+        assert (
+            len([line for line in ax.lines if line.get_gid() == f"TR01.{side}.major"])
+            == 4
+        )
+
+
+def test_ternary_artwork_and_guides_share_edge_coordinates(make_figure):
+    from jarvisplot.Figure.publication.guides import report_guides
+
+    fig = make_figure("Ternary", {"axtri": {"title": "Mixture"}})
+    fig.render()
+    plan = fig._geometry["publication"]
+    slots = plan["components"]
+    ax = fig.axes["axtri"].ax
+    assert len(slots) == 16
+    assert slots["TR01"]["box"] == slots["DT01"]["box"]
+    assert ax.get_position().width * 255 == pytest.approx(169)
+    assert ax.get_position().height * 195 == pytest.approx(169 * np.sqrt(3) / 2)
+    for n, (side, angle) in enumerate([("bottom", 0), ("right", -60), ("left", 60)], 1):
+        edge = slots[f"TE0{n}"]["frame"]
+        assert edge.angle == angle
+        line = next(mark for mark in ax.lines if mark.get_gid() == f"TR01.{side}.frame")
+        points = line.get_xydata() * [169, 169 * np.sqrt(3) / 2]
+        assert np.linalg.norm(points[1] - points[0]) == pytest.approx(169)
+        title = next(t for t in ax.texts if t.get_gid() == f"TR01.{side}.title")
+        assert title.get_rotation() == pytest.approx(angle % 360)
+        assert title.get_position() == pytest.approx(edge.axes_point(84.5, 20))
+        values = [t for t in ax.texts if t.get_gid() == f"TR01.{side}.labels"]
+        assert [v.get_text() for v in values] == [
+            "0%",
+            "20%",
+            "40%",
+            "60%",
+            "80%",
+            "100%",
+        ]
+        for i, label in enumerate(values[1:-1], 1):
+            assert label.get_rotation() == pytest.approx(angle % 360)
+            assert label.get_position() == pytest.approx(
+                edge.axes_point(i * 169 / 5, 5)
+            )
+
+    for view in ("layout", "grid"):
+        with report_guides(fig, view):
+            patches = {p.get_gid(): p for p in fig.fig.axes[-1].patches}
+            for prefix in ("TL", "TN"):
+                for n in (1, 2, 3):
+                    cid = f"{prefix}0{n}"
+                    slot = slots[cid]
+                    frame = slot["frame"]
+                    name = ".slot" if view == "layout" else ".allocation"
+                    vertices = patches[cid + name].get_xy()[:4]
+                    np.testing.assert_allclose(vertices, frame.corners(slot["box"]))
+                    if view == "grid":
+                        for layer in (".ink", ".content"):
+                            shape = patches[cid + layer].get_xy()
+                            x, y = frame.local(*shape.T)
+                            assert x[1] > x[0] and y[2] > y[1]
+                            assert y[0] == pytest.approx(y[1])
+                            assert x[1] == pytest.approx(x[2])
+
+
+def test_ternary_cmap_translates_the_triangle_and_uses_marginal_scale(make_figure):
+    plain = compile_card(card("Ternary"))["Geometry"]["publication"]
+    marginal = compile_card(card("rectMarginal"))["Geometry"]["publication"]
+    fig = make_figure("TernaryCmap", {"axc": {"label": {"ylabel": "Score"}}})
+    scale = fig.axes["axc"]
+    scale._cb.update(used=True, vmin=0, vmax=1)
+    fig.render()
+    plan = fig._geometry["publication"]
+    slots = plan["components"]
+    tri = slots["TR01"]["box"]
+    assert (tri.x, tri.y, tri.w, tri.h) == (20, 15, 172, 150)
+    assert tri == slots["DT01"]["box"]
+    assert len(slots) == 19
+    bar = slots["CB01"]["box"]
+    assert (bar.x, bar.y, bar.w, bar.h) == (207, 25, 8, 132)
+    for key in ("CB01", "CN01", "CL01"):
+        assert slots[key]["box"] == marginal["components"][key]["box"]
+    # The two canvases differ in height. Compare the rendered bar in points.
+    bounds = scale.get_position()
+    assert (
+        bounds.x0 * 255,
+        (1 - bounds.y1) * 195,
+        bounds.width * 255,
+        bounds.height * 195,
+    ) == pytest.approx((bar.x, bar.y, bar.w, bar.h))
+    assert scale.yaxis.label.get_fontsize() == 12
+    assert all(label.get_fontsize() == 6 for label in scale.get_yticklabels())
+    old = plain["axes"]["axtri"]["rect"]
+    assert fig.axes["axtri"].ax.get_position().bounds == pytest.approx(
+        [old[0] - 21.5 / 255, *old[1:]]
+    )
+    for i in range(1, 4):
+        edge = slots[f"TE0{i}"]
+        assert edge["box"].w == 169
+
+
+@pytest.mark.parametrize("variant", ["Ternary", "TernaryCmap"])
+@pytest.mark.parametrize("side, length", [("4C0", 169), ("3C6", 159)])
+def test_ternary_bands_follow_both_axis_endpoints(variant, side, length):
+    recipe = card(variant)
+    recipe["Publication"]["components"]["TR01"]["side"] = side
+    slots = compile_card(recipe)["Geometry"]["publication"]["components"]
+    for i in (1, 2, 3):
+        axis = slots[f"TE0{i}"]
+        assert axis["box"].w == pytest.approx(length)
+        for prefix, offset, depth in (("TN", 0, 10), ("TL", 10, 20)):
+            band = slots[f"{prefix}0{i}"]
+            box = band["box"]
+            assert (box.x, box.y, box.w, box.h) == (0, offset, length, depth)
+            start, end, *_ = band["frame"].corners(box)
+            np.testing.assert_allclose(start, axis["frame"].point(0, offset))
+            np.testing.assert_allclose(end, axis["frame"].point(length, offset))
+
+
+def test_ternary_cmap_rejects_oversized_local_side():
+    recipe = card("TernaryCmap")
+    recipe["Publication"]["components"]["TR01"]["side"] = "4C1"
+    with pytest.raises(ValueError, match="triangle side exceeds"):
+        compile_card(recipe)
+
+
+def test_ternary_local_edits_move_only_the_selected_edge(make_figure):
+    recipe = card("Ternary")
+    components = recipe["Publication"]["components"]
+    components["TE02"]["settings"] = {"linewidth": 0.9}
+    components["TL02"].update(x=10, y=3, w="2C0")
+    components["TN02"]["settings"]["size"] = 5
+    fig = make_figure("Ternary", recipe=recipe)
+    fig.render()
+    slots = fig._geometry["publication"]["components"]
+    ax = fig.axes["axtri"].ax
+    texts = {t.get_gid(): t for t in ax.texts}
+    lines = {mark.get_gid(): mark for mark in ax.lines}
+    assert lines["TR01.right.frame"].get_linewidth() == 0.9
+    assert texts["TR01.right.labels"].get_fontsize() == 5
+    assert texts["TR01.left.labels"].get_fontsize() == 6
+    for n, side, x, y in [(2, "right", 91, 26.5), (3, "left", 84.5, 20)]:
+        slot = slots[f"TL0{n}"]
+        assert texts[f"TR01.{side}.title"].get_position() == pytest.approx(
+            slot["frame"].axes_point(x, y)
+        )
+
+
+@pytest.mark.parametrize(
+    "key, changes, reason",
+    [
+        ("TE02", {"side": "left"}, "duplicate triangle side"),
+        ("TL02", {"x": -1, "w": "2C0"}, "non-negative"),
+        ("TL02", {"x": 1}, "full-edge bands require x=0"),
+        ("TN02", {"w": "4C2"}, "extends past"),
+        ("TL01", {"y": 5}, "outside the canvas"),
+    ],
+)
+def test_ternary_rejects_invalid_edge_geometry(key, changes, reason):
+    recipe = card("Ternary")
+    recipe["Publication"]["components"][key].update(changes)
+    with pytest.raises(ValueError, match=reason):
+        compile_card(recipe)
 
 
 def test_five_panels_use_matching_frames_and_one_shared_x_scale(make_figure):
@@ -967,6 +1186,12 @@ def test_report_cli_builds_the_json_component_reference(tmp_path, capsys, monkey
                 )
                 assert "| LT02 | Text | LI02 +(4, 0) | 1C0×0R2 | 40 × 10 |" in rows
                 assert re.search(r"LI01\s+LS01", page.get_text(clip=design_view))
+            if title in ("Ternary", "TernaryCmap"):
+                assert len(ids) == (16 if title == "Ternary" else 19)
+                assert "| FT01 | Title | C0.0  R0.0 | 6C0×0R3 | 255 × 15 |" in rows
+                assert "| TE02 | Right edge | TR01 / -60° | 4C0×0R0 | 169 × 0 |" in rows
+                assert "| TN03 | Left ticks | TE03 +(0, 0) | 4C0×0R2 | 169 × 10 |" in rows
+                assert "| TL03 | Left title | TE03 +(0, 2) | 4C0×0R4 | 169 × 20 |" in rows
             if title == "rectMarginal":
                 assert "| FG01 | Canvas | C0.0  R0.0 | 6C0×7R0 | 255 × 228 |" in rows
                 assert "| AX01 | Main axes | C1.6  R0.4 | 3C1×4R2 | 134 × 142 |" in rows
@@ -982,7 +1207,11 @@ def test_report_cli_builds_the_json_component_reference(tmp_path, capsys, monkey
                     )
             if title == "dynesty_runplot":
                 assert "| AN01 | Evidence | AX04 +(1, 5) |" in rows
-            if index == 3:
+            if title == "TernaryCmap":
+                assert "| CB01 | Colorbar | C4.7  R0.5 | 0C1G×4R0 | 8 × 132 |" in rows
+                assert "| CN01 | Bar values | C5.0  R0.5 | 0C4×4R0 | 20 × 132 |" in rows
+                assert "| CL01 | Bar title | C5.4  R0.5 | 0C4×4R0 | 20 × 132 |" in rows
+            if title == "rectcmap":
                 assert "| CB01 | Colorbar | C4.7  R0.3 | 0C1G×4R3G | 8 × 150 |" in rows
                 assert (
                     "| CN01 | Bar values | C5.0  R0.3 | 0C4×4R3G | 20 × 150 |" in rows

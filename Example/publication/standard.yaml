@@ -139,7 +139,7 @@ Figures:
   - name: Ternary
     style: [publication_2x1, Ternary]
     frame:
-      axtri: {labels: {left: Fraction A, bottom: Fraction B, right: Fraction C}}
+      axtri: {title: Ternary composition, labels: {left: Fraction A, bottom: Fraction B, right: Fraction C}}
     layers:
       - name: fractions
         method: scatter
@@ -150,7 +150,7 @@ Figures:
   - name: TernaryCmap
     style: [publication_2x1, TernaryCmap]
     frame:
-      axtri: {labels: {left: Fraction A, bottom: Fraction B, right: Fraction C}}
+      axtri: {title: Ternary composition, labels: {left: Fraction A, bottom: Fraction B, right: Fraction C}}
       axc: *colors
     layers:
       - name: scores

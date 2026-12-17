@@ -16,6 +16,7 @@ from ...report.ratio_grid import _extent, _span
 from .geometry import merge, resolve_components
 from .legend import LegendComponent
 from .ticks import TickComponent
+from .triangle import EDGE_KINDS, resolve_edges
 
 ROOT = Path(__file__).resolve().parents[2] / "cards"
 
@@ -148,10 +149,24 @@ class ColorbarComponent(AbstractComponent):
 
 class TriangleComponent(AbstractComponent):
     binding = "axtri"
+    fields = frozenset({"side"})
+
+    def __init__(self, cid, spec, library, frame, allocation=None):
+        super().__init__(cid, spec, library, frame, allocation)
+        # A local side starts at the vertex, independently of page gutter phase.
+        self.side = None
+        if "side" in spec:
+            _, self.side = span(
+                "C0.0", spec["side"], "C", int(frame.module_w / frame.cell), frame
+            )
 
     def configure(self):
         b = self.box
         side = min(b.w, 2 * b.h / math.sqrt(3))
+        if self.side is not None:
+            if self.side > side + 1e-6:
+                raise ValueError("triangle side exceeds its allocation")
+            side = self.side
         height = side * math.sqrt(3) / 2
         self.box = Box(b.x + (b.w - side) / 2, b.y + (b.h - height) / 2, side, height)
         return dict(
@@ -200,6 +215,11 @@ def _declared_components(recipe, library, grid):
             raise ValueError(f"{cid}: missing parent {node['parent']}")
         nodes[cid] = node
 
+    edges = {
+        cid: nodes.pop(cid)
+        for cid in list(nodes)
+        if nodes[cid].get("kind") in EDGE_KINDS
+    }
     ticks = {}
     legends = {}
     for cid, node in list(nodes.items()):
@@ -249,7 +269,7 @@ def _declared_components(recipe, library, grid):
         for cid, node in nodes.items()
         if node.get("kind") in REGISTRY
     }
-    return root, specs, resolved, ticks, legends, tuple(declared)
+    return root, specs, resolved, ticks, legends, edges, tuple(declared)
 
 
 def select_card(variant, card, orientation):
@@ -284,7 +304,7 @@ def compile_card(card, library=None):
             (ROOT / "publication/components.json").read_text(encoding="utf-8")
         )
     grid, _ = load_frame(ROOT / "report/a4-frame.json")
-    canvas, specs, resolved, ticks, legends, order = _declared_components(
+    canvas, specs, resolved, ticks, legends, edges, order = _declared_components(
         recipe, library, grid
     )
     width, height = canvas.w, canvas.h
@@ -371,6 +391,10 @@ def compile_card(card, library=None):
     }
     layout["appearance"] = library["appearance"]
     layout["components"] = resolved
+    if edges:
+        if "axtri" not in components:
+            raise ValueError("Triangle edges require axtri")
+        resolve_edges(layout, edges, components["axtri"].box)
     if "layout" not in recipe:
         layout["legend_components"] = legends
         layout["tick_components"] = ticks
