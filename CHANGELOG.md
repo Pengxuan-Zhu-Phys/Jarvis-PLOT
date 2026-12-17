@@ -4,8 +4,7 @@ Release history of the `JarvisPLOT` distribution (import package `jarvisplot`,
 CLI `jplot`). User guides and reference documentation are available in
 the [online documentation](https://pengxuan-zhu-phys.github.io/Jarvis-Docs/jarvisplot/jarvisplot/).
 
-## Unreleased
-
+## 2.2.0 — 2026-12-17
 ### Publication figures
 
 - Select `publication_2x1` in YAML to align panels, labels, legends and
