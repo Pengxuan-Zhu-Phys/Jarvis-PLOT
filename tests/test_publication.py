@@ -1077,7 +1077,12 @@ def test_report_cli_builds_the_json_component_reference(tmp_path, capsys, monkey
     from jarvisplot.client import main
 
     monkeypatch.setenv("JARVIS_HOME", str(tmp_path / "cache" / ".jarvis"))
-    report = ROOT.parents[1] / "Example/publication/components.json"
+    # The YAML renderer creates a data cache next to its input. Keep that
+    # cache with the test outputs so the example tree stays read-only.
+    examples = ROOT.parents[1] / "Example/publication"
+    for name in ("components.json", "standard.yaml", "font-alignment.json"):
+        shutil.copyfile(examples / name, tmp_path / name)
+    report = tmp_path / "components.json"
     out = tmp_path / "report"
     assert main(["report", "build", str(report), "--out", str(out), "--json"]) == 0
     result = json.loads(capsys.readouterr().out)
