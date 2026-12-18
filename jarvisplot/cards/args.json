@@ -83,8 +83,8 @@
         },
         {
             "name": "fonts",
-            "help": "discover fonts and query or edit the default typography card",
-            "usage": "jplot fonts [show|list|resolve|check|set|reset] … [--json]",
+            "help": "manage the shared font library for figures, reports, and flowcharts",
+            "usage": "jplot fonts [show|list|resolve|check|install|remove|set|reset] … [--json]",
             "kind": "agent",
             "group": "Discover"
         },

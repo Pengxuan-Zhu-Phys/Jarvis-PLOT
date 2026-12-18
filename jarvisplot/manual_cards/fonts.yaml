@@ -1,6 +1,6 @@
 id: fonts
 title: Font discovery and default typography card
-summary: Query role defaults, resolve installed fonts and edit persistent Helvetica/STIX typography.
+summary: Manage the shared font library for figures, reports, and flowcharts.
 role: how-to
 priority: 42
 card_version: 1
@@ -16,8 +16,14 @@ related_cli:
     why: discover Matplotlib-visible font faces and file paths
   - argv: [jplot, fonts, resolve, Helvetica, "--weight", bold, "--json"]
     why: family resolution with actual selected font, weight and face
+  - argv: [jplot, fonts, list, "--json"]
+    why: alias overview with requested family, selected family, and EXACT, FALLBACK, or MISSING status
+  - argv: [jplot, fonts, resolve, "@mono", "--weight", "600", "--json"]
+    why: resolve one shared alias to the file used by figures, reports, and flowcharts
+  - argv: [jplot, fonts, install, standard, "--dry-run", "--json"]
+    why: preview the pinned Fira Code and Liberation Sans catalog without downloading
   - argv: [jplot, fonts, check, "--json"]
-    why: verify every font required by the effective card; Helvetica substitutions are reported; other missing families return failure
+    why: verify role defaults and shared aliases; declared substitutions are reported; other missing families return failure
   - argv: [jplot, fonts, set, roles.title.size_pt, "14", "--json"]
     why: validate and persist a default role size
   - argv: [jplot, fonts, reset, roles.title.size_pt, "--json"]
@@ -26,16 +32,16 @@ live_sources:
   - verb: fonts.show
     truth: bundled cards/fonts/default.json plus JARVIS_HOME/plot-fonts.json user overrides
   - verb: fonts.list
-    truth: current Matplotlib FontManager inventory; --refresh rescans in this process
+    truth: shared alias overview by default; --all, --filter, and --source open managed, system, and bundled faces
   - verb: fonts.resolve
-    truth: resolved family, substitution details, face and real font file
+    truth: resolved family, status, substitution details, face, sha256, and real font file
 human:
   panels:
     - kind: overview
       title: Typography defaults
       body: |
-        Recommended sans: Helvetica. Recommended serif: STIXGeneral. MathText: stix.
-        Bare jplot fonts shows the effective card. fonts show <role> queries one role.
+        Recommended aliases: @sans Helvetica, @serif STIXGeneral, @mono Fira Code, @body Arial, @math stix.
+        Bare jplot fonts shows the effective card and those shared mappings. fonts show <role> queries one role.
         Roles: title, axis_label, tick, legend, text, annotation, caption.
         Direct jplot <yaml> uses these defaults automatically; explicit YAML fonts take priority.
     - kind: steps
@@ -43,10 +49,15 @@ human:
       items:
         - "jplot fonts show"
         - "jplot fonts show title --recommended"
+        - "jplot fonts list"
+        - "jplot fonts list --all"
+        - "jplot fonts list --source managed"
         - "jplot fonts list --filter Helvetica"
-        - "jplot fonts list --refresh  # rescan the current process index"
+        - "jplot fonts resolve @mono --weight 600"
         - "jplot fonts resolve Helvetica --weight bold"
         - "jplot fonts check"
+        - "jplot fonts install standard"
+        - "jplot fonts remove FACE_ID --dry-run"
         - "jplot fonts set families.sans Helvetica"
         - "jplot fonts set families.serif STIXGeneral"
         - "jplot fonts set roles.legend.family serif"
@@ -57,8 +68,8 @@ human:
     - kind: notes
       title: Discovery and missing fonts
       items:
-        - Matplotlib discovers fonts using its system and bundled font inventory and cache. fonts list reports what the current FontManager can see; this can differ from other applications' font menus.
-        - Helvetica is not installed or redistributed by this CLI. If absent, it uses the first installed similar sans family in this order: Arial, Liberation Sans, Nimbus Sans, DejaVu Sans. Resolve and check report the substitution explicitly. Other missing families fail.
+        - fonts list shows the shared aliases. list --all, --filter, and --source open the face inventory from managed copies, system fonts, and the Matplotlib bundle.
+        - jplot fonts install standard downloads pinned Fira Code and Liberation Sans builds after license and SHA-256 checks. Rendering never downloads a font. Helvetica and Arial stay on the host. When Helvetica is absent, resolution tries Arial, Liberation Sans, Nimbus Sans, then DejaVu Sans. When Arial is absent, resolution tries Liberation Sans at the same weight. Other missing families fail.
         - STIXGeneral is an actual text family bundled with Matplotlib; stix is a MathText fontset rather than an installable family name.
         - Resolve checks the requested family; Helvetica alone has the documented substitution chain. Weight/style select the closest available face within the selected family. Inspect the returned actual family, face and path.
         - Font discovery does not guarantee glyph coverage for every language. Inspect the rendered output for the text being used.
@@ -68,7 +79,7 @@ human:
         - "User overrides persist at ${JARVIS_HOME:-~/.jarvis}/plot-fonts.json. Querying the card does not create this file. The bundled recommendation is read-only."
         - "Priority: explicit YAML/layer typography > explicit user role fields > style card > bundled font card. Family aliases define role defaults and do not override an explicit style-card family. Geometry and non-font styling remain controlled by style cards."
         - "size_pt: null preserves each style card's existing size. A numeric size_pt overrides it. recommended_size_pt is read-only drafting guidance, not an automatically applied size."
-        - "Role family accepts sans, serif, or a literal installed font family. Changing families.sans/serif updates all roles that reference that family."
+        - "Role family accepts sans, serif, mono, body, or a literal installed font family. Changing an alias updates every component that references it. A literal family or filename stays pinned. size_pt null inherits the style card; recommended_size_pt is read-only drafting guidance."
         - "MathText $...$ formulas use math.fontset (default stix). External LaTeX/usetex uses its own font configuration."
         - "math.fontset accepts stix or dejavusans. Role style accepts normal, italic or oblique; role weight accepts a Matplotlib weight name or a number from 0 to 1000."
         - "set writes immediately after whole-card validation; reset removes a field's override or all overrides. Use explicit YAML for a single plot's preferences."
@@ -93,19 +104,23 @@ agent:
     weight, style and math_fontfamily. `--recommended` ignores user overrides.
     A null size_pt inherits the active style card; recommended_size_pt is guidance.
 
-    `fonts list [--filter TEXT] [--refresh]` returns data.fonts with family, path,
-    weight and style, plus count, refreshed and cache_dir. Refresh rescans this
-    process; it does not install fonts or change persistent font preferences.
-    `fonts resolve FAMILY` reports the matched actual family, face and path;
-    weight/style may match the closest face. If Helvetica is absent, it selects the
-    first available Arial, Liberation Sans, Nimbus Sans or DejaVu Sans and reports
-    fallback, fallback_reason and fallback_candidates. Other missing families fail.
-    `fonts check` reports each required family/face and roles in data.results;
-    unavailable fonts make ok false and exit 1. Helvetica substitutions remain
-    successful and identify the actual selected family and substitution reason.
+    Bare `fonts list` returns data.aliases with requested family, selected family,
+    status (EXACT, FALLBACK, or MISSING) and usage. `list --all`, `--filter` and
+    `--source` return data.fonts with family, path, weight, style, source, id and
+    sha256, plus count, refreshed and cache_dir. data.aliases is present in both
+    views. Refresh rescans this process. It does not install fonts or change
+    preferences. `fonts install standard` is the only command that downloads files.
+    `fonts resolve FAMILY_OR_ALIAS` reports the matched family, file, status,
+    sha256, version and collection index. When Helvetica is absent, it selects the
+    first available Arial, Liberation Sans, Nimbus Sans or DejaVu Sans. When Arial
+    is absent, it selects Liberation Sans at the same weight. Other missing families
+    fail. `fonts check` reports role defaults and the shared aliases, including
+    publication branding. Declared substitutions stay successful unless `--strict`
+    is set. PDF embedding requires the selected standalone font file.
 
     Editable dotted paths:
-    - families.sans, families.serif
+    - families.sans, families.serif, families.mono, families.body
+    - short names sans, serif, mono, body, and math
     - math.fontset (stix or dejavusans)
     - roles.<title|axis_label|tick|legend|text|annotation|caption>.family
     - roles.<role>.size_pt (positive numeric points, or null to inherit)
@@ -138,11 +153,15 @@ agent:
   defaults:
     sans: Helvetica
     serif: STIXGeneral
+    mono: Fira Code
+    body: Arial
     math_fontset: stix
     roles: [title, axis_label, tick, legend, text, annotation, caption]
   editable_paths:
     - families.sans
     - families.serif
+    - families.mono
+    - families.body
     - math.fontset
     - roles.<role>.family
     - roles.<role>.size_pt

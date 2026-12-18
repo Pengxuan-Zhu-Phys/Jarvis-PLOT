@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "aliases": ["sans", "serif", "mono", "body", "math"],
+  "fallbacks": {
+    "Helvetica": ["Helvetica", "Arial", "Liberation Sans", "Nimbus Sans", "DejaVu Sans"],
+    "Arial": ["Arial", "Liberation Sans"]
+  },
+  "math_families": {
+    "stix": "STIXGeneral",
+    "dejavusans": "DejaVu Sans"
+  },
+  "weights": {
+    "ultralight": 100,
+    "light": 200,
+    "normal": 400,
+    "regular": 400,
+    "book": 400,
+    "medium": 500,
+    "roman": 400,
+    "semibold": 600,
+    "demibold": 600,
+    "demi": 600,
+    "bold": 700,
+    "heavy": 800,
+    "extra bold": 800,
+    "black": 900
+  },
+  "styles": ["normal", "italic", "oblique"],
+  "math_fontsets": ["stix", "dejavusans"],
+  "samples": {
+    "sans": "Ay",
+    "serif": "Δχ²",
+    "mono": "Jarvis-HEP",
+    "body": "Ay",
+    "math": "Δχ²"
+  },
+  "substitution": {
+    "nearest_weight": false,
+    "declared_family_chain": true
+  },
+  "requirements": {
+    "sans": [{"weight": "normal", "style": "normal"}],
+    "serif": [{"weight": "normal", "style": "normal"}],
+    "mono": [
+      {"weight": "normal", "style": "normal"},
+      {"weight": 600, "style": "normal"},
+      {"weight": "bold", "style": "normal"}
+    ],
+    "body": [
+      {"weight": "normal", "style": "normal"},
+      {"weight": "bold", "style": "normal"}
+    ],
+    "math": [{"weight": "normal", "style": "normal"}]
+  }
+}

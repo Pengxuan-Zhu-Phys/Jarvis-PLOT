@@ -1453,14 +1453,16 @@ def test_cut_formula_font_does_not_enable_parsing_and_schema_rejects_unknown_fon
 def test_legend_ttc_face_honours_numeric_weight_and_italic_style(explicit_family, tmp_path):
     from matplotlib.ft2font import FT2Font
     info, frames = fixture()
-    prop = {'weight': 600, 'style': 'italic'}
+    # Helvetica.ttc has no weight-600 face. A numeric 700 italic request must
+    # extract Bold Oblique, not the regular face and not a silent 600-to-700 swap.
+    prop = {'weight': 700, 'style': 'italic'}
     if explicit_family:
         prop['family'] = 'Helvetica'
     info['frame'] = {'ax': {'legend': {'prop': prop}}}
     fig = draw(info, frames, tmp_path)
     for label in fig.axes['ax'].get_legend().get_texts():
         resolved = label.get_fontproperties()
-        assert resolved.get_weight() == 600
+        assert resolved.get_weight() == 700
         assert resolved.get_style() == 'italic'
         # Both desired features must survive TTC extraction, not merely sit
         # on FontProperties while the first regular face is rendered.

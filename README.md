@@ -5,7 +5,7 @@ from JSON. Use it on its own or with **Jarvis-HEP**. Style cards control
 the physical layout so a batch of figures can share the same dimensions,
 axis alignment and typography.
 
-Current source candidate: **2.2.0** (`jplot -v` reports the installed version).
+Current source candidate: **2.2.1** (`jplot -v` reports the installed version).
 Release history: [CHANGELOG.md](https://github.com/Pengxuan-Zhu-Phys/Jarvis-PLOT/blob/main/CHANGELOG.md). Documentation: [Jarvis-PLOT overview](https://pengxuan-zhu-phys.github.io/Jarvis-Docs/jarvisplot/jarvisplot/).
 
 ---
@@ -18,12 +18,19 @@ pip install JarvisPLOT
 
 Python 3.10 or later is required. The standard installation includes the
 `jarvisplot` Python package, the `jplot` command and PDF reporting.
-Fonts are installed separately. The default report card uses Arial Regular
-and Bold and Fira Code Regular and SemiBold. You can select different
-TrueType files with a report font card.
+Figures, reports and flowcharts share one font library. Install the
+redistributable standard set with `jplot fonts install standard`. That
+catalog is Fira Code and Liberation Sans, pinned by version and checksum.
+Helvetica and Arial remain host fonts. When Helvetica is missing, resolution
+tries Arial, Liberation Sans, Nimbus Sans, then DejaVu Sans. When Arial is
+missing, resolution tries Liberation Sans at the same weight. Each
+substitution is reported. Custom report cards that name TrueType filenames
+still require those files, or a replacement declared in `alternatives`.
+The `fallbacks` field covers missing glyphs inside an available face.
 
 ```bash
 jplot -v
+jplot fonts install standard
 jplot fonts check
 ```
 
@@ -81,39 +88,79 @@ Every one of these takes `--json`.
 
 ### Default fonts
 
-The bundled font card recommends **Helvetica** for sans text and **STIXGeneral**
-for serif text, with **STIX** MathText formulas. Normal YAML rendering applies
-the card automatically; explicit YAML fonts and sizes take precedence.
-When Helvetica is absent, Jarvis-PLOT selects the first installed similar family:
-Arial, Liberation Sans, Nimbus Sans, then DejaVu Sans. `check` and `resolve`
-report the actual font and substitution reason.
-The A4 paper, GAMBIT and correlation cards that specify Fira Code require
-that font to be installed (`fonts-firacode` on Ubuntu or
-`brew install --cask font-fira-code` on macOS).
+The shared card recommends **Helvetica** (`@sans`), **STIXGeneral** (`@serif`),
+**Fira Code** (`@mono`), **Arial** (`@body`) and **STIX** MathText (`@math`).
+A component that names an alias follows the card. Its size, weight, style
+and alignment stay on the component. Changing `@mono` updates every figure,
+report and flowchart reference together. A literal family or an explicit
+filename stays pinned to that request.
+Normal YAML rendering applies the card automatically. Explicit YAML fonts
+and sizes take precedence. `check` and `resolve` report the requested family,
+the selected file and any declared substitution.
+`jplot fonts check` covers the role defaults and the shared aliases,
+including publication branding weights. `--strict` rejects a declared
+substitution. PDF embedding requires the selected standalone font file.
+
+### Migrating font settings from 2.2.0
+
+A Matplotlib family such as `sans` in a legacy tick setting keeps its
+generic meaning. Use `"@sans"` in YAML to follow the shared Jarvis alias.
+Quote aliases that start with `@`.
+
+Check the face you actually intend to print. For example, run
+`jplot fonts resolve Helvetica --weight 600 --style italic --json`.
+Some Helvetica collections have Bold Oblique at 700 and no semibold at
+600. Earlier versions could silently draw the 700 face. If Bold Oblique
+is what you want, request `weight: 700` and use the style reported for
+that face. If you need semibold, install or select a family with a real
+600 face. Check the final choice with `jplot fonts check plot.yaml --json`.
+
+A completed font check with a missing face returns 1. Invalid input or a
+damaged registry returns 2. The JSON diagnostic identifies the bad input.
+Restore the registry from a known good copy or use a fresh `JARVIS_HOME`.
+The checker leaves the damaged file untouched.
+
+### Font commands
 
 ```bash
-jplot fonts                         # role card: title, labels, ticks, legend, text, annotations, caption
+jplot fonts                         # typography card and shared aliases
+jplot fonts list                    # alias overview: requested, selected, status
+jplot fonts list --all --json       # every discovered face
+jplot fonts list --source managed
 jplot fonts show title --json       # current defaults for one role
 jplot fonts show --recommended --json
-jplot fonts list --filter Helvetica --json
-jplot fonts list --refresh --json   # rescan after installing fonts
+jplot fonts resolve @mono --weight 600 --json
 jplot fonts resolve Helvetica --weight bold --json
-jplot fonts check --json            # actual installed faces used by the card
-jplot fonts set roles.title.family sans
-jplot fonts set roles.legend.family serif
+jplot fonts check --json
+jplot fonts check report.json --strict
+jplot fonts install standard        # Fira Code and Liberation Sans
+jplot fonts install ./MyFace-Regular.ttf
+jplot fonts remove FACE_ID --dry-run
+jplot fonts set mono "Fira Code"
 jplot fonts set roles.title.size_pt 9
 jplot fonts set roles.title.size_pt null  # inherit the plot style's size
-jplot fonts reset roles.title.size_pt
+jplot fonts reset mono
 jplot fonts reset                   # remove all personal overrides
 jplot man fonts --json
 ```
 
-Personal overrides persist in `~/.jarvis/plot-fonts.json` (`JARVIS_HOME` overrides
-the directory). Queries never create that file. `size_pt: null` preserves the
-plot style's canvas-specific size; `recommended_size_pt` is drafting advice.
-Font discovery uses Matplotlib's cached system and bundled font index, while
-TTC face selection preserves the requested weight and slant. `$...$` uses
-MathText; an external LaTeX compiler has its own font configuration.
+Personal overrides persist in `~/.jarvis/plot-fonts.json`. Managed files
+live in `~/.jarvis/fonts/files/` and `~/.jarvis/fonts/registry.json`
+(`JARVIS_HOME` overrides the directory). Queries never create those files
+and never download a font. `size_pt: null` preserves the plot style's
+canvas-specific size; `recommended_size_pt` is drafting advice.
+Font discovery sees managed copies, system fonts and Matplotlib's bundled
+faces. TTC face selection preserves the requested weight and slant.
+`$...$` uses MathText; an external LaTeX compiler has its own font configuration.
+
+Other Jarvis projects can call the same resolver without a subprocess:
+
+```python
+from jarvisplot.fonts import FontManager, resolve_font
+
+face = resolve_font("@mono", weight=600)
+FontManager().install_standard(dry_run=True)
+```
 
 ### Design-Reference Overlay
 

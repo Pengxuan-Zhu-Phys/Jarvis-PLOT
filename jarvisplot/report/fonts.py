@@ -1,13 +1,12 @@
 """Resolve the four report font aliases to font files.
 
 The alias names live in ``fonts.json``. Measurement and painting both use
-the file chosen here. A missing file is a diagnostic, not a silent
-substitution.
+the file chosen here. Only card-declared alternatives may replace a
+missing primary file. Glyph fallbacks are handled separately.
 """
 
 from __future__ import annotations
 
-import hashlib
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -16,6 +15,7 @@ from .jsonio import read_json
 from .resources import fixture_root
 
 FONT_SCHEMA = "jarvisplot.report-fonts/draft-1"
+FONT_SCHEMA_V2 = "jarvisplot.report-fonts/2"
 
 
 @dataclass(frozen=True)
@@ -30,7 +30,7 @@ class _FaceMetrics:
     """Mutable cache. The book itself stays a value object."""
 
     fonts: dict
-    cmaps: dict
+    glyph_metrics: dict
     win_ascent: dict
 
 
@@ -141,11 +141,21 @@ class FontBook:
             name = cmap[ord(char)]
             if name == ".notdef":
                 return "missing"
-            pen = BoundsPen(glyph_set)
-            glyph_set[name].draw(pen)
-            advance = glyph_set[name].width * scale
-            if pen.bounds:
-                x0, y0, x1, y1 = pen.bounds
+            # Cache raw design units within this font book. The caller's
+            # size, text order, alias fallback and pen position still apply.
+            key = (face.path, name)
+            metrics = self._metrics.glyph_metrics
+            if key not in metrics:
+                glyph = glyph_set[name]
+                pen = BoundsPen(glyph_set)
+                glyph.draw(pen)
+                if len(metrics) >= 4096:
+                    metrics.clear()
+                metrics[key] = (glyph.width, pen.bounds)
+            width, bounds = metrics[key]
+            advance = width * scale
+            if bounds:
+                x0, y0, x1, y1 = bounds
                 xmin = min(xmin, x + x0 * scale)
                 xmax = max(xmax, x + x1 * scale)
                 ymin = min(ymin, y0 * scale)
@@ -207,103 +217,52 @@ class FontBook:
         return cached
 
 
-def search_directories(extra: Path | None = None) -> tuple[Path, ...]:
-    home = Path.home()
-    folders = []
-    if extra is not None:
-        folders.append(extra)
-    folders.extend((
-        home / "Library" / "Fonts",
-        Path("/Library/Fonts"),
-        Path("/System/Library/Fonts/Supplemental"),
-        Path("/System/Library/Fonts"),
-        home / ".local" / "share" / "fonts",
-        Path("/usr/local/share/fonts"),
-        Path("/usr/share/fonts"),
-        fixture_root(),
-    ))
-    return tuple(folders)
+from .font_prepare import find_font_file, prepare_font_card, search_directories
+
+_find = find_font_file
 
 
-def load_font_book(search: tuple[Path, ...] | None = None, card: Path | None = None) -> FontBook:
-    """Register each face in the font card. Re-read the card on every call."""
-    path = card or (fixture_root() / "fonts.json")
-    data = read_json(path)
-    if data.get("schema") != FONT_SCHEMA or not isinstance(data.get("faces"), dict):
-        raise ReportFailure((Diagnostic(
-            "REPORT_SCHEMA",
-            "The font card must declare schema and faces.",
-            source=str(path),
-            expected=FONT_SCHEMA,
-            actual=data.get("schema"),
-        ),))
-    allowed = {"Title", "Body", "Semi", "Reg"}
-    faces = data["faces"]
-    if set(faces) != allowed or any(not isinstance(name, str) or not name for name in faces.values()):
-        raise ReportFailure((Diagnostic(
-            "REPORT_INVALID_FIELD",
-            "The font card must map Title, Body, Semi, and Reg to file names.",
-            source=str(path),
-            actual=sorted(faces),
-        ),))
-    fallbacks = data.get("fallbacks", {})
-    if not isinstance(fallbacks, dict) or any(
-        key not in allowed or not isinstance(value, str) or not value or Path(value).name != value
-        for key, value in fallbacks.items()
-    ):
-        raise ReportFailure((Diagnostic(
-            "REPORT_INVALID_FIELD",
-            "Font fallbacks must map an alias to a file name.",
-            source=str(path),
-            pointer="/fallbacks",
-            actual=sorted(fallbacks) if isinstance(fallbacks, dict) else fallbacks,
-        ),))
-    folders = search if search is not None else search_directories()
+def _register_face(alias: str, found: Path, pointer: str, bucket: list[Face], prefix: str,
+                   source: Path) -> Diagnostic | None:
+    from jarvisplot.fontsys.adapters import report_embedding
+    from jarvisplot.fontsys.faces import content_id
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
 
+    status = report_embedding(found)
+    if not status["compatible"]:
+        return Diagnostic(
+            "REPORT_FONT_INCOMPATIBLE",
+            status["reason"] or f"{found.name} cannot be embedded in a report PDF.",
+            source=str(source),
+            pointer=pointer,
+            actual=str(found),
+        )
+    digest = content_id(found)[:12]
+    registered = f"{prefix}{alias}{digest}"
+    if registered not in pdfmetrics.getRegisteredFontNames():
+        pdfmetrics.registerFont(TTFont(registered, str(found)))
+    bucket.append(Face(alias, str(found), registered))
+    return None
+
+
+def load_font_book(search: tuple[Path, ...] | None = None, card: Path | None = None) -> FontBook:
+    """Register each face selected by the shared font-card preparation."""
+    path = card or (fixture_root() / "fonts.json")
+    prepared = prepare_font_card(path, search=search)
+    if prepared.diagnostics:
+        raise ReportFailure(prepared.diagnostics)
     resolved: list[Face] = []
     extra: list[Face] = []
     missing: list[Diagnostic] = []
-
-    def take(alias: str, filename: str, pointer: str, bucket: list[Face], prefix: str) -> None:
-        found = _find(filename, folders)
-        if found is None:
-            missing.append(Diagnostic(
-                "REPORT_FONT_MISSING",
-                f"Install {filename} or pass a font directory. Alias {alias} is unresolved.",
-                source=str(path),
-                pointer=pointer,
-                expected=filename,
-                actual=None,
-            ))
-            return
-        digest = hashlib.sha256(str(found).encode("utf-8")).hexdigest()[:12]
-        registered = f"{prefix}{alias}{digest}"
-        if registered not in pdfmetrics.getRegisteredFontNames():
-            pdfmetrics.registerFont(TTFont(registered, str(found)))
-        bucket.append(Face(alias, str(found), registered))
-
-    for alias in ("Title", "Body", "Semi", "Reg"):
-        take(alias, faces[alias], f"/faces/{alias}", resolved, "JP")
-    for alias, filename in fallbacks.items():
-        take(alias, filename, f"/fallbacks/{alias}", extra, "JF")
+    for item in prepared.faces:
+        failure = _register_face(item.alias, Path(item.path), item.pointer, resolved, "JP", path)
+        if failure is not None:
+            missing.append(failure)
+    for item in prepared.fallbacks:
+        failure = _register_face(item.alias, Path(item.path), item.pointer, extra, "JF", path)
+        if failure is not None:
+            missing.append(failure)
     if missing:
         raise ReportFailure(tuple(missing))
     return FontBook(tuple(resolved), tuple(extra))
-
-
-def _find(filename: str, folders: tuple[Path, ...]) -> Path | None:
-    if Path(filename).name != filename or "/" in filename or "\\" in filename:
-        return None
-    for folder in folders:
-        direct = folder / filename
-        if direct.is_file():
-            return direct
-    for folder in folders:
-        if not folder.is_dir():
-            continue
-        for match in folder.rglob(filename):
-            if match.is_file():
-                return match
-    return None

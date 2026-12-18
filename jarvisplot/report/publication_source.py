@@ -178,7 +178,7 @@ def _render(path, out, selections):
                 stem = f"{fig_name}.{view}"
                 with (
                     report_guides(figobj, view) as records,
-                    mpl.rc_context({"savefig.bbox": None}),
+                    mpl.rc_context({"savefig.bbox": None, "text.hinting": "none"}),
                 ):
                     figobj.fig.savefig(Path(out) / f"{stem}.pdf", dpi=figobj.dpi)
                 if view == "layout":

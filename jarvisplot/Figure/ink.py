@@ -5,10 +5,11 @@ owns shaping, wrapping and line spacing. Its layout hook is shared by drawing,
 annotations, tight bounds and text measurement. No Matplotlib class is patched.
 """
 
+from contextlib import contextmanager
 from functools import lru_cache
 from math import cos, radians, sin
 
-from matplotlib import rcParams
+from matplotlib import rcParams, rc_context
 from matplotlib.axis import Axis, XTick, YTick
 from matplotlib.legend import Legend
 from matplotlib.offsetbox import HPacker, TextArea
@@ -166,20 +167,39 @@ class _EditableSVG:
                 renderer.writer.end("g")
 
 
+@contextmanager
+def _unhinted_text():
+    """Force unhinted text unless the active context already disabled hinting.
+
+    Figure rendering sets ``text.hinting`` to ``none`` for the whole draw.
+    A second ``rc_context`` on every artist copies the rcParams mapping again.
+    Standalone measurement still enters the context and restores it on errors.
+    """
+    if rcParams["text.hinting"] == "none":
+        yield
+        return
+    with rc_context({"text.hinting": "none"}):
+        yield
+
+
 class _InkLayout:
     def draw(self, renderer):
-        if rcParams["svg.fonttype"] == "none" and hasattr(
-            renderer, "_draw_text_as_text"
-        ):
-            try:
-                return super().draw(_EditableSVG(renderer))
-            finally:
-                self._renderer = renderer
-        return super().draw(renderer)
+        # AGG hinting and TextToPath outlines must use the same unhinted face.
+        # Matplotlib 3.10 otherwise shifts the bitmap between DPI redraws.
+        with _unhinted_text():
+            if rcParams["svg.fonttype"] == "none" and hasattr(
+                renderer, "_draw_text_as_text"
+            ):
+                try:
+                    return super().draw(_EditableSVG(renderer))
+                finally:
+                    self._renderer = renderer
+            return super().draw(renderer)
 
     def _get_layout(self, renderer):
-        native = super()._get_layout(renderer)
-        return _ink_layout(self, renderer, native)
+        with _unhinted_text():
+            native = super()._get_layout(renderer)
+            return _ink_layout(self, renderer, native)
 
 
 class InkText(_InkLayout, Text):

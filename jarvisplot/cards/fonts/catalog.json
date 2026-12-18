@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "name": "standard",
+  "description": "Redistributable faces for the default Jarvis typography. Proprietary families such as Arial and Helvetica are not included.",
+  "archives": [
+    {
+      "id": "liberation-sans-2.1.5",
+      "version": "2.1.5",
+      "family": "Liberation Sans",
+      "license": "SIL Open Font License 1.1",
+      "license_spdx": "OFL-1.1",
+      "upstream": "https://github.com/liberationfonts/liberation-fonts",
+      "url": "https://github.com/liberationfonts/liberation-fonts/files/7261482/liberation-fonts-ttf-2.1.5.tar.gz",
+      "sha256": "7191c669bf38899f73a2094ed00f7b800553364f90e2637010a69c0e268f25d0",
+      "format": "tar.gz",
+      "license_member": "liberation-fonts-ttf-2.1.5/LICENSE",
+      "license_sha256": "93fed46019c38bbe566b479d22148e2e8a1e85ada614accb0211c37b2c61c19b",
+      "files": [
+        {
+          "member": "liberation-fonts-ttf-2.1.5/LiberationSans-Regular.ttf",
+          "filename": "LiberationSans-Regular.ttf",
+          "sha256": "76d04c18ea243f426b7de1f3ad208e927008f961dc5945e5aad352d0dfde8ee8",
+          "family": "Liberation Sans",
+          "weight": 400,
+          "style": "normal"
+        },
+        {
+          "member": "liberation-fonts-ttf-2.1.5/LiberationSans-Bold.ttf",
+          "filename": "LiberationSans-Bold.ttf",
+          "sha256": "788abee4c806d660e8aee46689dd8540cd4bb98da03dcc9d171ce3efd99a9173",
+          "family": "Liberation Sans",
+          "weight": 700,
+          "style": "normal"
+        },
+        {
+          "member": "liberation-fonts-ttf-2.1.5/LiberationSans-Italic.ttf",
+          "filename": "LiberationSans-Italic.ttf",
+          "sha256": "e5bae5c4cde31f22142753855f4f8fb86da6ff39955ed3c0a11248b0d16948b0",
+          "family": "Liberation Sans",
+          "weight": 400,
+          "style": "italic"
+        },
+        {
+          "member": "liberation-fonts-ttf-2.1.5/LiberationSans-BoldItalic.ttf",
+          "filename": "LiberationSans-BoldItalic.ttf",
+          "sha256": "698da70fc191cc5f33ad4d6d3fe830fe4624b898ea2e3169955928b7c491f1ee",
+          "family": "Liberation Sans",
+          "weight": 700,
+          "style": "italic"
+        }
+      ]
+    },
+    {
+      "id": "fira-code-6.2",
+      "version": "6.2",
+      "family": "Fira Code",
+      "license": "SIL Open Font License 1.1",
+      "license_spdx": "OFL-1.1",
+      "upstream": "https://github.com/tonsky/FiraCode",
+      "url": "https://github.com/tonsky/FiraCode/releases/download/6.2/Fira_Code_v6.2.zip",
+      "sha256": "0949915ba8eb24d89fd93d10a7ff623f42830d7c5ffc3ecbf960e4ecad3e3e79",
+      "format": "zip",
+      "license_url": "https://raw.githubusercontent.com/tonsky/FiraCode/6.2/LICENSE",
+      "license_sha256": "1d41e10031ab125302780a05ec4c91d218e47db0c7e37cf315cce5e608cdc25c",
+      "files": [
+        {
+          "member": "ttf/FiraCode-Regular.ttf",
+          "filename": "FiraCode-Regular.ttf",
+          "sha256": "5992ab9640e2df491b2f609467b1de60e8bc39b2c28db184342a0592d98f6117",
+          "family": "Fira Code",
+          "weight": 400,
+          "style": "normal"
+        },
+        {
+          "member": "ttf/FiraCode-Medium.ttf",
+          "filename": "FiraCode-Medium.ttf",
+          "sha256": "97091f90623661fb4f7979c10d188f30f4806d8ce326b0bc8d1acc79dcc20d8f",
+          "family": "Fira Code",
+          "weight": 500,
+          "style": "normal"
+        },
+        {
+          "member": "ttf/FiraCode-SemiBold.ttf",
+          "filename": "FiraCode-SemiBold.ttf",
+          "sha256": "500c74eec6249b06d49aef922dd3e8fc754c70c3b3f7791cd7b1a09ca9a26140",
+          "family": "Fira Code",
+          "weight": 600,
+          "style": "normal"
+        },
+        {
+          "member": "ttf/FiraCode-Bold.ttf",
+          "filename": "FiraCode-Bold.ttf",
+          "sha256": "41f6554e845e2f5b70adad3950122334b866aac436793b7742ade600067701be",
+          "family": "Fira Code",
+          "weight": 700,
+          "style": "normal"
+        }
+      ]
+    }
+  ]
+}

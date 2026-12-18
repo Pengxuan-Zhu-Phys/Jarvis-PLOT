@@ -324,9 +324,20 @@ def size_web_card(card, preset='legacy', *, right_axis=False, panel_layout=None)
 
 def apply_web_fonts(frame, families):
     from matplotlib.font_manager import fontManager
+    from .fonts import alias_of, match_font
 
+    requested = list(families) if families else ["@sans"]
+    concrete = []
+    for family in requested:
+        if isinstance(family, str) and alias_of(family):
+            try:
+                family = match_font(family)["family"]
+            except ValueError:
+                continue
+        if family not in concrete:
+            concrete.append(family)
     installed = {face.name.casefold() for face in fontManager.ttflist}
-    available = [family for family in families if family.casefold() in installed]
+    available = [family for family in concrete if family.casefold() in installed]
     axis = frame['ax']
     axis['title_params']['fontfamily'] = available
     if 'ticks' in axis:

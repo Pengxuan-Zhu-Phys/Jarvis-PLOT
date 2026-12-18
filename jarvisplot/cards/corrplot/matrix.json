@@ -57,7 +57,7 @@
             "title_params": {
                 "position": "top",
                 "fontsize": "small",
-                "fontfamily": "Fira code",
+                "fontfamily": "@mono",
                 "fontweight": "normal",
                 "clip_on": false,
                 "zorder": 1000
@@ -115,7 +115,7 @@
                 "loc": "center",
                 "labelpad": 1.5,
                 "fontsize": 7,
-                "fontfamily": "STIXGeneral"
+                "fontfamily": "@serif"
             },
             "ticks": {
                 "ticks_position": "right",
@@ -171,7 +171,7 @@
                     "s": "Jarvis-HEP",
                     "ha": "left",
                     "va": "bottom",
-                    "fontfamily": "Fira code",
+                    "fontfamily": "@mono",
                     "fontsize": "x-small",
                     "fontstyle": "normal",
                     "fontweight": "bold"
@@ -183,7 +183,7 @@
                     "ha": "left",
                     "va": "top",
                     "color": "black",
-                    "fontfamily": "Fira code",
+                    "fontfamily": "@mono",
                     "fontsize": 4,
                     "fontstyle": "normal",
                     "fontweight": "normal"

@@ -69,16 +69,18 @@ agent:
     proof that heavy transforms or final rendered ink were checked.
 
     Read `jplot fonts show --json` (or `show title`, `show legend`) and
-    `jplot fonts check --json` to use the current default typography card.
-    Helvetica is the recommended sans family; STIXGeneral is the serif family;
-    stix is the MathText fontset for `$...$` formulas. A null role size_pt inherits
-    the selected style card's size; recommended_size_pt is drafting guidance.
-    Direct YAML rendering applies the card automatically. Explicit YAML typography
-    overrides it. `fonts set PATH VALUE` changes persistent defaults across plots;
-    use explicit YAML for figure-specific choices. Discover available families with
-    `fonts list --json`. Helvetica uses the first available Arial, Liberation Sans,
-    Nimbus Sans or DejaVu Sans when absent; inspect the reported actual family. Other
-    missing families fail explicitly.
+    `jplot fonts check --json` to use the shared typography card.
+    Aliases are @sans Helvetica, @serif STIXGeneral, @mono Fira Code, @body Arial,
+    and @math stix. A null role size_pt inherits the selected style card's size;
+    recommended_size_pt is drafting guidance. Direct YAML rendering applies the card
+    automatically. Explicit YAML typography overrides it. `fonts set mono VALUE`
+    changes every component that references @mono. A literal family stays pinned.
+    `fonts list` shows the alias overview; `list --all` opens the face inventory.
+    `fonts install standard` installs the pinned Fira Code and Liberation Sans set.
+    When Helvetica is absent, resolution tries Arial, Liberation Sans, Nimbus Sans,
+    then DejaVu Sans. When Arial is absent, resolution tries Liberation Sans.
+    `fonts check` covers role defaults and those aliases. `--strict` rejects a
+    declared substitution. Other missing families fail explicitly.
     Read `jplot man fonts --json` for discovery, precedence, editable paths,
     forest role mapping and the external LaTeX boundary.
 

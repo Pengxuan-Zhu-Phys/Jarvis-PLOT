@@ -386,7 +386,7 @@ def render_dynesty_runplot(fig, df, style):
     evidence_summary_text_kwargs.setdefault("ha", "left")
     evidence_summary_text_kwargs.setdefault("va", "top")
     evidence_summary_text_kwargs.setdefault("fontsize", 7)
-    evidence_summary_text_kwargs.setdefault("fontfamily", "STIXGeneral")
+    evidence_summary_text_kwargs.setdefault("fontfamily", "@serif")
     evidence_summary_text_kwargs.setdefault("color", "black")
     truth_kwargs = dict(
         style.get("truth_kwargs", {})

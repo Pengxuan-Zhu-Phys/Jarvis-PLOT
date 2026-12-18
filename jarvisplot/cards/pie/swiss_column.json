@@ -3,8 +3,8 @@
     "figure": {"facecolor": "white"},
     "axes": {"ax": {"rect": [0, 0, 1, 1]}},
     "ax": {
-      "title_params": {"fontsize": 9, "fontfamily": "Helvetica", "fontweight": "bold", "color": "black"},
-      "legend": {"enabled": true, "card": "compact", "fontsize": 5, "prop": {"family": "Helvetica"}}
+      "title_params": {"fontsize": 9, "fontfamily": "@sans", "fontweight": "bold", "color": "black"},
+      "legend": {"enabled": true, "card": "compact", "fontsize": 5, "prop": {"family": "@sans"}}
     }
   },
   "Debug": {"pie_grid": {"show": true}},

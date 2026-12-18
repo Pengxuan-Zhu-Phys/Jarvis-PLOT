@@ -32,7 +32,9 @@ def test_defaults_are_queryable_per_role_without_creating_user_files(capsys):
     result = _command(capsys)
     assert result["kind"] == "fonts.show"
     data = result["data"]
-    assert data["card"]["families"] == {"sans": "Helvetica", "serif": "STIXGeneral"}
+    assert data["card"]["families"] == {
+        "sans": "Helvetica", "serif": "STIXGeneral", "mono": "Fira Code", "body": "Arial",
+    }
     assert data["card"]["math"] == {"fontset": "stix"}
     assert set(data["roles"]) == {"title", "axis_label", "tick", "legend", "text", "annotation", "caption"}
     assert data["roles"]["title"]["size_pt"] is None
@@ -105,8 +107,9 @@ def test_corrupt_persisted_card_reports_failure_without_overwriting(capsys):
     data = _command(capsys, "set", "roles.legend.family", "serif")["data"]
     user_path = Path(data["user_path"])
     user_path.write_text("{invalid json}")
-    _command(capsys, "show", expected=1)
-    _command(capsys, "set", "roles.legend.family", "sans", expected=1)
+    for arguments in (("show",), ("set", "roles.legend.family", "sans")):
+        error = _command(capsys, *arguments, expected=2)["error"]
+        assert error["type"] == "UsageError" and error["hint"]
     assert user_path.read_text() == "{invalid json}"
     # Recommendations remain queryable even with a corrupt override file.
     assert _command(capsys, "show", "--recommended")["data"]["source"] == "recommended"

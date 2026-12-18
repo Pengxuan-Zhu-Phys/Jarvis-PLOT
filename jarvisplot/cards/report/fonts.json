@@ -1,9 +1,9 @@
 {
-  "schema": "jarvisplot.report-fonts/draft-1",
-  "faces": {
-    "Title": "Arial Bold.ttf",
-    "Body": "Arial.ttf",
-    "Semi": "FiraCode-SemiBold.ttf",
-    "Reg": "FiraCode-Regular.ttf"
+  "schema": "jarvisplot.report-fonts/2",
+  "bindings": {
+    "Title": {"family": "@body", "weight": "bold", "style": "normal"},
+    "Body": {"family": "@body", "weight": "regular", "style": "normal"},
+    "Semi": {"family": "@mono", "weight": 600, "style": "normal"},
+    "Reg": {"family": "@mono", "weight": "regular", "style": "normal"}
   }
 }

@@ -14,7 +14,7 @@
           "ha": "left",
           "va": "center",
           "pad_top": 1,
-          "fontfamily": "Helvetica",
+          "fontfamily": "@sans",
           "fontsize": 12,
           "fontweight": "regular"
         }
@@ -33,12 +33,12 @@
           "ha": "right",
           "lines": [
             {
-              "fontfamily": "Fira Code",
+              "fontfamily": "@mono",
               "fontsize": 7,
               "ink_align": "top"
             },
             {
-              "fontfamily": "Fira Code",
+              "fontfamily": "@mono",
               "fontsize": 8,
               "ink_align": "bottom"
             }
@@ -47,35 +47,35 @@
       },
       "AX01": {"kind": "panel", "axis": "ax0", "parent": "FG01", "x": "C0.8", "y": "R0.3", "w": "4C6", "h": "1R4", "label": "Panel 1", "settings": {"labels": {"y": "$N_{\\mathrm{live}}$"}}},
       "DT01": {"kind": "MainData", "parent": "AX01", "x": 0, "y": 0, "w": "4C6", "h": "1R4"},
-      "YL01": {"kind": "YTitle", "parent": "FG01", "axis": "ax0", "x": "C0.0", "y": "R0.3", "w": "0C4", "h": "1R4", "settings": {"ha": "center", "va": "center", "fontsize": 12, "rotation_mode": "default", "fontfamily": "STIXGeneral"}},
+      "YL01": {"kind": "YTitle", "parent": "FG01", "axis": "ax0", "x": "C0.0", "y": "R0.3", "w": "0C4", "h": "1R4", "settings": {"ha": "center", "va": "center", "fontsize": 12, "rotation_mode": "default", "fontfamily": "@serif"}},
       "YT01": {"kind": "Ticks", "component": "YTicksIn", "parent": "AX01", "side": "left", "label_units": 4, "labels": {"fontsize": 6, "pad": 2}, "minor_labels": {"fontsize": 6, "pad": 2}},
       "YT02": {"kind": "Ticks", "component": "YTicksInOnly", "parent": "AX01", "side": "right"},
       "XT02": {"kind": "Ticks", "component": "XTicksInOnly", "parent": "AX01", "side": "top"},
       "XT03": {"kind": "Ticks", "component": "XTicksInOnly", "parent": "AX01", "side": "bottom"},
       "AX02": {"kind": "panel", "axis": "ax1", "parent": "FG01", "x": "C0.8", "y": "R2.1", "w": "4C6", "h": "1R5", "share_x": "ax0", "settings": {"ticks": {"y": {"prune": "upper"}}, "labels": {"y": "Likelihood"}}},
       "DT02": {"kind": "MainData", "parent": "AX02", "x": 0, "y": 0, "w": "4C6", "h": "1R5"},
-      "YL02": {"kind": "YTitle", "parent": "FG01", "axis": "ax1", "x": "C0.0", "y": "R2.1", "w": "0C4", "h": "1R5", "settings": {"ha": "center", "va": "center", "fontsize": 12, "rotation_mode": "default", "fontfamily": "STIXGeneral"}},
+      "YL02": {"kind": "YTitle", "parent": "FG01", "axis": "ax1", "x": "C0.0", "y": "R2.1", "w": "0C4", "h": "1R5", "settings": {"ha": "center", "va": "center", "fontsize": 12, "rotation_mode": "default", "fontfamily": "@serif"}},
       "YT03": {"kind": "Ticks", "component": "YTicksIn", "parent": "AX02", "side": "left", "label_units": 4, "labels": {"fontsize": 6, "pad": 2}, "minor_labels": {"fontsize": 6, "pad": 2}},
       "YT04": {"kind": "Ticks", "component": "YTicksInOnly", "parent": "AX02", "side": "right"},
       "XT04": {"kind": "Ticks", "component": "XTicksInOnly", "parent": "AX02", "side": "top", "color": "scale"},
       "XT05": {"kind": "Ticks", "component": "XTicksInOnly", "parent": "AX02", "side": "bottom"},
       "AX03": {"kind": "panel", "axis": "ax2", "parent": "FG01", "x": "C0.8", "y": "R3.6", "w": "4C6", "h": "1R4", "share_x": "ax0", "settings": {"ticks": {"y": {"prune": "upper"}}, "labels": {"y": "Weight PDF"}}},
       "DT03": {"kind": "MainData", "parent": "AX03", "x": 0, "y": 0, "w": "4C6", "h": "1R4"},
-      "YL03": {"kind": "YTitle", "parent": "FG01", "axis": "ax2", "x": "C0.0", "y": "R3.6", "w": "0C4", "h": "1R4", "settings": {"ha": "center", "va": "center", "fontsize": 11, "rotation_mode": "default", "fontfamily": "STIXGeneral"}},
+      "YL03": {"kind": "YTitle", "parent": "FG01", "axis": "ax2", "x": "C0.0", "y": "R3.6", "w": "0C4", "h": "1R4", "settings": {"ha": "center", "va": "center", "fontsize": 11, "rotation_mode": "default", "fontfamily": "@serif"}},
       "YT05": {"kind": "Ticks", "component": "YTicksIn", "parent": "AX03", "side": "left", "label_units": 4, "labels": {"fontsize": 6, "pad": 2}, "minor_labels": {"fontsize": 6, "pad": 2}},
       "YT06": {"kind": "Ticks", "component": "YTicksInOnly", "parent": "AX03", "side": "right"},
       "XT06": {"kind": "Ticks", "component": "XTicksInOnly", "parent": "AX03", "side": "top"},
       "XT07": {"kind": "Ticks", "component": "XTicksInOnly", "parent": "AX03", "side": "bottom"},
       "AX04": {"kind": "panel", "axis": "ax3", "parent": "FG01", "x": "C0.8", "y": "R5.4", "w": "4C6", "h": "1R4", "share_x": "ax0", "settings": {"ticks": {"y": {"prune": "upper"}}, "labels": {"y": "Evidence"}}},
       "DT04": {"kind": "MainData", "parent": "AX04", "x": 0, "y": 0, "w": "4C6", "h": "1R4"},
-      "YL04": {"kind": "YTitle", "parent": "FG01", "axis": "ax3", "x": "C0.0", "y": "R5.4", "w": "0C4", "h": "1R4", "settings": {"ha": "center", "va": "center", "fontsize": 12, "rotation_mode": "default", "fontfamily": "STIXGeneral"}},
+      "YL04": {"kind": "YTitle", "parent": "FG01", "axis": "ax3", "x": "C0.0", "y": "R5.4", "w": "0C4", "h": "1R4", "settings": {"ha": "center", "va": "center", "fontsize": 12, "rotation_mode": "default", "fontfamily": "@serif"}},
       "YT07": {"kind": "Ticks", "component": "YTicksIn", "parent": "AX04", "side": "left", "label_units": 4, "labels": {"fontsize": 6, "pad": 2}, "minor_labels": {"fontsize": 6, "pad": 2}},
       "YT08": {"kind": "Ticks", "component": "YTicksInOnly", "parent": "AX04", "side": "right"},
       "XT08": {"kind": "Ticks", "component": "XTicksInOnly", "parent": "AX04", "side": "top"},
       "XT09": {"kind": "Ticks", "component": "XTicksInOnly", "parent": "AX04", "side": "bottom"},
       "AX05": {"kind": "panel", "axis": "ax4", "parent": "FG01", "x": "C0.8", "y": "R7.2", "w": "4C6", "h": "1R4G", "share_x": "ax0", "settings": {"ticks": {"y": {"prune": "upper"}}, "labels": {"y": "Iters", "x": "$-\\ln X$"}}},
       "DT05": {"kind": "MainData", "parent": "AX05", "x": 0, "y": 0, "w": "4C6", "h": "1R4G"},
-      "YL05": {"kind": "YTitle", "parent": "FG01", "axis": "ax4", "x": "C0.0", "y": "R7.2", "w": "0C4", "h": "1R4G", "settings": {"ha": "center", "va": "center", "fontsize": 12, "rotation_mode": "default", "fontfamily": "STIXGeneral"}},
+      "YL05": {"kind": "YTitle", "parent": "FG01", "axis": "ax4", "x": "C0.0", "y": "R7.2", "w": "0C4", "h": "1R4G", "settings": {"ha": "center", "va": "center", "fontsize": 12, "rotation_mode": "default", "fontfamily": "@serif"}},
       "YT09": {"kind": "Ticks", "component": "YTicksIn", "parent": "AX05", "side": "left", "label_units": 4, "labels": {"fontsize": 6, "pad": 2}, "minor_labels": {"fontsize": 6, "pad": 2}},
       "YT10": {"kind": "Ticks", "component": "YTicksInOnly", "parent": "AX05", "side": "right"},
       "XT10": {"kind": "Ticks", "component": "XTicksInOnly", "parent": "AX05", "side": "top"},
@@ -91,7 +91,7 @@
         "settings": {
           "ha": "right",
           "va": "center",
-          "fontfamily": "STIXGeneral",
+          "fontfamily": "@serif",
           "fontsize": 12
         }
       },
@@ -132,7 +132,7 @@
         "ha": "left",
         "va": "top",
         "fontsize": 7,
-        "fontfamily": "STIXGeneral",
+        "fontfamily": "@serif",
         "color": "black"
       },
       "ylim_factor": 1.3,

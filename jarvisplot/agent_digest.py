@@ -674,6 +674,11 @@ def _strip_digest_axes_in_yaml_file(yaml_path: str, *, figure_name: str) -> bool
     path = Path(yaml_path).expanduser()
     if not path.is_file():
         return False
+    # Ordinary plots have no expansion stash. Avoid a full round-trip YAML
+    # parse per figure unless the key (possibly escaped) could be present.
+    raw = path.read_bytes()
+    if b"_digest_axes" not in raw and b"\\" not in raw:
+        return False
     doc, meta = load_yaml_doc(path)
     if not isinstance(doc, dict):
         return False

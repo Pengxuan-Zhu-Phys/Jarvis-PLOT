@@ -32,6 +32,15 @@ def _deep_merge(base: dict, override: Mapping | None) -> dict:
     return base
 
 
+def _shared_font(alias: str, weight: str, size: float):
+    """Resolve one shared alias to the face measurement and drawing both use."""
+    from matplotlib.font_manager import FontProperties
+    from .fontsys.decision import require_face
+
+    found = require_face(alias, weight, renderer="flowchart")
+    return FontProperties(family=found["family"], fname=found["file"], weight=weight, size=size)
+
+
 def load_flowchart_card(card_path: str | None = None) -> dict:
     path = str(resolve_project_path(card_path or DEFAULT_FLOWCHART_CARD))
     with open(path, "r", encoding="utf-8") as handle:
@@ -289,7 +298,6 @@ class FlowchartRenderer:
         )
 
     def _draw_classic_logo(self, ax, Image) -> None:
-        from matplotlib.font_manager import FontProperties
         from matplotlib.textpath import TextPath
         from .Figure.ink import align_text
         from matplotlib.transforms import offset_copy
@@ -322,7 +330,7 @@ class FlowchartRenderer:
         # Size and align the painted glyphs; font line boxes include unused space.
         lines = []
         for label, weight, fraction in (("Powered by", "normal", 0.37), ("Jarvis-HEP", "bold", 0.57)):
-            font = FontProperties(family="Fira Code", weight=weight, size=height_pt * fraction)
+            font = _shared_font("@mono", weight, height_pt * fraction)
             ink = TextPath((0, 0), label, prop=font).get_extents()
             lines.append((label, font, ink.width))
 
@@ -388,7 +396,8 @@ class FlowchartRenderer:
             if icon_key == "sampler":
                 source_left = patch.get_path().get_extents().x0
         label_dy = float(self.card.get("classic", {}).get("module_label_dy", -0.55))
-        ax.text(x, y + label_dy, str(node.get("label") or node.get("id")), ha="center", va="top", fontfamily="sans-serif", fontsize=_MODULE_LABEL_PT, fontweight="bold", zorder=110)
+        ax.text(x, y + label_dy, str(node.get("label") or node.get("id")), ha="center", va="top",
+                fontproperties=_shared_font("@sans", "bold", _MODULE_LABEL_PT), zorder=110)
 
         return source_left
 
@@ -409,7 +418,8 @@ class FlowchartRenderer:
             ax.add_patch(patch)
         label_dy = float(self.card.get("classic", {}).get("file_label_dy", -0.34))
         # Use "normal" not "light": many systems have no light weight → findfont noise.
-        ax.text(x, y + label_dy, item.get("file_label") or item["node"].get("label") or "", ha="center", va="top", fontfamily="sans-serif", fontsize=_FILE_LABEL_PT, fontweight="normal", zorder=110)
+        ax.text(x, y + label_dy, item.get("file_label") or item["node"].get("label") or "", ha="center", va="top",
+                fontproperties=_shared_font("@sans", "normal", _FILE_LABEL_PT), zorder=110)
 
     def _draw_classic_variable(self, ax, item) -> None:
         from .flowchart_port import VariablePort
@@ -418,8 +428,8 @@ class FlowchartRenderer:
         label = str(item["node"].get("label") or item["node"].get("id", "").replace("var::", ""))
         align = item.get("align", "right")
         text_x = x + 0.12 if align == "left" else x
-        text = ax.text(text_x, y, label, ha=align, va="center", fontfamily="monospace",
-                       fontsize=6.4, fontweight="bold", color="#111111", zorder=115)
+        text = ax.text(text_x, y, label, ha=align, va="center",
+                       fontproperties=_shared_font("@mono", "bold", 6.4), color="#111111", zorder=115)
         shape = item.get("marker_style") or ("s" if item["node"].get("role") == "parameter" else "o")
         marker, = ax.plot(x, y, shape, markersize=3.4, color="#3B4DC0", zorder=118)
         item["port"] = ax.add_artist(VariablePort(text, marker))
@@ -427,7 +437,8 @@ class FlowchartRenderer:
     def _draw_classic_bridge(self, ax, item) -> None:
         x, y = item["pos"]
         ax.plot(x, y, "o", markersize=3.2, color="#3B4DC0", zorder=112)
-        ax.text(x + 0.08, y, str(item["node"].get("label") or ""), ha="left", va="center", fontfamily="monospace", fontsize=5.8, fontweight="bold", color="#111111", zorder=112)
+        ax.text(x + 0.08, y, str(item["node"].get("label") or ""), ha="left", va="center",
+                fontproperties=_shared_font("@mono", "bold", 5.8), color="#111111", zorder=112)
         item["marker"] = (x, y)
 
     def _draw_classic_selection(self, ax, item) -> None:

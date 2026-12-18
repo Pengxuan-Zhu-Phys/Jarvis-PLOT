@@ -4,10 +4,7 @@ from functools import lru_cache
 import logging
 from pathlib import Path
 import re
-import tempfile
 from threading import get_ident
-
-_font_directory = None
 
 
 @contextmanager
@@ -47,53 +44,45 @@ def _ttc_metadata_logs(path):
             target.removeFilter(metadata_filter)
 
 
-@lru_cache(maxsize=32)
 def font_path(family, weight, style='normal'):
-    """Resolve the actual regular/bold face, including macOS TTC collections.
+    """Return the usable face for this family, including a TTC face.
 
-    Matplotlib resolves a TTC file but renders its first face. Extract the
-    selected installed face to a process-local temporary file; never package it.
-    fontTools is an existing Matplotlib dependency.
+    The cache key includes the font epoch and JARVIS_HOME, so a new alias
+    mapping or another managed library cannot reuse the previous file.
+    Extraction uses the file ``match_font`` already selected.
     """
-    from matplotlib.font_manager import weight_dict
-    from .fonts import match_font
+    from .fontsys.epoch import font_generation
+
+    epoch, home = font_generation()
     try:
-        match = match_font(family, weight=weight, style=style)
-        path = match['path']
+        from .fontsys.resolver import _snapshot_identity
+
+        face, identity = _font_path_cached(epoch, home, family, weight, style)
+        if identity != _snapshot_identity(face):
+            _font_path_cached.cache_clear()
+            face, _ = _font_path_cached(epoch, home, family, weight, style)
+        return face["file"]
     except ValueError as exc:
-        raise ValueError(f'forest font {family!r} is unavailable; install it or explicitly select an installed family') from exc
-    if Path(path).suffix.lower() != '.ttc':
-        return path
-    from fontTools.ttLib import TTCollection
-    with _ttc_metadata_logs(path), TTCollection(path) as collection:
-        target = weight_dict.get(weight, weight)
-        requested_italic = style != 'normal'
-        candidates = []
-        for index, face in enumerate(collection.fonts):
-            names = {n.toUnicode().lower() for n in face['name'].names if n.nameID in (1, 16)}
-            if match['family'].lower() not in names:
-                continue
-            italic = bool(face['head'].macStyle & 2)
-            candidates.append((italic != requested_italic, abs(face['OS/2'].usWeightClass-target), index))
-        if not candidates:
-            raise ValueError(f'forest font {family!r}: no matching face in {path}')
-        index = min(candidates)[2]
-        global _font_directory
-        if _font_directory is None:
-            _font_directory = tempfile.TemporaryDirectory(prefix='jarvisplot-font-')
-        output = Path(_font_directory.name)/f'{len(list(Path(_font_directory.name).iterdir()))}-{weight}.ttf'
-        selected = collection.fonts[index]
-        # Some installed macOS Helvetica hint programs fail in FreeType at small
-        # sizes (including 4 pt logo text). The temporary standalone face retains
-        # its original outlines/advances but does not carry those native programs.
-        # This also keeps direct external canvas.draw safe without global rc state.
-        if 'glyf' in selected:
-            selected['glyf'].removeHinting()
-        for table in ('fpgm', 'prep', 'cvt ', 'hdmx', 'VDMX', 'LTSH', 'cvar'):
-            if table in selected:
-                del selected[table]
-        selected.save(output)
-        return str(output)
+        raise ValueError(
+            f'forest font {family!r} is unavailable; install it or explicitly select an installed family'
+        ) from exc
+
+
+def _clear_font_path_cache():
+    _font_path_cached.cache_clear()
+
+
+@lru_cache(maxsize=64)
+def _font_path_cached(epoch, home, family, weight, style):
+    from .fontsys.decision import require_face
+    from .fontsys.resolver import _snapshot_identity
+
+    face = require_face(family, weight, style, renderer="figure")
+    return face, _snapshot_identity(face)
+
+
+font_path.cache_clear = _clear_font_path_cache
+font_path.cache_info = _font_path_cached.cache_info
 
 
 def font_properties(size_pt, family, weight='normal', *, style='normal'):
@@ -119,11 +108,20 @@ def text_metrics_mm(text, size_pt, family, weight, math=False, *, prop=None):
         prop.get_weight(), prop.get_stretch(), prop.get_size_in_points(),
         prop.get_file(), prop.get_math_fontfamily(),
     )
-    return _text_metrics_mm_cached(text, size_pt, family, weight, math, signature, explicit)
+    from .fontsys.epoch import font_generation
+
+    from .fontsys.faces import file_identity
+
+    path = explicit[6] if explicit is not None else font_path(family, weight)
+    if path:
+        signature += (file_identity(Path(path)),)
+    epoch, home = font_generation()
+    return _text_metrics_mm_cached(epoch, home, text, size_pt, family, weight, math, signature, explicit)
 
 
 @lru_cache(maxsize=4096)
-def _text_metrics_mm_cached(text, size_pt, family, weight, math, math_signature, explicit):
+def _text_metrics_mm_cached(epoch, home, text, size_pt, family, weight, math, math_signature, explicit):
+    del epoch, home
     """Cache against both explicit font properties and active MathText fonts."""
     from matplotlib.textpath import TextToPath
     from matplotlib.path import Path

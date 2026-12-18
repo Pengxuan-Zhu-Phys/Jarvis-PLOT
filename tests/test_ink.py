@@ -83,7 +83,9 @@ def test_annotation_redraw_dpi_and_font_change_without_drift():
         fig.set_dpi(dpi)
         artist.set_fontsize(size)
         align_figure_text(fig)
-        canvas.draw()
+        # Match Figure.savefig's unhinted raster export at every DPI.
+        with mpl.rc_context({"text.hinting": "none"}):
+            canvas.draw()
         pixels = np.asarray(canvas.buffer_rgba())[:, :, 0]
         assert painted_box(pixels, dpi / 72)[:2] == pytest.approx(
             (76, 75), abs=80 / dpi
@@ -112,9 +114,11 @@ def test_baseline_and_explicit_indent_are_preserved():
     canvas = FigureCanvasAgg(fig)
     label = fig.text(0.5, 0.5, "  abc", ha="left", va="baseline")
     renderer = canvas.get_renderer()
-    advance = renderer.get_text_width_height_descent(
-        "  ", label.get_fontproperties(), False
-    )[0]
+    # Layout measures the indent with hinting disabled, matching draw.
+    with mpl.rc_context({"text.hinting": "none"}):
+        advance = renderer.get_text_width_height_descent(
+            "  ", label.get_fontproperties(), False
+        )[0]
     align_figure_text(fig)
     bounds, rows, _ = label._get_layout(renderer)
     assert bounds.x0 == pytest.approx(advance)

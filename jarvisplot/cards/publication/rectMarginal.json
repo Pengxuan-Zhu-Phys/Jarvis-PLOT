@@ -14,7 +14,7 @@
           "ha": "left",
           "va": "center",
           "pad_top": 1,
-          "fontfamily": "Helvetica",
+          "fontfamily": "@sans",
           "fontsize": 12,
           "fontweight": "regular"
         }
@@ -33,12 +33,12 @@
           "ha": "right",
           "lines": [
             {
-              "fontfamily": "Fira Code",
+              "fontfamily": "@mono",
               "fontsize": 7,
               "ink_align": "top"
             },
             {
-              "fontfamily": "Fira Code",
+              "fontfamily": "@mono",
               "fontsize": 8,
               "ink_align": "bottom"
             }

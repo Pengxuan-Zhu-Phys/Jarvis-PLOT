@@ -16,9 +16,23 @@ def viewport(figure, box, canvas):
     return BboxTransformTo(TransformedBbox(bounds, figure.transFigure))
 
 
+def _use_shared_font(settings: dict) -> None:
+    """Turn @alias into the selected family before Matplotlib stores the string."""
+    family = settings.get("fontfamily")
+    if not isinstance(family, str):
+        return
+    from ...fonts import alias_of, resolve_font
+
+    if alias_of(family) is None:
+        return
+    found = resolve_font(family, settings.get("fontweight", "normal"), settings.get("fontstyle", "normal"))
+    settings["fontfamily"] = found["family"]
+
+
 def place_text(artist, component, canvas, axis=None):
     box = component["box"]
     settings = dict(component["spec"].get("settings", {}))
+    _use_shared_font(settings)
     ha = settings.pop("ha", "center")
     va = settings.pop("va", "center")
     left = box.x + settings.pop("pad_left", 0)
@@ -113,7 +127,9 @@ class ComponentLegendBox(OffsetBox):
             if cid in native:
                 child = self.slots[cid] = native[cid]
                 if isinstance(child, TextArea):
-                    child.get_children()[0].set(**spec["settings"])
+                    settings = dict(spec.get("settings") or {})
+                    _use_shared_font(settings)
+                    child.get_children()[0].set(**settings)
                 self._children.append(child)
         self.set_figure(legend.figure)
         self.layout = layout

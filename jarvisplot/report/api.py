@@ -71,8 +71,11 @@ def prepare(path: Path, *, targets: tuple[str, ...] = ("print", "design")) -> La
 def _prepare_pages(path, targets):
     try:
         documents = load_reports(path)
+        # One immutable face selection per card and build. A subsequent
+        # build starts empty so font and card edits are visible immediately.
+        books = {}
         return tuple(
-            _prepare(document, targets, index, len(documents))
+            _prepare(document, targets, index, len(documents), books)
             for index, document in enumerate(documents, 1)
         )
     except ReportFailure as exc:
@@ -80,10 +83,10 @@ def _prepare_pages(path, targets):
         raise ReportFailure(tuple(replace(d, target=d.target or target) for d in exc.diagnostics)) from exc
 
 
-def _prepare(document, targets, index, total):
+def _prepare(document, targets, index, total, books=None):
     from .validate import LayoutValidator, measured_blocks
 
-    fonts = _fonts_for(document)
+    fonts = _fonts_for(document, books)
     context = make_context(document.frame, fonts, AnalyticalFigures(), document.report_id, document.ruler)
     blocks = measured_blocks(layout_blocks(document.blocks, context), fonts)
     diagnostics = LayoutValidator().check_body(blocks, fonts, document.report_id)
@@ -101,11 +104,13 @@ def _prepare(document, targets, index, total):
     )
 
 
-def _fonts_for(document):
-    if not document.font_card:
-        return load_font_book()
-    card = Path(document.source).parent / document.font_card
-    return load_font_book(card=card)
+def _fonts_for(document, books=None):
+    card = Path(document.source).parent / document.font_card if document.font_card else None
+    if books is None:
+        return load_font_book(card=card)
+    if card not in books:
+        books[card] = load_font_book(card=card)
+    return books[card]
 
 
 def _freeze(blocks) -> tuple[Any, ...]:

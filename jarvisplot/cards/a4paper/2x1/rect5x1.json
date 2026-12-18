@@ -72,7 +72,7 @@
             "title_params": {
                 "position": "top",
                 "fontsize": "small",
-                "fontfamily": "Fira code",
+                "fontfamily": "@mono",
                 "fontweight": "normal",
                 "clip_on": false,
                 "zorder": 1000
@@ -123,12 +123,12 @@
                 "xlabel": {
                     "loc": "right",
                     "fontsize": 12,
-                    "fontfamily": "STIXGeneral"
+                    "fontfamily": "@serif"
                 },
                 "ylabel": {
                     "loc": "top",
                     "fontsize": 12,
-                    "fontfamily": "STIXGeneral"
+                    "fontfamily": "@serif"
                 }
             }
         },
@@ -180,12 +180,12 @@
                 "xlabel": {
                     "loc": "right",
                     "fontsize": 12,
-                    "fontfamily": "STIXGeneral"
+                    "fontfamily": "@serif"
                 },
                 "ylabel": {
                     "loc": "top",
                     "fontsize": 12,
-                    "fontfamily": "STIXGeneral"
+                    "fontfamily": "@serif"
                 }
             }
         },
@@ -237,12 +237,12 @@
                 "xlabel": {
                     "loc": "right",
                     "fontsize": 12,
-                    "fontfamily": "STIXGeneral"
+                    "fontfamily": "@serif"
                 },
                 "ylabel": {
                     "loc": "top",
                     "fontsize": 12,
-                    "fontfamily": "STIXGeneral"
+                    "fontfamily": "@serif"
                 }
             }
         },
@@ -294,12 +294,12 @@
                 "xlabel": {
                     "loc": "right",
                     "fontsize": 12,
-                    "fontfamily": "STIXGeneral"
+                    "fontfamily": "@serif"
                 },
                 "ylabel": {
                     "loc": "top",
                     "fontsize": 12,
-                    "fontfamily": "STIXGeneral"
+                    "fontfamily": "@serif"
                 }
             }
         },
@@ -349,12 +349,12 @@
                 "xlabel": {
                     "loc": "right",
                     "fontsize": 12,
-                    "fontfamily": "STIXGeneral"
+                    "fontfamily": "@serif"
                 },
                 "ylabel": {
                     "loc": "top",
                     "fontsize": 12,
-                    "fontfamily": "STIXGeneral"
+                    "fontfamily": "@serif"
                 }
             }
         },
@@ -368,7 +368,7 @@
                     "s": "Jarvis-HEP",
                     "ha": "left",
                     "va": "bottom",
-                    "fontfamily": "Fira code",
+                    "fontfamily": "@mono",
                     "fontsize": "x-small",
                     "fontstyle": "normal",
                     "fontweight": "bold"
@@ -380,7 +380,7 @@
                     "ha": "left",
                     "va": "top",
                     "color": "black",
-                    "fontfamily": "Fira code",
+                    "fontfamily": "@mono",
                     "fontsize": "xx-small",
                     "fontstyle": "normal",
                     "fontweight": "normal"

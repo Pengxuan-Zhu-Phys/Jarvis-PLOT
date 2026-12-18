@@ -23,7 +23,7 @@
           "s": "Jarvis-HEP",
           "ha": "left",
           "va": "bottom",
-          "fontfamily": "Helvetica",
+          "fontfamily": "@sans",
           "fontsize": 7,
           "fontstyle": "normal",
           "fontweight": "bold",
@@ -36,7 +36,7 @@
           "ha": "left",
           "va": "top",
           "color": "#000000",
-          "fontfamily": "Helvetica",
+          "fontfamily": "@sans",
           "fontsize": 4,
           "fontstyle": "normal",
           "fontweight": "normal"
@@ -91,7 +91,7 @@
     "legend_point_key_mm": 1.2
   },
   "Typography": {
-    "family": "Helvetica",
+    "family": "@sans",
     "title_pt": 9,
     "header_pt": 5.5,
     "label_pt": 6,

@@ -14,7 +14,7 @@
           "ha": "center",
           "va": "center",
           "pad_top": 1,
-          "fontfamily": "Helvetica",
+          "fontfamily": "@sans",
           "fontsize": 12,
           "fontweight": "regular"
         }
@@ -33,12 +33,12 @@
           "ha": "right",
           "lines": [
             {
-              "fontfamily": "Fira Code",
+              "fontfamily": "@mono",
               "fontsize": 7,
               "ink_align": "top"
             },
             {
-              "fontfamily": "Fira Code",
+              "fontfamily": "@mono",
               "fontsize": 8,
               "ink_align": "bottom"
             }
@@ -49,13 +49,13 @@
       "DT01": {"kind": "MainData", "parent": "TR01", "x": 0, "y": 0, "w": "4C0", "h": "4R3G"},
       "TE01": {"kind": "TriangleEdge", "parent": "TR01", "side": "bottom"},
       "TN01": {"kind": "TriangleTicks", "parent": "TE01", "x": 0, "y": 0, "w": "edge", "h": "0R2", "settings": {"size": 6, "direction": "in", "endpoint_labels": true, "endpoint_inset_pt": 0}},
-      "TL01": {"kind": "TriangleTitle", "parent": "TE01", "x": 0, "y": 2, "w": "edge", "h": "0R4", "settings": {"fontsize": 12, "fontfamily": "STIXGeneral", "fontweight": "regular"}},
+      "TL01": {"kind": "TriangleTitle", "parent": "TE01", "x": 0, "y": 2, "w": "edge", "h": "0R4", "settings": {"fontsize": 12, "fontfamily": "@serif", "fontweight": "regular"}},
       "TE02": {"kind": "TriangleEdge", "parent": "TR01", "side": "right"},
       "TN02": {"kind": "TriangleTicks", "parent": "TE02", "x": 0, "y": 0, "w": "edge", "h": "0R2", "settings": {"size": 6, "direction": "in", "endpoint_labels": true, "endpoint_inset_pt": 3}},
-      "TL02": {"kind": "TriangleTitle", "parent": "TE02", "x": 0, "y": 2, "w": "edge", "h": "0R4", "settings": {"fontsize": 12, "fontfamily": "STIXGeneral", "fontweight": "regular"}},
+      "TL02": {"kind": "TriangleTitle", "parent": "TE02", "x": 0, "y": 2, "w": "edge", "h": "0R4", "settings": {"fontsize": 12, "fontfamily": "@serif", "fontweight": "regular"}},
       "TE03": {"kind": "TriangleEdge", "parent": "TR01", "side": "left"},
       "TN03": {"kind": "TriangleTicks", "parent": "TE03", "x": 0, "y": 0, "w": "edge", "h": "0R2", "settings": {"size": 6, "direction": "in", "endpoint_labels": true, "endpoint_inset_pt": 3}},
-      "TL03": {"kind": "TriangleTitle", "parent": "TE03", "x": 0, "y": 2, "w": "edge", "h": "0R4", "settings": {"fontsize": 12, "fontfamily": "STIXGeneral", "fontweight": "regular"}},
+      "TL03": {"kind": "TriangleTitle", "parent": "TE03", "x": 0, "y": 2, "w": "edge", "h": "0R4", "settings": {"fontsize": 12, "fontfamily": "@serif", "fontweight": "regular"}},
       "CB01": {"kind": "colorbar", "axis": "axc", "parent": "FG01", "x": "C4.7", "y": "R0.5", "w": "0C1G", "h": "4R0"},
       "CN01": {
         "kind": "Ticks",

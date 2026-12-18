@@ -223,7 +223,7 @@ def test_a28_missing_glyphs_and_explicit_fallback(plan, tmp_path):
     assert diagnostic.cid == "P01"
     reported = set(diagnostic.expected)
     assert MISSING <= reported
-    assert "Arial" in diagnostic.message
+    assert Path(plan.fonts.face("Body").path).name in diagnostic.message
 
     from fontTools.fontBuilder import FontBuilder
     from fontTools.pens.ttGlyphPen import TTGlyphPen
@@ -252,12 +252,7 @@ def test_a28_missing_glyphs_and_explicit_fallback(plan, tmp_path):
     card = tmp_path / "fonts.json"
     card.write_text(json.dumps({
         "schema": "jarvisplot.report-fonts/draft-1",
-        "faces": {
-            "Title": "Arial Bold.ttf",
-            "Body": "Arial.ttf",
-            "Semi": "FiraCode-SemiBold.ttf",
-            "Reg": "FiraCode-Regular.ttf",
-        },
+        "faces": {face.alias: Path(face.path).name for face in plan.fonts.faces},
         "fallbacks": {"Body": "Covered.ttf"},
     }), encoding="utf-8")
     book = load_font_book(search=search_directories(tmp_path), card=card)
@@ -287,7 +282,9 @@ def test_a28_missing_glyphs_and_explicit_fallback(plan, tmp_path):
     resources = PdfReader(BytesIO(buffer.getvalue())).pages[0]["/Resources"]["/Font"]
     embedded = " ".join(str(item.get("/BaseFont", "")) for item in resources.values())
     assert "Covered" in embedded
-    assert "Arial" in embedded
+    from fontTools.ttLib import TTFont
+    with TTFont(book.face("Body").path) as font:
+        assert font["name"].getDebugName(6) in embedded
     assert [operation.registered for operation in operations] == [None if registered == primary else registered for _fragment, registered in runs]
 
 
@@ -498,29 +495,71 @@ def test_a33_sdist_contains_the_helper_and_the_wheel_renders(tmp_path):
     subprocess.check_call([str(python), str(script)])
 
 
-def test_a34_fira_configuration_does_not_replace_arial(tmp_path):
+def test_a34_fira_configuration_does_not_replace_default_sans(plan, tmp_path):
     from jarvisplot.report.fonts import load_font_book
     from jarvisplot.report.resources import fixture_root
 
     fira = tmp_path / "fira"
     fira.mkdir()
-    found = []
-    for filename in ("FiraCode-Regular.ttf", "FiraCode-SemiBold.ttf"):
-        matches = list(Path.home().joinpath("Library/Fonts").glob(filename))
-        matches.extend(Path("/usr/share/fonts").rglob(filename) if Path("/usr/share/fonts").exists() else [])
-        matches.extend(Path("/Library/Fonts").glob(filename))
-        if not matches:
-            pytest.skip(f"{filename} is not installed")
-        target = fira / filename
-        target.write_bytes(matches[0].read_bytes())
-        found.append(target)
-    missing = _fail(lambda: load_font_book(search=(fira,), card=fixture_root() / "fonts.json"))
+    for alias in ("Reg", "Semi"):
+        source = Path(plan.fonts.face(alias).path)
+        (fira / source.name).write_bytes(source.read_bytes())
+    book = load_font_book(search=(fira,), card=fixture_root() / "fonts.json")
+    body = Path(book.face("Body").path)
+    title = Path(book.face("Title").path)
+    assert body.name in {"Arial.ttf", "LiberationSans-Regular.ttf"}
+    assert title.name in {"Arial Bold.ttf", "LiberationSans-Bold.ttf"}
+    assert body.parent != fira and title.parent != fira
+    legacy = tmp_path / "legacy-fonts.json"
+    legacy.write_text(json.dumps({
+        "schema": "jarvisplot.report-fonts/draft-1",
+        "faces": {
+            "Title": "Arial Bold.ttf", "Body": "Arial.ttf",
+            "Semi": "FiraCode-SemiBold.ttf", "Reg": "FiraCode-Regular.ttf",
+        },
+        "alternatives": {
+            "Arial Bold.ttf": "LiberationSans-Bold.ttf",
+            "Arial.ttf": "LiberationSans-Regular.ttf",
+        },
+    }), encoding="utf-8")
+    missing = _fail(lambda: load_font_book(search=(fira,), card=legacy))
     assert "REPORT_FONT_MISSING" in codes(missing)
-    assert any("Arial" in item.message for item in missing.diagnostics)
+    assert any("Arial.ttf" in item.message and "LiberationSans-Regular.ttf" in item.message
+               for item in missing.diagnostics)
+    assert any("Arial Bold.ttf" in item.message and "LiberationSans-Bold.ttf" in item.message
+               for item in missing.diagnostics)
     book = load_font_book(search=(fira,), card=fixture_root() / "fonts-fira.json")
     assert {Path(face.path).name for face in book.faces} == {"FiraCode-Regular.ttf", "FiraCode-SemiBold.ttf"}
     assert all(Path(face.path).parent == fira for face in book.faces)
-    assert found
+
+
+def test_font_alternatives_are_opt_in_and_primary_files_take_precedence(plan, tmp_path):
+    from jarvisplot.report.fonts import load_font_book
+
+    primary = Path(plan.fonts.face("Body").path)
+    alternative = Path(plan.fonts.face("Reg").path)
+    card = tmp_path / "fonts.json"
+    data = {
+        "schema": "jarvisplot.report-fonts/draft-1",
+        "faces": {face.alias: Path(face.path).name for face in plan.fonts.faces},
+        "alternatives": {primary.name: alternative.name},
+    }
+    save(card, data)
+    assert Path(load_font_book(card=card).face("Body").path) == primary
+
+    data["faces"]["Body"] = "Absent.ttf"
+    data["alternatives"] = {"Absent.ttf": alternative.name}
+    save(card, data)
+    assert Path(load_font_book(card=card).face("Body").path) == alternative
+
+    data["alternatives"]["Absent.ttf"] = "../invalid.ttf"
+    save(card, data)
+    assert "REPORT_INVALID_FIELD" in codes(_fail(lambda: load_font_book(card=card)))
+
+    del data["alternatives"]
+    data["fallbacks"] = {"Body": alternative.name}
+    save(card, data)
+    assert "REPORT_FONT_MISSING" in codes(_fail(lambda: load_font_book(card=card)))
 
 
 def test_a35_figure_pngs_match_the_content_canvas(tmp_path):
@@ -576,7 +615,8 @@ def test_a37_bounds_cover_paint_and_clips_cannot_hide_labels(plan):
     assert path_box.x - 1e-6 <= spike.x <= path_box.right + 1e-6
     assert path_box.y - 1e-6 <= spike.y <= path_box.bottom + 1e-6
     assert _miter_spikes(((0.0, 0.0), (10.0, 0.0), (20.0, 0.0)), 2, False, 10) == []
-    glyph = measure_ink((TextOp(0, 0, "A", "Body", 8.8, "#000", role="caption"),), fonts)[0][0]
+    # Both Arial and Liberation Sans give lowercase j a negative left bearing.
+    glyph = measure_ink((TextOp(0, 0, "j", "Body", 8.8, "#000", role="caption"),), fonts)[0][0]
     assert glyph.raw.x < 0
     hidden = measure_ink((AlphaOp(0, (TextOp(0, 0, "Q", "Body", 10, "#000", role="paragraph"),)),), fonts)[0][0]
     assert hidden.visible is None and hidden.concealed and hidden.raw.h > 0
@@ -789,7 +829,7 @@ def test_a42_page_header_uses_the_body_glyph_service(plan, tmp_path):
     diagnostic = next(item for item in failed.diagnostics if item.code == "REPORT_GLYPH_MISSING")
     assert diagnostic.cid == "HT01"
     assert MISSING <= set(diagnostic.expected)
-    assert "Arial" in diagnostic.message
+    assert Path(plan.fonts.face("Title").path).name in diagnostic.message
     assert HEADER.split()[0] in diagnostic.message or "HT01" in diagnostic.message
     plain = tree(tmp_path / "plain")
     edit(plain / "page-components" / "header.json", lambda data: data["style"]["children"][1].__setitem__("text", "Fit of a and b"))
@@ -1019,7 +1059,7 @@ def test_a49_fira_configuration_renders_and_can_overflow(tmp_path):
     embedded = " ".join(str(item.get("/BaseFont", "")) for item in resources.values())
     assert "Fira" in embedded
     reference = prepare(reference_report())
-    assert str(reference.fonts.face("Body").path).endswith("Arial.ttf")
+    assert Path(reference.fonts.face("Body").path).name in {"Arial.ttf", "LiberationSans-Regular.ttf"}
 
     full = tree(tmp_path / "full")
     # Pin the wrapping metrics for this specific page-overflow boundary.

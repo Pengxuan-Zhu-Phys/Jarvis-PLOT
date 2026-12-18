@@ -115,12 +115,12 @@
                 "xlabel": {
                     "loc": "center",
                     "fontsize": 13,
-                    "fontfamily": "STIXGeneral"
+                    "fontfamily": "@serif"
                 },
                 "ylabel": {
                     "loc": "center",
                     "fontsize": 13,
-                    "fontfamily": "STIXGeneral"
+                    "fontfamily": "@serif"
                 },
                 "ylabel_coords": {
                     "x": -0.1,
@@ -135,7 +135,7 @@
                     "ha": "right",
                     "va": "bottom",
                     "color": "black",
-                    "fontfamily": "Fira Code",
+                    "fontfamily": "@mono",
                     "fontsize": "xx-small",
                     "fontstyle": "normal",
                     "fontweight": "normal",
@@ -159,7 +159,7 @@
                 "ylabel": "",
                 "loc": "center",
                 "fontsize": 12,
-                "fontfamily": "STIXGeneral"
+                "fontfamily": "@serif"
             },
             "ylabel_coords": {
                 "x": 3.6,

@@ -1,6 +1,11 @@
 {
-  "schema_version": 1,
-  "families": {"sans": "Helvetica", "serif": "STIXGeneral"},
+  "schema_version": 2,
+  "families": {
+    "sans": "Helvetica",
+    "serif": "STIXGeneral",
+    "mono": "Fira Code",
+    "body": "Arial"
+  },
   "math": {"fontset": "stix"},
   "roles": {
     "title": {"family": "sans", "size_pt": null, "recommended_size_pt": 9, "weight": "bold", "style": "normal"},

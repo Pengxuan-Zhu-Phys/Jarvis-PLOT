@@ -262,7 +262,10 @@ def test_forest_role_measurements_render_and_explicit_native_family(tmp_path):
         artist = next(text for text in ax.texts if text.get_text() == 'Alpha')
         right = next(text for text in ax.texts if text.get_text() == '1234')
         header = next(text for text in ax.texts if text.get_text() == 'Group')
-        family = match_font('Helvetica')['family']
+        # Packaged forest text follows @sans. This module's fixture maps that
+        # alias to DejaVu Sans, so the artist must follow the alias, not a
+        # literal Helvetica left behind in the style card.
+        family = match_font('@sans', 'bold')['family']
         assert artist.get_fontfamily() == [family] and artist.get_fontweight() == 'bold'
         assert right.get_fontfamily() == [family] and right.get_fontweight() == 'bold'
         assert header.get_fontfamily() == [family] and header.get_fontweight() == 'normal'

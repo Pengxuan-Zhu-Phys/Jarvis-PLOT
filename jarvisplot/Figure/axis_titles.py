@@ -49,6 +49,10 @@ def fit_axis_headings(fig):
     """Align baselines and stack colliding headings above their panel."""
     if not fig._axis_headings:
         return
+    # Tick measurement must use the extracted face. A raw Helvetica collection
+    # fails to load glyphs at the small sizes used on paper cards.
+    from ..font_runtime import pin_figure_fonts
+    pin_figure_fonts(fig.fig)
     canvas = fig.fig
     renderer = RendererAgg(1, 1, canvas.dpi)
     defaults = _defaults()

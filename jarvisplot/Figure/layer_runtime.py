@@ -793,6 +793,11 @@ def load_layer_runtime_data(fig, layer_info, *, observe: bool = True):
 
 
 def release_layer_runtime_data(fig, layer_info, consume_sources: bool = True):
+    # Drop references eagerly, including those used by the colorbar prepass.
+    # A full cyclic GC scans the entire plotting process. Reserve that cost for
+    # large frames, as in data_loader_runtime, and let Python collect small cycles.
+    shape = getattr(layer_info.get("data"), "shape", ())
+    large = bool(shape and isinstance(shape[0], (int, np.integer)) and shape[0] >= 100_000)
     layer_info["data"] = None
     layer_info["data_loaded"] = False
 
@@ -810,7 +815,8 @@ def release_layer_runtime_data(fig, layer_info, consume_sources: bool = True):
                             fig.context.invalidate(ref)
                     except Exception as e:
                         fig.logger.debug(f"transient source release failed for '{ref}': {e}")
-    gc.collect()
+    if large:
+        gc.collect()
 
 
 def render_layer(fig, ax, layer_info):

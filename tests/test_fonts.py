@@ -126,7 +126,15 @@ def test_missing_helvetica_uses_first_installed_similar_font(monkeypatch):
     assert result['family'] == 'DejaVu Sans'
     assert result['fallback'] is True
     assert attempted == ['Helvetica', 'Arial', 'Liberation Sans', 'Nimbus Sans', 'DejaVu Sans']
-    assert check_fonts()['ok'] is True
+    checked = check_fonts()
+    title = next(row for row in checked['results'] if 'title' in row['roles'])
+    assert title['available'] is True
+    assert title['family'] == 'DejaVu Sans'
+    assert title['fallback'] is True
+    # The same simulation hides Arial and Liberation Sans, so @body cannot resolve.
+    body = next(row for row in checked['results'] if row.get('alias') == 'body')
+    assert body['available'] is False
+    assert checked['ok'] is False
 
 
 def test_concurrent_writers_keep_both_disjoint_edits():

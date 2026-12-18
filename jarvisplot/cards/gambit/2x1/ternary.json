@@ -81,19 +81,19 @@
                     "ha": "center",
                     "va": "top",
                     "fontsize": 6,
-                    "fontfamily": "Fira code"
+                    "fontfamily": "@mono"
                 },
                 "leftticklables": {
                     "ha": "center",
                     "va": "center",
                     "fontsize": 6,
-                    "fontfamily": "Fira code"
+                    "fontfamily": "@mono"
                 },
                 "rightticklables": {
                     "ha": "left",
                     "va": "center",
                     "fontsize": 6,
-                    "fontfamily": "Fira code"
+                    "fontfamily": "@mono"
                 },
                 "minorstyle": {
                     "color": "grey",
@@ -109,7 +109,7 @@
                     "y": 0.56,
                     "rotation": 60,
                     "fontsize": 12,
-                    "fontfamily": "STIXGeneral",
+                    "fontfamily": "@serif",
                     "ha": "center",
                     "va": "center"
                 },
@@ -117,7 +117,7 @@
                     "x": 0.5,
                     "y": -0.12,
                     "fontsize": 12,
-                    "fontfamily": "STIXGeneral",
+                    "fontfamily": "@serif",
                     "ha": "center",
                     "va": "center"
                 },
@@ -126,7 +126,7 @@
                     "y": 0.56,
                     "rotation": -60,
                     "fontsize": 12,
-                    "fontfamily": "STIXGeneral",
+                    "fontfamily": "@serif",
                     "ha": "center",
                     "va": "center"
                 }
@@ -143,7 +143,7 @@
                     "ha": "left",
                     "va": "bottom",
                     "color": "black",
-                    "fontfamily": "Fira code",
+                    "fontfamily": "@mono",
                     "fontsize": 5.0,
                     "fontstyle": "normal",
                     "fontweight": "normal"

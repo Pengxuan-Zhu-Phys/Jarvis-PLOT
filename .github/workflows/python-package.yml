@@ -33,11 +33,11 @@ jobs:
       uses: actions/setup-python@v6
       with:
         python-version: ${{ matrix.python-version }}
-    - name: Install Fira Code on Ubuntu
+    - name: Install report fonts on Ubuntu
       if: runner.os == 'Linux'
       run: |
         sudo apt-get update
-        sudo apt-get install -y fonts-firacode
+        sudo apt-get install -y fonts-firacode fonts-liberation
     - name: Install Fira Code on macOS
       if: runner.os == 'macOS'
       run: brew install --cask font-fira-code
@@ -56,6 +56,51 @@ jobs:
         flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
         # exit-zero treats all errors as warnings. The GitHub editor is 127 chars wide
         flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
+    - name: Validate the shared font library
+      env:
+        JARVIS_HOME: ${{ runner.temp }}/jarvis-fonts
+        MPLBACKEND: Agg
+      run: |
+        python - <<'PY'
+        import json
+        import subprocess
+        import sys
+
+        def call(*args):
+            completed = subprocess.run(
+                ["jplot", *args, "--json"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if completed.returncode != 0:
+                sys.stderr.write(completed.stdout)
+                sys.stderr.write(completed.stderr)
+                raise SystemExit(completed.returncode)
+            return json.loads(completed.stdout)
+
+        installed = call("fonts", "install", "standard")
+        if installed["ok"] is not True or installed["data"].get("downloaded") is not True:
+            raise SystemExit(f"standard install did not download the catalog: {installed}")
+        again = call("fonts", "install", "standard")
+        if again["ok"] is not True or again["data"].get("downloaded") is not False:
+            raise SystemExit(f"repeat install should not download: {again}")
+        mono_file = again["data"].get("files") or installed["data"].get("files") or []
+        fira = [item for item in mono_file if item.get("filename") == "FiraCode-SemiBold.ttf"]
+        if not fira or fira[0].get("status") != "installed" or not fira[0].get("sha256"):
+            raise SystemExit(f"installed Fira Code identity is missing: {fira}")
+        checked = call("fonts", "check")
+        if checked["ok"] is not True:
+            raise SystemExit(f"default font check failed: {checked}")
+        mono = call("fonts", "resolve", "@mono", "--weight", "600")
+        if mono["data"]["status"] != "EXACT" or mono["data"]["family"] != "Fira Code":
+            raise SystemExit(f"@mono weight 600 is not an exact Fira Code face: {mono['data']}")
+        sans = call("fonts", "resolve", "@sans")
+        allowed = {"Helvetica", "Arial", "Liberation Sans", "Nimbus Sans", "DejaVu Sans"}
+        if sans["data"]["status"] not in {"EXACT", "FALLBACK"} or sans["data"]["family"] not in allowed:
+            raise SystemExit(f"@sans left the Helvetica substitution chain: {sans['data']}")
+        print("shared fonts", mono["data"]["status"], sans["data"]["status"], sans["data"]["family"])
+        PY
     - name: Test with pytest
       run: |
         python tools/check_release.py

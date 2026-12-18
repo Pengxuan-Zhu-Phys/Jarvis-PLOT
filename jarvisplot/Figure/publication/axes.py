@@ -313,7 +313,11 @@ def draw_side(ax, side, settings, band, cid, props, tick_slot=None):
                 )
                 artist.set(**props)
                 if "font" in numbers:
-                    artist.set_fontfamily(numbers["font"])
+                    family = numbers["font"]
+                    from ...fonts import alias_of, match_font
+                    if isinstance(family, str) and alias_of(family):
+                        family = match_font(family)["family"]
+                    artist.set_fontfamily(family)
                 artists.append(artist)
     return reach, artists
 

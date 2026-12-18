@@ -4,6 +4,63 @@ Release history of the `JarvisPLOT` distribution (import package `jarvisplot`,
 CLI `jplot`). User guides and reference documentation are available in
 the [online documentation](https://pengxuan-zhu-phys.github.io/Jarvis-Docs/jarvisplot/jarvisplot/).
 
+## 2.2.1 — 2026-12-18
+
+### Rendering and compatibility
+
+- Batch rendering releases each layer's references immediately. Small layers
+  use normal Python cycle collection. Large frames still trigger an explicit
+  collection. Ordinary figures avoid reparsing YAML for absent digest metadata.
+- Keep Matplotlib's generic `sans` on legacy ticks. Write `"@sans"` in YAML
+  to use the shared font setting. An unavailable weight now fails explicitly.
+  If an old Helvetica 600 italic request produced Bold Oblique, request 700
+  for that face or select an installed family that supplies 600 italic.
+- Font resolution rechecks source and extracted files after replacement or
+  deletion. A changed file invalidates dependent measurements. Identical text
+  artists share a face lookup during each pinning pass.
+- Malformed documents, invalid font overrides and damaged font registries
+  produce structured errors and exit 2 in the font CLI. A completed check
+  with unavailable faces still exits 1.
+
+### Fonts
+
+- Figures, reports and flowcharts share one font library under
+  `JARVIS_HOME`. The aliases `@sans`, `@serif`, `@mono`, `@body` and
+  `@math` select Helvetica, STIXGeneral, Fira Code, Arial and the `stix`
+  MathText set. A component keeps its own size, weight, style and alignment.
+- `jplot fonts list` shows that alias overview. `list --all`, `--filter`
+  and `--source` open the face inventory. `fonts install` and
+  `fonts remove` manage copies under `fonts/files/`. Operating-system
+  fonts stay where they are.
+- `jplot fonts check` now includes the shared aliases and publication
+  branding weights together with the existing role defaults. Declared
+  substitutions pass in the default check and fail with `--strict`.
+  PDF embedding requires the selected standalone font file.
+- Packaged figure and flowchart cards refer to `@mono` and `@sans`.
+  Existing YAML that names a literal family is unchanged. Report cards
+  that name font filenames, alternatives and glyph fallbacks still load.
+  The packaged report card binds Title and Body to `@body`, and Semi
+  and Reg to `@mono`.
+- `jplot fonts install standard` downloads the pinned Fira Code and
+  Liberation Sans faces after checking the license and SHA-256. A second
+  run reuses files whose checksums already match and does not download
+  them again. Rendering never downloads a font.
+- Font checks and rendering share one resolution. An exact static face
+  matches family, weight and style with no numeric tolerance. A document
+  check uses the report and figure loaders, including a custom font card,
+  and a missing card fails with the same exit code as report validation.
+  Report PDF compatibility uses ReportLab embedding, not a name-table
+  probe. An explicit font collection keeps the face that was selected.
+- Ink measurement and drawing both disable hinting for that operation,
+  so the outline and the bitmap share the same advances. Alignment
+  tolerances are unchanged.
+- Report font preflight and report preparation share one font-card
+  check. Figure, report, and flowchart drawing use one acceptance
+  decision, so a missing or undeclared face is not replaced by a nearby
+  file. Managed collection faces are tracked per face. Unchanged font
+  files are hashed once per cache generation. `jplot fonts check --json`
+  returns a JSON envelope and exit code 2 for invalid documents.
+
 ## 2.2.0 — 2026-12-17
 ### Publication figures
 

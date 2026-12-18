@@ -96,6 +96,13 @@ def prepare_frame_fonts(base, override, card):
 
 def apply_font_defaults(frame, style, card):
     """Fill style gaps, apply explicit user role fields, then allow YAML overrides."""
+    from .fontsys.resolver import match_scope
+
+    with match_scope():
+        _apply_font_defaults(frame, style, card)
+
+
+def _apply_font_defaults(frame, style, card):
     for name in frame.get('axes', {}):
         if name != 'axlogo':
             frame.setdefault(name, {})
@@ -160,6 +167,39 @@ def apply_font_defaults(frame, style, card):
     dynesty = style.get('dynesty_runplot')
     if isinstance(dynesty, dict):
         apply(dynesty.setdefault('evidence_summary_text_kwargs', {}), 'annotation')
+    _expand_aliases(frame)
+    if isinstance(style, dict):
+        _expand_aliases(style)
+
+
+def figure_family(value):
+    """Legacy cards use Matplotlib's generic sans. Only @sans requests the Jarvis alias."""
+    return "sans-serif" if value == "sans" else value
+
+
+def _expand_aliases(node):
+    """Replace @alias family names. Literal families keep their own precedence."""
+    if isinstance(node, dict):
+        for key in ('fontfamily', 'family', 'labelfontfamily', 'labelfamily'):
+            value = node.get(key)
+            if isinstance(value, str):
+                value = node[key] = figure_family(value)
+                from .fonts import alias_of, match_font
+                if alias_of(value):
+                    weight = node.get('fontweight', node.get('weight', 'normal'))
+                    style = node.get('fontstyle', node.get('style', 'normal'))
+                    if isinstance(style, dict):
+                        style = 'normal'
+                    node[key] = match_font(value, weight, style)['family']
+            elif isinstance(value, list):
+                from .fonts import alias_of, match_font
+                node[key] = [match_font(item)['family'] if isinstance(item, str) and alias_of(item) else item
+                             for item in map(figure_family, value)]
+        for value in node.values():
+            _expand_aliases(value)
+    elif isinstance(node, list):
+        for item in node:
+            _expand_aliases(item)
 
 
 def legend_defaults(config, card):
@@ -189,7 +229,6 @@ def legend_defaults(config, card):
 def pin_figure_fonts(figure, frame=None, card=None):
     """Give named text fonts their actual face, including non-first TTC faces."""
     from matplotlib.text import Text
-    from .forest_text import font_path
     if frame is not None and card is not None:
         from .fonts import resolve_role
         tick = resolve_role('tick', card=card)
@@ -213,13 +252,30 @@ def pin_figure_fonts(figure, frame=None, card=None):
                     offset.set_fontstyle(tick['style'])
                 if not {'math_fontfamily', 'fontproperties'} & offset_config.keys():
                     offset.set_math_fontfamily(tick['math_fontfamily'])
+    from .fontsys.decision import require_face
+    from .fonts import alias_of
+
+    # One render reuses a validated face. The map dies with this call, so the
+    # next render resolves again and sees a replaced or deleted file.
+    resolved_faces: dict[tuple, dict] = {}
     for artist in figure.findobj(Text):
-        if not artist.get_text():
-            continue
+        # Tick labels can still be empty here. Pin them anyway: a later layout
+        # pass fills the text and would otherwise open a raw TTC at small sizes.
         prop = artist.get_fontproperties().copy()
         families = prop.get_family()
-        if prop.get_file() is None and len(families) == 1:
-            prop.set_file(font_path(families[0], prop.get_weight(), prop.get_style()))
+        if prop.get_file() is None and len(families) == 1 and families[0]:
+            family = figure_family(families[0])
+            weight, style = prop.get_weight(), prop.get_style()
+            face_key = (str(family), str(weight), str(style))
+            found = resolved_faces.get(face_key)
+            if found is None:
+                # A failed resolution raises. The artist keeps its previous file,
+                # and the caller must not save over a successful export.
+                found = require_face(family, weight, style, renderer="figure")
+                resolved_faces[face_key] = found
+            if alias_of(family) and found.get("family"):
+                prop.set_family(found["family"])
+            prop.set_file(found["file"])
             artist.set_fontproperties(prop)
 
 
@@ -229,17 +285,25 @@ _FOREST_SIZES = {'title_pt': 'title', 'header_pt': 'axis_label', 'label_pt': 'te
 
 
 def forest_typography_defaults(typography, override, card):
-    """Keep role data beside native size slots, before physical measurement."""
-    from .fonts import match_font, resolve_role
+    """Keep role data beside native size slots, before physical measurement.
+
+    A packaged ``@alias`` becomes the selected family here, so measurement,
+    artists, and a later change to that alias share one concrete face.
+    An explicit family name in the style card or the caller's override stays.
+    """
+    from .fonts import alias_of, match_font, resolve_role
     result = deepcopy(typography)
     text = resolve_role('text', card=card)
-    result.setdefault('family', match_font(text['family'], text['weight'], text['style'])['family'])
+    result.setdefault('family', text['family'])
     for key, role in _FOREST_SIZES.items():
         size = resolve_role(role, card=card)['size_pt']
         explicit = getattr(card, 'overrides', {}).get('roles', {}).get(role, {})
         if size is not None and ('size_pt' in explicit or key not in result):
             result[key] = size
     result.update(override)
+    family = result.get('family')
+    if isinstance(family, str) and alias_of(family):
+        result['family'] = match_font(family, text['weight'], text['style'])['family']
     return result
 
 
