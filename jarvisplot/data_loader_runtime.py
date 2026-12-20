@@ -393,12 +393,12 @@ def _apply_dataset_transform_polars(
                         lf = lf.filter(pl.lit(False))
                 elif isinstance(condition, str):
                     s = str(condition).strip()
-                    low = s.lower()
-                    if low in {"true", "t", "yes", "y"}:
-                        pass
-                    elif low in {"false", "f", "no", "n"}:
+                    from .Figure.preprocessor_runtime import filter_literal
+
+                    literal = filter_literal(s, lf.collect_schema())
+                    if literal is False:
                         lf = lf.filter(pl.lit(False))
-                    else:
+                    elif literal is None:
                         lf = lf.filter(
                             polars_expression(s, lf.collect_schema(), as_mask=True, logger=dataset.logger)
                         )
@@ -588,6 +588,16 @@ def activate_materialized_manifest(dataset, cache_key: str, manifest: Dict[str, 
             "cache_key": cache_key[:16] if isinstance(cache_key, str) else cache_key,
         },
     )
+
+def _merge_hdf_columns(columns, values):
+    # An alias may collide with an unrenamed path, too.
+    for name, value in values.items():
+        if name in columns:
+            from .data_loader_hdf5 import RenameConflict
+
+            raise RenameConflict(f"Duplicate HDF5 output column {name!r}. Choose distinct rename targets.")
+        columns[name] = value
+
 
 def load_hdf5_materialized(dataset) -> None:
     if pl is None or dataset.cache is None:
@@ -793,9 +803,8 @@ def load_hdf5_materialized(dataset) -> None:
 
             chunk_cols = {}
             for path in read_paths:
-                chunk_cols.update(
-                    _slice_to_columns(path, f1[path], start, end, row_mask=row_mask, rename_map=rename_map)
-                )
+                values = _slice_to_columns(path, f1[path], start, end, row_mask=row_mask, rename_map=rename_map)
+                _merge_hdf_columns(chunk_cols, values)
 
             if not chunk_cols:
                 continue
@@ -1147,8 +1156,7 @@ def load_hdf5(dataset):
                 elif nrows != expected_rows:
                     row_mismatch = True
 
-                for cname, cval in cols_dict.items():
-                    merged_cols[cname] = cval
+                _merge_hdf_columns(merged_cols, cols_dict)
 
             if not row_mismatch:
                 # safe to concat by columns → single merged DataFrame only

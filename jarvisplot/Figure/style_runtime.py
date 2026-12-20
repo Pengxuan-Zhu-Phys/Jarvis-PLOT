@@ -40,8 +40,8 @@ def normalize_style_tokens(value):
     return value
 
 
-def resolve_style_bundle_payload(jpstyles: Mapping[str, Any], value, *, orientation=None) -> Tuple[str, str, dict]:
-    """Resolve style tokens to a full bundle payload."""
+def lookup_style_card(jpstyles: Mapping[str, Any], value) -> Tuple[str, str, dict]:
+    """Return the read-only recipe without compiling its geometry."""
     value = normalize_style_tokens(value)
     if len(value) == 2:
         family_name = value[0]
@@ -60,6 +60,12 @@ def resolve_style_bundle_payload(jpstyles: Mapping[str, Any], value, *, orientat
     else:
         raise TypeError("Style tokens must contain one family or family+variant")
 
+    return family_name, variant_name, bundle
+
+
+def resolve_style_bundle_payload(jpstyles: Mapping[str, Any], value, *, orientation=None) -> Tuple[str, str, dict]:
+    """Resolve style tokens to a private, mutable bundle for a single figure."""
+    family_name, variant_name, bundle = lookup_style_card(jpstyles, value)
     if family_name == "publication_2x1":
         from .publication.cards import compile_card, select_card
 

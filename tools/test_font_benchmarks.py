@@ -97,3 +97,45 @@ def test_resource_and_hash_limits_fail_the_scenario():
         case = bench._scenario("B09", "Growth", metrics, detail=detail)
         bench._validate(case)
         assert case["status"] == "error"
+
+
+def test_release_gate_requires_both_baselines_and_timed_visuals():
+    from compare_plot_release import assess, order_for_round
+
+    keys = ["release", "release221"]
+    orders = [order_for_round(keys, i) for i in range(6)]
+    assert len(set(orders)) == 6
+    assert all(sum(row[0] == k for row in orders) == 2 for k in [*keys, "candidate"])
+    samples = {"release": [120] * 6, "release221": [95] * 6, "candidate": [100] * 6}
+    warm = {k: {"proof": "same"} for k in samples}
+    result = assess(samples, warm, True, keys)
+    assert result["comparisons"]["v2.2.0"]["status"] == "PASS"
+    assert result["comparisons"]["v2.2.1"]["status"] == result["status"] == "FAIL"
+    samples["candidate"] = [90] * 6
+    assert assess(samples, warm, True, keys)["status"] == "PASS"
+    assert assess(samples, warm, False, keys)["status"] == "FAIL"
+    warm["release221"]["proof"] = "different"
+    assert assess(samples, warm, True, keys)["status"] == "FAIL"
+
+
+def test_report_workers_never_share_yaml_caches(tmp_path, monkeypatch):
+    import compare_plot_release as gate
+
+    source = tmp_path / "Example" / "publication"
+    source.mkdir(parents=True)
+    for name in ("standard.yaml", "components.json", "font-alignment.json"):
+        (source / name).write_text(name)
+    (source / ".cache").mkdir()
+    monkeypatch.setattr(gate, "ROOT", tmp_path)
+    task = gate.workload("report", "pdf", 96, {})
+    for worker in ("release", "release221", "candidate"):
+        folder = tmp_path / worker
+        folder.mkdir()
+        card = gate.prepare_input(folder, task)
+        assert card == folder / "components.json"
+        assert (card.parent / "standard.yaml").read_text() == "standard.yaml"
+        assert (card.parent / "font-alignment.json").exists()
+        (card.parent / ".cache").mkdir()
+        assert gate.prepare_input(folder, task) == card
+    (source / "standard.yaml").write_text("changed")
+    assert gate.workload("report", "pdf", 96, {})["input_sha256"] != task["input_sha256"]

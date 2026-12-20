@@ -31,12 +31,14 @@ def main(argv=None, *, prog="jplot"):
     from jarvisplot.core import JarvisPLOT
     from jarvisplot.cache_registry import CacheUsageError
 
+    from jarvisplot.data_loader_hdf5 import RenameConflict
+
     jp = JarvisPLOT(prog=prog, argv=tokens)
     try:
         jp.init()
     except SystemExit as exc:
         return system_exit_code(exc)
-    except CacheUsageError as exc:
+    except (CacheUsageError, RenameConflict) as exc:
         import os
         from rich.console import Console
         from rich.panel import Panel

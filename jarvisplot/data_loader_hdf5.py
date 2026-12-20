@@ -44,6 +44,25 @@ def path_aliases(dataset, value: str) -> set[str]:
     return aliases
 
 
+class RenameConflict(ValueError):
+    """Two HDF5 columns would overwrite each other."""
+
+
+def validate_rename_targets(columns):
+    entries = columns.get("rename") if isinstance(columns, dict) else None
+    targets = {}
+    for item in entries if isinstance(entries, list) else ():
+        if not isinstance(item, dict):
+            continue
+        source = str(item.get("source", "")).strip()
+        target = str(item.get("target", "")).strip()
+        if source and target and targets.setdefault(target, source) != source:
+            raise RenameConflict(
+                f"Duplicate HDF5 rename target {target!r} for {targets[target]!r} and {source!r}. "
+                "Choose a distinct columns.rename target for each source."
+            )
+
+
 def rename_source_by_alias(dataset) -> Dict[str, str]:
     alias_map: Dict[str, str] = {}
     rename_list = columns_dict(dataset).get("rename", [])
@@ -212,7 +231,7 @@ def materialized_cache_key(dataset):
     if dataset.cache is None:
         return None
     source_fp = materialized_source_fingerprint(dataset)
-    return dataset.cache.cache_key({"kind": "hdf5-polars-materialized", "source": source_fp})
+    return dataset.cache.cache_key({"kind": "hdf5-polars-materialized-v2", "source": source_fp})
 
 
 def materialized_summary(dataset, manifest: Dict[str, Any], stats: Optional[Dict[str, Dict[str, Any]]] = None) -> str:

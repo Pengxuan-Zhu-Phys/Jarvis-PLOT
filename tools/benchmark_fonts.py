@@ -408,11 +408,21 @@ def _pdf_pages(path: Path) -> int | None:
         return None
 
 
+def publication_inputs(root: Path) -> dict[str, str]:
+    """Snapshot only the public report and its live sources, excluding caches."""
+    return {name: (root / "Example" / "publication" / name).read_text(encoding="utf-8")
+            for name in ("components.json", "standard.yaml", "font-alignment.json")}
+
+
 def _b06(work: Path, repeats: int) -> dict:
     from jarvisplot.fonts import FontManager
     from jarvisplot.report.api import build_report
 
-    document = ROOT / "Example" / "publication" / "components.json"
+    source = work / "report-input"
+    source.mkdir()
+    for name, content in publication_inputs(ROOT).items():
+        (source / name).write_text(content, encoding="utf-8")
+    document = source / "components.json"
     detail = {}
     _reset_counts()
     start = time.perf_counter_ns()

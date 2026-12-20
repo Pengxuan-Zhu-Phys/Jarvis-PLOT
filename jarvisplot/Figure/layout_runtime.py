@@ -385,6 +385,10 @@ def has_manual_ticks(frame: Mapping[str, Any], ax_key: str, which: str) -> bool:
 def apply_axis_endpoints(fig, ax_obj, axis_cfg: dict, which: str):
     if not isinstance(axis_cfg, dict):
         return
+    # Do not create native Tick artists just to leave both endpoints alone.
+    if not any(axis_cfg.get(end, {}).get(field) is False
+               for end in ("min_endpoints", "max_endpoints") for field in ("tick", "label")):
+        return
 
     target = ax_obj.ax if hasattr(ax_obj, "ax") else ax_obj
 
@@ -432,7 +436,6 @@ def apply_auto_ticks(ax_obj, which: str):
     axis = target.xaxis if which == "x" else target.yaxis
 
     try:
-        labels = axis.get_ticklabels()
         if which == "x":
             xscale = target.get_xscale()
             if xscale not in ("log", "symlog", "logit"):
@@ -447,7 +450,8 @@ def apply_auto_ticks(ax_obj, which: str):
                     axis.set_offset_position("bottom")
                 except Exception:
                     pass
-                target.figure.canvas.draw_idle()
+                # Font size is available on the label before drawing. Rendering
+                # here would redraw every panel before the layout is complete.
                 tl = axis.get_ticklabels()
                 if tl:
                     axis.offsetText.set_fontsize(tl[0].get_size() * 0.8)

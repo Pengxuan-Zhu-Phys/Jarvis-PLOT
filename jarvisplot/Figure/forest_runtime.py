@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 from .figure import Figure
-from ..forest_contract import solve_forest, x_to_mm, MM_PER_PT
+from ..forest_contract import solve_forest, x_to_mm, MM_PER_PT, STYLE
 
 
 def _merged_grid_values(domain, ticks, divisions):
@@ -47,7 +47,7 @@ class ForestFigure(Figure):
 
             info = web_forest_info(info)
         self.info = info
-        self.style = info.get('style', ['forest', 'swiss_column'])
+        self.style = info.get('style', STYLE)
         self.debug = info.get('debug', False)
         sources = list(dict.fromkeys([info['data'], *[info[key] for key in ('points', 'intervals') if info.get(key)]]))
         frames = {name: self.context.get(name) for name in sources}

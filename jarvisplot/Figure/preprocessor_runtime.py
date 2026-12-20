@@ -221,6 +221,18 @@ def apply_light_transforms(df, transform, logger=None):
     return work, steps, heavy_skipped
 
 
+def filter_literal(text, columns):
+    """A column named y, n, t or f takes precedence over a shorthand."""
+    if text in columns:
+        return None
+    word = text.lower()
+    if word in {"true", "t", "yes", "y"}:
+        return True
+    if word in {"false", "f", "no", "n"}:
+        return False
+    return None
+
+
 def filter_df(df, condition, logger):
     try:
         if isinstance(condition, bool):
@@ -230,11 +242,9 @@ def filter_df(df, condition, logger):
 
         if isinstance(condition, str):
             s = condition.strip()
-            low = s.lower()
-            if low in {"true", "t", "yes", "y"}:
-                return df.copy(deep=False)
-            if low in {"false", "f", "no", "n"}:
-                return df.iloc[0:0].copy()
+            literal = filter_literal(s, df.columns)
+            if literal is not None:
+                return df.copy(deep=False) if literal else df.iloc[0:0].copy()
             # `&&` / `||` / and / or / not are handled by the shared parser.
             condition = s
         else:
@@ -287,12 +297,7 @@ def add_column(df, adds, logger):
         df[name] = value
         return df
     except Exception as e:
-        logger.error(
-            "Errors when add new column -> {}:\n\t{}: {}".format(
-                adds, e.__class__.__name__, e
-            )
-        )
-        return df
+        raise ValueError(f"add_column failed for {adds!r}: {e}") from e
 
 
 def keep_columns(df, spec, logger):
@@ -827,6 +832,7 @@ def run_pipeline(preprocessor,
     if projection is None and mode_lower == "runtime":
         projection = preprocessor._runtime_projection(effective_transform, demand_columns)
     projection = preprocessor._projection_list(projection)
+    preprocessor.ensure_dataset_exports(source)
     key = preprocessor._pipeline_key(source, effective_transform, combine=combine, mode=mode, projection=projection)
     runtime_mode = mode_lower == "runtime"
     export_requested = preprocessor._transform_requests_csv_export(effective_transform)

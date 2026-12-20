@@ -282,6 +282,9 @@ def pearson_pvalues(rho, n):
     out = np.full(rho.shape, np.nan, dtype=float)
     dof = n - 2.0
     ok = np.isfinite(rho) & np.isfinite(dof) & (dof > 0) & (np.abs(rho) < 1.0)
+    # |r| == 1 with a real sample is exact, not untested.
+    exact = np.isfinite(rho) & np.isfinite(dof) & (dof > 0) & (np.abs(rho) >= 1.0)
+    out[exact] = 0.0
     if not np.any(ok):
         return out
     try:
@@ -292,9 +295,6 @@ def pearson_pvalues(rho, n):
     d = dof[ok]
     t = r * np.sqrt(d / (1.0 - r * r))
     out[ok] = 2.0 * stats.t.sf(np.abs(t), d)
-    # |r| == 1 with a real sample is exact, not untested.
-    exact = np.isfinite(rho) & np.isfinite(dof) & (dof > 0) & (np.abs(rho) >= 1.0)
-    out[exact] = 0.0
     return out
 
 

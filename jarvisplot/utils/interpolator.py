@@ -215,6 +215,19 @@ class InterpolatorManager:
         """
         return dict(self._lazy)
 
+    def cache_signature(self, cache) -> str | None:
+        """Fingerprint the expression environment once per job, including lookup tables."""
+        from dataclasses import asdict
+
+        if not self._specs:
+            return None
+        files = {}
+        for spec in self._specs.values():
+            path = str(self._resolve_path(spec.source.path))
+            if path not in files:
+                files[path] = cache.source_fingerprint(path)
+        return cache.cache_key({"specs": {k: asdict(v) for k, v in self._specs.items()}, "files": files})
+
     def summary(self) -> Dict[str, Any]:
         """
         Small diagnostic summary: registered / built status.

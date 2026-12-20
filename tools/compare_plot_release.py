@@ -18,6 +18,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 RELEASE = "v2.2.0"
+BASELINES = {"release": RELEASE, "release221": "v2.2.1"}
 FORMATS = ("pdf", "png", "pdf+png")
 CASES = ("rect1", "rect10", "rect100", "publication", "a4paper", "gambit", "report")
 
@@ -32,13 +33,13 @@ def fingerprint(root):
             if p.is_file() and p.suffix in {".py", ".json", ".yaml", ".png"}}
 
 
-def unpack(wheel, root, *, release=False):
+def unpack(wheel, root, *, release=None):
     with zipfile.ZipFile(wheel) as archive:
         archive.extractall(root)
     if release:
         # A previous development wheel can have exactly the same version label.
         tree = subprocess.check_output(
-            ["git", "ls-tree", "-r", RELEASE, "jarvisplot"], cwd=ROOT, text=True)
+            ["git", "ls-tree", "-r", release, "jarvisplot"], cwd=ROOT, text=True)
         expected = {line.split("\t")[1]: line.split()[2] for line in tree.splitlines()}
         actual = {}
         for p in (root / "jarvisplot").rglob("*"):
@@ -47,7 +48,7 @@ def unpack(wheel, root, *, release=False):
                 actual[p.relative_to(root).as_posix()] = hashlib.sha1(
                     f"blob {len(blob)}\0".encode() + blob).hexdigest()
         if not actual or actual != expected:
-            raise ValueError(f"Wheel contents do not match {RELEASE}")
+            raise ValueError(f"Wheel contents do not match {release}")
     return root
 
 
@@ -69,9 +70,11 @@ def inputs(folder, dpi):
 
 def workload(case, fmt, dpi, cards):
     if case == "report":
-        source = ROOT / "Example/publication/components.json"
+        from benchmark_fonts import publication_inputs
+
+        sources = publication_inputs(ROOT)
         return dict(id="report", count=1, formats=["pdf"], names=["JarvisPLOT-Flow-Print", "JarvisPLOT-Flow-Design"],
-                    input_sha256=digest(source.read_bytes()), report=str(source))
+                    input_sha256=digest(json.dumps(sources, sort_keys=True).encode()), report=sources)
     import yaml
 
     card = cards["rect" if case.startswith("rect") else case]
@@ -117,6 +120,17 @@ def proof(paths, report):
     return result
 
 
+def prepare_input(directory, task):
+    # Live report illustrations resolve their project cache beside the YAML.
+    # Only copy once so timed rounds share the worker's own warmed cache.
+    card = directory / ("components.json" if "report" in task else "input.yaml")
+    if not card.exists():
+        sources = task["report"] if "report" in task else {card.name: task["yaml"]}
+        for name, content in sources.items():
+            (directory / name).write_text(content, encoding="utf-8")
+    return card
+
+
 def worker(code):
     # Keep JSON transport separate from any console output from the plotting engine.
     channel = sys.stdout
@@ -150,9 +164,7 @@ def worker(code):
         directory = Path.cwd() / task["id"]
         directory.mkdir(exist_ok=True)
         report = "report" in task
-        card = directory / "input.yaml"
-        if not report:
-            card.write_text(task["yaml"], encoding="utf-8")
+        card = prepare_input(directory, task)
         out = directory / "plots"
         paths = [out / f"{name}.{fmt}" for name in task["names"] for fmt in task["formats"]]
         elapsed = 0
@@ -161,7 +173,7 @@ def worker(code):
                 file.unlink(missing_ok=True)
             start = time.perf_counter_ns()
             if report:
-                build_report(Path(task["report"]), out, both=True)
+                build_report(card, out, both=True)
             else:
                 JarvisPLOT(argv=[str(card)]).init()
             elapsed += time.perf_counter_ns() - start
@@ -199,6 +211,31 @@ def compare(samples):
                 wins=wins, samples_ms=samples, medians_ms={k: median(v) for k, v in samples.items()})
 
 
+def order_for_round(baselines, index):
+    """Rotate through all six orderings in a three-build comparison."""
+    from itertools import permutations
+
+    orders = tuple(permutations([*baselines, "candidate"]))
+    return orders[index % len(orders)]
+
+
+def assess(samples, warm, matched, baselines):
+    comparisons = {}
+    for key in baselines:
+        pair = compare({"release": samples[key], "candidate": samples["candidate"]})
+        pair["visuals_match"] = matched and warm[key]["proof"] == warm["candidate"]["proof"]
+        if not pair["visuals_match"]:
+            pair["status"] = "FAIL"
+        comparisons[BASELINES[key]] = pair
+    # Keep the legacy release fields and expose each independent comparison.
+    summary = dict(comparisons[RELEASE])
+    summary["comparisons"] = comparisons
+    summary["visuals_match"] = all(row["visuals_match"] for row in comparisons.values())
+    statuses = {row["status"] for row in comparisons.values()}
+    summary["status"] = "FAIL" if "FAIL" in statuses else "PASS" if statuses == {"PASS"} else "INCONCLUSIVE"
+    return summary
+
+
 def run(args, work, result):
     import matplotlib.font_manager  # noqa: F401
     import matplotlib
@@ -209,6 +246,9 @@ def run(args, work, result):
                                      "matplotlib", "fonttools", "reportlab", "numpy", "pymupdf")})
     cards = inputs(work / "inputs", args.dpi)
     wheels = {"release": args.release, "candidate": args.candidate}
+    if args.release_221:
+        wheels["release221"] = args.release_221
+    baselines = [key for key in BASELINES if key in wheels]
     if args.before:
         wheels["before"] = args.before
     procs = {}
@@ -230,7 +270,7 @@ def run(args, work, result):
         for key, wheel in wheels.items():
             folder = work / key
             folder.mkdir()
-            code = unpack(wheel, folder / "package", release=key == "release") if wheel else ROOT
+            code = unpack(wheel, folder / "package", release=BASELINES.get(key)) if wheel else ROOT
             mpl = folder / "mpl"
             mpl.mkdir()
             for file in Path(matplotlib.get_cachedir()).glob("fontlist*.json"):
@@ -242,7 +282,7 @@ def run(args, work, result):
                     [sys.executable, "-I", str(Path(__file__).resolve()), "--worker", str(code)],
                     cwd=folder, env=env, text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log)
             meta = read(key)
-            if key == "release" and meta["version"] != RELEASE[1:]:
+            if key in baselines and meta["version"] != BASELINES[key][1:]:
                 raise ValueError(f"Wrong release metadata: {meta}")
             if wheel:
                 meta["wheel_sha256"] = digest(wheel.read_bytes())
@@ -258,23 +298,27 @@ def run(args, work, result):
                     # Historical context only. Keep the actual gate strictly paired.
                     samples["before"].append(measure("before", task)["ms"])
                 peaks = {k: [] for k in procs}
+                matched = True
                 for i in range(args.rounds * 2):
-                    order = ("release", "candidate") if i % 2 == 0 else ("candidate", "release")
-                    for k in order:
-                        measured = measure(k, task)
+                    # Verify the actual timed outputs at each decision boundary.
+                    # PDF rasterization and PNG decoding occur outside elapsed.
+                    verify = i + 1 in (args.rounds, 2 * args.rounds)
+                    for k in order_for_round(baselines, i):
+                        measured = measure(k, dict(task, proof=verify))
+                        if verify:
+                            matched &= measured["proof"] == warm[k]["proof"]
                         samples[k].append(measured["ms"])
                         peaks[k].append(measured.get("peak_rss_bytes"))
-                    summary = compare(samples)
-                    if i + 1 == args.rounds and summary["status"] != "INCONCLUSIVE":
-                        break
-                equal = warm["release"]["proof"] == warm["candidate"]["proof"]
-                if not equal:
-                    summary["status"] = "FAIL"
-                summary.update(workload={k: v for k, v in task.items() if k != "yaml"},
-                               warmup=warm, peak_rss_bytes=peaks, visuals_match=equal)
+                    if verify:
+                        summary = assess(samples, warm, matched, baselines)
+                        if summary["status"] != "INCONCLUSIVE":
+                            break
+                summary.update(workload={k: v for k, v in task.items() if k not in ("yaml", "report")},
+                               warmup=warm, peak_rss_bytes=peaks)
                 result["results"][key] = summary
                 save()
-                print(key, summary["status"], round(summary["ratio"], 4), "visuals", equal, flush=True)
+                ratios = {version: round(item["ratio"], 4) for version, item in summary["comparisons"].items()}
+                print(key, summary["status"], ratios, "visuals", summary["visuals_match"], flush=True)
     finally:
         for proc in procs.values():
             proc.stdin.close()
@@ -291,6 +335,7 @@ def run(args, work, result):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--release", type=Path, required=True, help="Trusted v2.2.0 wheel")
+    parser.add_argument("--release-221", type=Path, help="Also gate against a trusted v2.2.1 wheel")
     parser.add_argument("--candidate", type=Path, help="Candidate wheel, defaults to this source tree")
     parser.add_argument("--before", type=Path, help="Optional pre-change wheel for a single reference sample")
     parser.add_argument("--out", type=Path, required=True)

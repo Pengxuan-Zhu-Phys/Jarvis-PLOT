@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
+from functools import lru_cache
 import json
 from pathlib import Path
 
@@ -51,6 +52,28 @@ def _validate_card(card, location, *, resolved=False):
                 raise ValueError(f"Invalid legend item {name!r} in {location}: {errors[0].message}")
 
 
+@lru_cache(maxsize=64)
+def _validated_source(source, path):
+    # Only cache JSON inputs. In particular, a YAML override can contain
+    # non-JSON types and must still be validated as supplied.
+    try:
+        card = json.loads(source)
+    except ValueError as exc:
+        raise ValueError(f"Cannot load legend card {path}: {exc}") from exc
+    _validate_card(card, path)
+    return card
+
+
+@lru_cache(maxsize=64)
+def _validated_merge(parent, source, path):
+    # Include the entire resolved parent in the key so editing any ancestor
+    # is visible on the next load, even within a long-running batch.
+    resolved = merge_legend_settings(json.loads(parent), _validated_source(source, path))
+    resolved.pop("extends", None)
+    _validate_card(resolved, path, resolved=True)
+    return resolved
+
+
 def load_legend_card(reference="default", *, base_dir=None, _seen=()):
     """Load a built-in name or a JSON path, with local-only inheritance."""
     if not isinstance(reference, str) or not reference.strip():
@@ -69,16 +92,12 @@ def load_legend_card(reference="default", *, base_dir=None, _seen=()):
     if path in _seen:
         raise ValueError(f"Legend card inheritance cycle at {path}")
     try:
-        card = json.loads(path.read_text(encoding="utf-8"))
+        source = path.read_text(encoding="utf-8")
     except (OSError, ValueError) as exc:
         raise ValueError(f"Cannot load legend card {path}: {exc}") from exc
-    _validate_card(card, path)
-    parent = card.get("extends")
-    resolved = load_legend_card(parent, base_dir=path.parent, _seen=(*_seen, path)) if parent else {}
-    resolved = merge_legend_settings(resolved, card)
-    resolved.pop("extends", None)
-    _validate_card(resolved, path, resolved=True)
-    return resolved
+    parent = _validated_source(source, path).get("extends")
+    base = load_legend_card(parent, base_dir=path.parent, _seen=(*_seen, path)) if parent else {}
+    return deepcopy(_validated_merge(json.dumps(base), source, path))
 
 
 def builtin_card_names():
@@ -142,10 +161,12 @@ def resolve_legend_config(config, *, base_dir=None):
     if not isinstance(item_overrides, dict):
         raise ValueError("legend.item_formats must be a mapping")
     items = merge_legend_settings(card.get("items", {}), item_overrides)
-    _validate_card({"schema_version": 1, "legend": {}, "items": items}, "YAML item_formats", resolved=True)
+    if item_overrides:
+        _validate_card({"schema_version": 1, "legend": {}, "items": items}, "YAML item_formats", resolved=True)
     kwargs = merge_legend_settings(card.get("legend", {}), override)
     if isinstance(kwargs.get('prop'), dict):
-        _validate_card({'schema_version': 1, 'legend': {'prop': kwargs['prop']}}, 'legend.prop')
+        if 'prop' in override:
+            _validate_card({'schema_version': 1, 'legend': {'prop': kwargs['prop']}}, 'legend.prop')
         # A native prop mapping otherwise ignores the explicit fontsize when
         # size is absent. Adding only a math font must preserve card/YAML size.
         if 'size' not in kwargs['prop'] and 'fontsize' in kwargs:

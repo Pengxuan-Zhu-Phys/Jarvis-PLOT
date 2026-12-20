@@ -5,7 +5,7 @@ from JSON. Use it on its own or with **Jarvis-HEP**. Style cards control
 the physical layout so a batch of figures can share the same dimensions,
 axis alignment and typography.
 
-Current source candidate: **2.2.1** (`jplot -v` reports the installed version).
+Current source candidate: **2.2.2** (`jplot -v` reports the installed version).
 Release history: [CHANGELOG.md](https://github.com/Pengxuan-Zhu-Phys/Jarvis-PLOT/blob/main/CHANGELOG.md). Documentation: [Jarvis-PLOT overview](https://pengxuan-zhu-phys.github.io/Jarvis-Docs/jarvisplot/jarvisplot/).
 
 ---

@@ -106,22 +106,26 @@ class JarvisPLOT():
                 )
 
             # Register external functions (e.g. lazy-loaded interpolators) into the expression runtime.
-            load_interpolators(
+            interpolators = load_interpolators(
                 self.yaml.config,
                 yaml_dir=self.yaml.dir,
                 shared=self.shared,
                 logger=self.logger,
             )
+            signature = interpolators.cache_signature(self.cache) if interpolators else None
+            for dts in self.dataset:
+                dts.function_signature = signature
             self.preprocessor = DataPreprocessor(
                 self.ctx,
                 cache=self.cache,
                 dataset_registry=self.dataset_registry,
+                function_signature=signature,
                 logger=self.logger,
                 base_dir=self.workdir or self.yaml.dir,
             )
             # Style cards can supply the render layers, so load them before
             # planning columns, while every dataset is still lazy.
-            self.style = load_styles(self.load_path, logger=self.logger)
+            self.style = load_styles(self.load_path, logger=self.logger, figures=self.yaml.config["Figures"])
             runtime_plan_dataset_required_columns(self)
             self.prebuild_profile_pipelines()
             runtime_prebuild_correlations(self)
@@ -247,7 +251,7 @@ class JarvisPLOT():
                 # A figure that failed after plt.figure() was never closed and
                 # stayed in pyplot's registry for the rest of the run.
                 self._close_figure(figobj)
-        if report_figures and getattr(self.args, "report", False):
+        if (report_figures or failures) and getattr(self.args, "report", False):
             self._write_render_report(report_figures, failures=failures)
         if failures:
             self.logger.error(

@@ -420,10 +420,10 @@ class Figure:
             size_web_card(bundle, getattr(self, '_web_grid', 'legacy'),
                           right_axis=getattr(self, '_web_right', False),
                           panel_layout=getattr(self, '_web_panel_layout', None))
-        self._frame = deepcopy(bundle["Frame"])
+        self._frame = bundle["Frame"]
         self._legend_disabled_axes = set()
         self._yaml_axc_cmaps = set()
-        self._style = deepcopy(bundle["Style"])
+        self._style = bundle["Style"]
         self._geometry = bundle.get('Geometry', {})
         if family in WEB_FAMILIES:
             apply_web_appearance(self._frame, self._geometry)

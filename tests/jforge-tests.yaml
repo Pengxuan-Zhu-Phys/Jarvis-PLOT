@@ -147,6 +147,7 @@ groups:
     - tests/test_data_describe.py
     - tests/test_data_head_eval.py
     - tests/test_data_loader_contracts.py
+    - tests/test_pipeline_consistency.py
     - tests/test_data_pipelines.py
     - tests/test_parse_data_metadata.py
     - tests/test_row_ledger.py

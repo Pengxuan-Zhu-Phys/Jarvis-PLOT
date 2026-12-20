@@ -110,6 +110,10 @@ _GUIDANCE_BY_CODE: dict[str, tuple[str, Optional[str]]] = {
         "Give every DataSet a unique name; layers address data by that name.",
         "DataSet:\n  - {name: df, path: ./samples.csv, type: csv}",
     ),
+    "JP-DAT-006": (
+        "Use a distinct output name for each HDF5 column.",
+        "columns:\n  rename:\n    - {source: scan/mass, target: m}",
+    ),
     "JP-FIG-003": (
         "Give every Figure a unique name; it becomes the output filename.",
         "Figures:\n  - name: posterior\n    layers: []",

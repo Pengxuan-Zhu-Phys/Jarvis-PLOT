@@ -412,3 +412,16 @@ def test_report_reuses_card_and_unscaled_glyphs_only_within_one_build(tmp_path, 
     assert api._fonts_for(doc, books) is not book
     assert api._fonts_for(doc, {}) is not books[tmp_path / "other.json"]
     assert calls == [tmp_path / name for name in ("fonts.json", "other.json", "other.json")]
+
+
+def test_running_resolver_sees_external_card_edits():
+    from jarvisplot.fonts import load_font_card, resolve_font, update_font_card
+
+    update_font_card("families.mono", "DejaVu Sans Mono")
+    assert resolve_font("@mono")["family"] == "DejaVu Sans Mono"
+    for edit, expected in (("update_font_card('families.mono', 'DejaVu Serif')", "DejaVu Serif"),
+                           ("update_font_card('families.mono', 'DejaVu Sans Mono')", "DejaVu Sans Mono")):
+        subprocess.run([sys.executable, "-c", "from jarvisplot.fonts import update_font_card; " + edit],
+                       cwd=ROOT, check=True)
+        assert load_font_card()["families"]["mono"] == expected
+        assert resolve_font("@mono")["family"] == expected

@@ -16,6 +16,7 @@ import os
 import matplotlib as mpl
 from matplotlib.colors import ListedColormap, LinearSegmentedColormap, Colormap
 
+from functools import lru_cache
 import inspect
 import matplotlib.pyplot as plt
 def _register(name: str, cmap: Colormap, force: bool) -> bool:
@@ -167,6 +168,18 @@ def _build(spec: Dict[str, Any]) -> Colormap:
         raise CmapSpecError(f"failed to build colormap {name!r}")
     return cm
 
+@lru_cache(maxsize=128)
+def _map_pair(serialized: str):
+    """Cache conversion by content, keeping registry changes observable."""
+    cm = _build(json.loads(serialized))
+    reverse = cm.reversed()
+    # Initialize both lookup tables before Matplotlib copies them into its
+    # registry. Subsequent comparisons can then reuse the computed tables.
+    cm(0.0)
+    reverse(0.0)
+    return cm, reverse
+
+
 def register_from_json(json_path: Union[str, os.PathLike], force: bool = True) -> Dict[str, Any]:
     p = Path(json_path).expanduser().resolve()
     reg: List[str] = []
@@ -198,20 +211,10 @@ def register_from_json(json_path: Union[str, os.PathLike], force: bool = True) -
     for spec in specs:
         try:
             name = spec.get("name")
-            colors = spec.get("colors")
-            ctype = str(spec.get("type", "listed")).lower()
-            if not isinstance(name, str) or not name or not isinstance(colors, (list, tuple)) or not colors:
-                raise ValueError("invalid spec (need 'name' and non-empty 'colors')")
-            if ctype in ("linear", "segmented", "continuous"):
-                cm = _to_linear(name, list(colors))
-            else:
-                cm = _to_listed(name, list(colors))
-            if cm is None:
-                raise ValueError("failed to build colormap")
+            cm, cm_r = _map_pair(json.dumps(spec, sort_keys=True))
             if _register(name, cm, force=force):
                 reg.append(name)
                 try:
-                    cm_r = cm.reversed()
                     if _register(f"{name}_r", cm_r, force=force):
                         reg.append(f"{name}_r")
                 except Exception:

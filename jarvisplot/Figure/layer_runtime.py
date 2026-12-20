@@ -739,6 +739,12 @@ def load_layer_runtime_data(fig, layer_info, *, observe: bool = True):
         data, cache_ref = loaded
     else:
         data = loaded
+    # Materialize once for both the observation and the artist. A LazyFrame
+    # has no length, so observing it directly reports a spurious empty layer.
+    collector = getattr(fig, "health_observations", None)
+    if observe and collector is not None and data is not None and not isinstance(data, (pd.DataFrame, dict)):
+        if fig._is_polars_frame(data):
+            data = fig._ensure_pandas_data(data, reason="render:observation")
     layer_info["data"] = data
     layer_info["data_loaded"] = True
     layer_info["share_cache_ref"] = cache_ref
@@ -746,7 +752,6 @@ def load_layer_runtime_data(fig, layer_info, *, observe: bool = True):
     # Post-transform observation for --report / render health.
     # Colorbar prescan also loads layers then releases them; pass observe=False
     # there so the main render loop does not append a second LayerObservation.
-    collector = getattr(fig, "health_observations", None)
     if (
         observe
         and collector is not None

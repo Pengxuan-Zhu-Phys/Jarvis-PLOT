@@ -500,9 +500,9 @@ def _corr_card(core, info: Mapping) -> dict | None:
     if not isinstance(tokens, (list, tuple)) or not tokens:
         return None
     try:
-        from .Figure.style_runtime import resolve_style_bundle_payload
+        from .Figure.style_runtime import lookup_style_card
 
-        _family, _variant, bundle = resolve_style_bundle_payload(core.style, list(tokens))
+        _family, _variant, bundle = lookup_style_card(core.style, list(tokens))
     except Exception:
         return None
     contract = bundle.get("Contract") if isinstance(bundle, Mapping) else None
@@ -513,6 +513,7 @@ def _corr_card(core, info: Mapping) -> dict | None:
     from copy import deepcopy
     from .fonts import load_font_card
     from .font_runtime import apply_font_defaults, prepare_font_overrides
+    bundle = deepcopy(bundle)
     apply_font_defaults(bundle['Frame'], bundle['Style'], load_font_card())
     # The physical solve must see the same explicit font settings as the
     # later Figure.frame merge. Copy only font-affecting fields here: geometry

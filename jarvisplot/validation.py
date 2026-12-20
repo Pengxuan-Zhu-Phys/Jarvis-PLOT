@@ -276,6 +276,15 @@ def _check_dataset_files(
         if key is not None:
             readable.setdefault(key, "")
 
+        if str(entry.get("type", "")).lower() == "hdf5":
+            from .data_loader_hdf5 import RenameConflict, validate_rename_targets
+
+            try:
+                validate_rename_targets(entry.get("columns"))
+            except RenameConflict as exc:
+                bag.error("JP-DAT-006", join_path("DataSet", index, "columns", "rename"), str(exc),
+                          suggestion="Choose a distinct target for each HDF5 source.")
+
         raw = entry.get("path")
         if raw is None:
             continue

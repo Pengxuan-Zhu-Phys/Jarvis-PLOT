@@ -212,3 +212,15 @@ def test_invalid_style_tokens_report_schema_errors_without_crashing(style):
     assert list(config_validator().iter_errors(config))
     diagnostics = list(validate_config(config, check_columns=False))
     assert any(d.level == 'error' and '.style' in d.path for d in diagnostics)
+
+
+def test_reloading_child_observes_parent_edits(tmp_path):
+    parent = tmp_path / "base.json"
+    child = tmp_path / "child.json"
+    child.write_text(json.dumps({"schema_version": 1, "extends": "base.json", "legend": {}}))
+    for size in (7, 8):
+        parent.write_text(json.dumps({"schema_version": 1, "legend": {"fontsize": size}}))
+        assert load_legend_card(str(child))["legend"]["fontsize"] == size
+    parent.write_text('{"schema_version": 1, "legend": {"prop": {"math_fontfamily": "bad"}}}')
+    with pytest.raises(ValueError, match="math_fontfamily"):
+        load_legend_card(str(child))

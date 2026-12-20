@@ -46,6 +46,7 @@ class DataSet():
         # strings. Not a new YAML dtype surface, and does not widen projection.
         self.literal_columns: set[str] = set()
         self.preserve_empty_strings = False
+        self.function_signature = None
         self._whitelist_base_paths  = None
         self.cache                  = None
         self._loaded                = False
@@ -83,6 +84,7 @@ class DataSet():
             self.columns = dtinfo.get("columns", {})
             if not isinstance(self.columns, dict):
                 self.columns = {}
+            hdf5.validate_rename_targets(self.columns)
             policy_raw = str(self.columns.get("isvalid_policy", "clean")).strip().lower()
             if policy_raw not in {"clean", "raw"}:
                 raise ValueError(
@@ -182,6 +184,12 @@ class DataSet():
     def fingerprint(self, cache=None):
         cache = cache or self.cache
         extra = {
+            # Never reuse tables from before strict expression evaluation,
+            # row-preserving CSV projection and lexical ID handling.
+            "loader_revision": 2,
+            "functions": self.function_signature,
+            "literal_columns": sorted(self.literal_columns),
+            "preserve_empty_strings": self.preserve_empty_strings,
             "name": self.name,
             "type": self.type,
             "group": self.group,
@@ -453,22 +461,29 @@ class DataSet():
             # of the table: dropping them here would silently apply a policy
             # across every column before an explicit transform can decide how
             # required and optional fields should be handled.
+            paths = self.paths or [self.path]
             selected = None
             if self.required_columns:
-                header = list(dict.fromkeys(column for path in (self.paths or [self.path])
-                                            for column in pd.read_csv(path, nrows=0).columns))
+                headers = [pd.read_csv(path, nrows=0).columns for path in paths]
+                header = list(dict.fromkeys(column for names in headers for column in names))
                 planned = self.planned_columns(header)
                 if planned is not None:
                     # Union headers allow each input to omit columns supplied
                     # by another file; pandas keeps its duplicate-name handling.
                     selected = set(planned)
                     self._log_column_plan(len(selected), len(header))
-            frames = [pd.read_csv(
-                path, low_memory=False,
-                usecols=(lambda name: name in selected) if selected is not None else None,
-                dtype={name: str for name in self.literal_columns},
-                keep_default_na=not self.preserve_empty_strings,
-            ) for path in (self.paths or [self.path])]
+            frames = []
+            for index, path in enumerate(paths):
+                # pandas drops all rows for an empty projection. Read one
+                # column for its index, then discard it before concatenation.
+                disjoint = selected is not None and selected.isdisjoint(headers[index])
+                usecols = None if selected is None else selected.__contains__
+                frame = pd.read_csv(
+                    path, low_memory=False, usecols=[0] if disjoint else usecols,
+                    dtype={name: str for name in self.literal_columns},
+                    keep_default_na=not self.preserve_empty_strings,
+                )
+                frames.append(frame.iloc[:, :0] if disjoint else frame)
             self.data = pd.concat(frames, ignore_index=True, sort=False) if len(frames) > 1 else frames[0]
             self.keys = list(self.data.columns)
             runtime.apply_dataset_transform(self, stage="csv")

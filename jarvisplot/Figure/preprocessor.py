@@ -31,10 +31,18 @@ class DataPreprocessor:
         dataset_registry: Optional[Dict[str, Any]] = None,
         logger=None,
         base_dir: Optional[Any] = None,
+        function_signature: Optional[str] = None,
     ):
         self.context = context
         self.cache = cache
         self.dataset_registry = dataset_registry or {}
+        self.function_signature = function_signature
+        self._export_sources = {
+            name for name, ds in self.dataset_registry.items()
+            if isinstance(getattr(ds, "transform", None), list)
+            and any(isinstance(step, Mapping) and ("to_csv" in step or "to_parquet" in step)
+                    for step in ds.transform)
+        }
         self.logger = logger
         self.base_dir = base_dir
         self._emitted_sources = set()
@@ -473,6 +481,15 @@ class DataPreprocessor:
             if "to_csv" in step:
                 return True
         return False
+
+    def ensure_dataset_exports(self, source):
+        """Run dataset export steps even if a downstream table is already cached."""
+        if not self._export_sources:
+            return
+        for name in source if isinstance(source, (list, tuple)) else [source]:
+            if isinstance(name, str) and name in self._export_sources:
+                self.context.get(name)
+                self._export_sources.discard(name)
 
     def _layer_requests_csv_export(self, layer: Any) -> bool:
         if not isinstance(layer, Mapping):
@@ -968,6 +985,8 @@ class DataPreprocessor:
                 )
                 tokens.append(token)
         payload = {
+            "revision": 2,
+            "functions": self.function_signature,
             "name": layer.get("name"),
             "axes": layer.get("axes"),
             "method": layer.get("method"),
@@ -1275,6 +1294,10 @@ class DataPreprocessor:
         if self._layer_requests_csv_export(layer):
             self._debug(f"Named share_data cache bypassed for CSV export layer -> {name}")
             return None
+        if self._export_sources:
+            for item in layer.get("data", []):
+                if isinstance(item, Mapping):
+                    self.ensure_dataset_exports(item.get("source"))
         signature = self._layer_signature(layer)
         return self.load_named_layer_by_signature(name, signature, demand_columns=demand_columns)
 
@@ -1532,6 +1555,8 @@ class DataPreprocessor:
         # phase-1: preprofile cache fast-path
         pending: List[Dict[str, Any]] = []
         for key, task in tasks.items():
+            # Alias rewriting hides the original dataset on a preprofile hit.
+            self.ensure_dataset_exports(task["source"])
             alias = None
             if bool(task.get("cache_flag", True)) and self.cache is not None:
                 meta = None

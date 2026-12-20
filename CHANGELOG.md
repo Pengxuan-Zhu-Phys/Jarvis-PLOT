@@ -4,6 +4,32 @@ Release history of the `JarvisPLOT` distribution (import package `jarvisplot`,
 CLI `jplot`). User guides and reference documentation are available in
 the [online documentation](https://pengxuan-zhu-phys.github.io/Jarvis-Docs/jarvisplot/jarvisplot/).
 
+## 2.2.2 — 2026-12-20
+
+### Data and diagnostics
+
+- Changing an interpolation table or its settings invalidates cached results
+  that use it. Web row IDs retain leading zeros when a plot cache exists.
+  Dataset CSV and Parquet exports also run on cache hits.
+- Reading selected columns across multiple CSV files preserves rows from
+  files that lack those columns. A filter such as `y` uses the column with
+  that name when present. Use YAML booleans for constant filters.
+- A failed `add_column` expression now fails the figure even when a column
+  with the same name already exists. The render report records failures
+  even if no figure succeeded.
+- HDF5 input rejects conflicting column names. Layer counts in render
+  reports reflect the rows collected for drawing.
+- Perfect positive and negative Pearson correlations return a two-sided
+  p-value of zero for more than two valid observations.
+
+### Rendering and fonts
+
+- Batch rendering loads the requested styles, reuses unchanged legend
+  cards and colour maps, and avoids an extra canvas draw during tick setup.
+  Edits to a parent legend card take effect on the next load.
+- Running processes pick up font alias changes made by another process
+  on the next lookup.
+
 ## 2.2.1 — 2026-12-18
 
 ### Rendering and compatibility
