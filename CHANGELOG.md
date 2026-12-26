@@ -4,6 +4,13 @@ Release history of the `JarvisPLOT` distribution (import package `jarvisplot`,
 CLI `jplot`). User guides and reference documentation are available in
 the [online documentation](https://pengxuan-zhu-phys.github.io/Jarvis-Docs/jarvisplot/jarvisplot/).
 
+## Unreleased
+
+- Report all CSV shards in dataset summaries. Keep normal load and render
+  messages at INFO and route flowchart font details to the host logger.
+  Embedded scans can request a compact summary without terminal escapes
+  in redirected output.
+
 ## 2.2.2 — 2026-12-20
 
 ### Data and diagnostics

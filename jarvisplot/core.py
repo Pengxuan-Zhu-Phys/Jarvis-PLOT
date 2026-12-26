@@ -24,6 +24,22 @@ from .core_runtime import (
 )
 
 
+# Loguru installs sink zero unless the host opted out of automatic setup.
+_console_sink = None if os.getenv("LOGURU_AUTOINIT", "1").lower() in {
+    "0", "false", "no", "off", "n", "f",
+} else 0
+
+
+def _close_console():
+    global _console_sink
+    if _console_sink is not None:
+        try:
+            logger.remove(_console_sink)
+        except ValueError:
+            pass  # The host may already have removed it.
+        _console_sink = None
+
+
 def _format_console_record(record):
     module = record["extra"].get("module", "No module")
     message = str(record["message"]).replace("{", "{{").replace("}", "}}").replace("<", "\\<")
@@ -36,6 +52,7 @@ class JarvisPLOT():
         self.style      =   {}
         self.cli        =   CLI(prog=prog)
         self.argv       =   argv
+        self.compact_console = False
         self.logger     =   None
         self.dataset: list[DataSet] = []
         self.shared     =   None
@@ -51,6 +68,8 @@ class JarvisPLOT():
         finally:
             if self.cache is not None:
                 self.cache.close()
+            if self.compact_console and getattr(self, "_sink", None) == _console_sink:
+                _close_console()
 
     def _init(self):
         if self.argv is None:
@@ -164,7 +183,7 @@ class JarvisPLOT():
             return
         try:
             stats = self.preprocessor.prebuild_profiles(self.yaml.config or {})
-            self.logger.warning(
+            self.logger.debug(
                 "Prebuild profile pipelines finished -> tasks={tasks}, hits={hits}, miss={miss}".format(
                     tasks=stats.get("tasks", 0),
                     hits=stats.get("hits", 0),
@@ -209,7 +228,7 @@ class JarvisPLOT():
                         figobj.design = True
                     if getattr(self.args, 'debug', False) and has_pie_layer(fig) and 'debug' not in fig:
                         figobj.debug = True
-                    self.logger.warning(f"Successfully loading figure -> {figobj.name} setting")
+                    self.logger.debug(f"Loaded figure settings for {figobj.name}")
                     # Collect post-transform observations during layer load.
                     figobj.health_observations = []
                     if isinstance(fig, dict) and isinstance(fig.get("frame"), dict):
@@ -258,6 +277,8 @@ class JarvisPLOT():
                 f"Render failed for {len(failures)} figure(s): {', '.join(failures)}"
             )
             sys.exit(1)
+        if rendered:
+            self._summary_logger().info(f"Rendered {rendered} figure(s)")
         if rendered and getattr(self.args, "no_logo", False) and self.cache is not None:
             stats = self.cache.clear_used()
             self.logger.info(
@@ -409,41 +430,44 @@ class JarvisPLOT():
             self.logger.error(f"Failed to open YAML file '{resolved}': {e}")
             sys.exit(2)
 
+    def _summary_logger(self):
+        if self.compact_console:
+            return self.logger.bind(summary=True)
+        return self.logger
+
     def init_logger(self) -> None:
-        from datetime import datetime
-        current_time = datetime.now().strftime("%Y-%m-%d[%H:%M:%S]")
-
-        # Remove Loguru's default handler to avoid duplicate console lines
-        try:
-            logger.remove()
-        except Exception:
-            pass
-
-        def global_log_filter(record):
-            return record["extra"].get("JPlot", False)
+        # Leave application-owned sinks intact when called from a host.
+        global _console_sink
+        _close_console()
+        compact = self.compact_console and not self.args.debug
+        debug = self.args.debug
 
         def stream_filter(record):
             if not record["extra"].get("to_console", False):
                 return False
-            if self.args.debug:
+            if debug:
                 return True
-            return record["level"].no >= logger.level("WARNING").no
+            if compact and not record["extra"].get("summary"):
+                return record["level"].no >= logger.level("WARNING").no
+            return record["level"].no >= logger.level("INFO").no
 
         def custom_format(record):
+            if compact and record["level"].name == "INFO":
+                return "JarvisPLOT [INFO] {message}\n"
             return _format_console_record(record)
 
         # stderr, not stdout: stdout is reserved for machine output so a caller
         # can pipe `--json` straight into a parser while still seeing the log.
-        logger.add(
+        self._sink = _console_sink = logger.add(
             sys.stderr,
             filter=stream_filter,
             format=custom_format,
-            colorize=True,
+            colorize=sys.stderr.isatty(),
             enqueue=True,
-            level="DEBUG" if self.args.debug else "WARNING"
+            level="DEBUG" if self.args.debug else "INFO"
         )
         self.logger = logger.bind(module="JarvisPLOT", to_console=True, JPlot=True)
-        self.logger.warning("JarvisPLOT logging system initialized successful!")
+        self.logger.debug("JarvisPLOT logging initialized")
         if self.args.debug:
             self.logger.debug("JarvisPLOT run in debug mode!")
 
@@ -458,6 +482,7 @@ class JarvisPLOT():
         for dt in dts:
             dataset = DataSet()
             dataset.logger = self.logger
+            dataset.compact_console = self.compact_console and not getattr(self.args, "debug", False)
             dataset.full_load = bool(getattr(self.args, "parse_data", False))
             dataset.setinfo(dt, data_root, eager=eager, cache=self.cache)
             self.dataset.append(dataset)

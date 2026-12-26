@@ -138,6 +138,13 @@ class FlowchartRenderer:
         self.logger = logger
 
     def render(self, output_path: str | os.PathLike[str]) -> None:
+        import logging
+        from .forest_text import font_diagnostics
+
+        with font_diagnostics(self.logger or logging.getLogger(__name__)):
+            self._render(output_path)
+
+    def _render(self, output_path: str | os.PathLike[str]) -> None:
         self._render_classic(output_path)
 
     def _validate_scene(self) -> None:
@@ -213,7 +220,7 @@ class FlowchartRenderer:
             fig.savefig(output, **savefig)
         plt.close(fig)
         if self.logger:
-            self.logger.warning(f"JarvisPLOT flowchart rendered -> {output}")
+            self.logger.info(f"JarvisPLOT flowchart rendered -> {output}")
 
     @staticmethod
     def _align_output_margin(ax, graph, source_left: float) -> None:

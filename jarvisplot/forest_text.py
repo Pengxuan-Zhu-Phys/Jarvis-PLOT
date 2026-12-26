@@ -1,10 +1,24 @@
 """Literal font metrics for forest's content-sized table columns."""
 from contextlib import contextmanager
+from contextvars import ContextVar
 from functools import lru_cache
 import logging
 from pathlib import Path
 import re
 from threading import get_ident
+
+
+_font_logger = ContextVar("font_logger", default=None)
+
+
+@contextmanager
+def font_diagnostics(target):
+    """Embedded renderers can route font diagnostics to their own logger."""
+    token = _font_logger.set(target)
+    try:
+        yield
+    finally:
+        _font_logger.reset(token)
 
 
 @contextmanager
@@ -29,9 +43,10 @@ def _ttc_metadata_logs(path):
         message = record.getMessage()
         if message not in recovered.get(record.name, ()):
             return True
-        logger.bind(module='JarvisPLOT.Fonts', to_console=True, JPlot=True).debug(
-            'fontTools recovered TTC metadata in {}: {}', path, message
-        )
+        target = _font_logger.get()
+        if target is None:
+            target = logger.bind(module='JarvisPLOT.Fonts', to_console=True, JPlot=True)
+        target.debug(f'fontTools recovered TTC metadata in {path}: {message}')
         return False
 
     targets = [logging.getLogger(name) for name in recovered]

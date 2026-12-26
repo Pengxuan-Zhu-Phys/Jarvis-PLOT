@@ -26,6 +26,8 @@ JP_ROW_IDX = "__jp_row_idx__"
 class DataSet():
     def __init__(self):
         self.paths: list[str] = []
+        self.compact_console = False
+        self._source_columns = None
         self._file: Optional[str]   = None
         self.path:  Optional[str]   = None 
         self.rootpath: Optional[str] = None
@@ -133,8 +135,9 @@ class DataSet():
         return keep
 
     def _log_column_plan(self, kept: int, total: int) -> None:
+        self._source_columns = total
         if self.logger:
-            self.logger.warning(
+            self.logger.info(
                 "Dataset '{}' column plan -> reading {} of {} columns "
                 "(set JP_DATASET_COLUMN_PRUNE=0 to read them all).".format(self.name, kept, total)
             )
@@ -250,7 +253,7 @@ class DataSet():
         columns, so it cannot share that source-only identity.
         """
         return {
-            "schema": "jp-dataset-summary-v2",
+            "schema": "jp-dataset-summary-v3",
             "source": self.fingerprint(),
             "required_columns": sorted(self.required_columns) if self.required_columns is not None else None,
             "retained_columns": sorted(self.retained_columns) if self.retained_columns is not None else None,
@@ -342,6 +345,9 @@ class DataSet():
             return f" HDF5 loaded!\n\t name  -> {self.name}\n\t group -> {self.group}\n\t path  -> {self.path}"
         if self.type == "parquet":
             return f" Parquet loaded!\n\t name  -> {self.name}\n\t path  -> {self.path}"
+        if len(self.paths) > 1:
+            return (f" CSV loaded!\n\t name  -> {self.name}\n\t files -> {len(self.paths)} CSV shards"
+                    f"\n\t first -> {self.paths[0]}\n\t last  -> {self.paths[-1]}")
         return f" CSV loaded!\n\t name  -> {self.name}\n\t path  -> {self.path}"
 
     def _debug_enabled(self) -> bool:
@@ -355,7 +361,13 @@ class DataSet():
 
     def _emit_summary_text(self, summary_msg: str) -> None:
         if self.logger:
-            self.logger.warning("\n" + str(summary_msg))
+            if self.compact_console and self.type == "csv":
+                rows, cols = self.data.shape if self.data is not None else (None, None)
+                counts = f", {rows:,} rows × {cols}/{self._source_columns or cols} columns" if rows is not None else ""
+                self.logger.bind(summary=True).info(
+                    f"Loaded {self.name!r} from {len(self.paths)} CSV file(s){counts}"
+                )
+            self.logger.info("\n" + str(summary_msg))
         else:
             print(summary_msg)
         self._summary_emitted = True

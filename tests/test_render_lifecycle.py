@@ -173,3 +173,24 @@ def test_failed_layer_concat_warns_with_the_reason():
     assert "Layer 'points'" in warnings[0]
     assert "only the first block is drawn" in warnings[0]
     assert "InvalidIndexError" in warnings[0]
+
+
+def test_embedded_summary_preserves_host_sink_and_real_warnings(capsys):
+    from types import SimpleNamespace
+
+    messages = []
+    host = logger.add(messages.append)
+    plotter = JarvisPLOT()
+    plotter.compact_console = True
+    plotter.args = SimpleNamespace(debug=False)
+    plotter.init_logger()
+    plotter.logger.info("verbose detail")
+    plotter._summary_logger().info("Rendered 3 figure(s)")
+    plotter.logger.warning("genuine warning")
+    logger.complete()
+    log = capsys.readouterr().err
+    assert "JarvisPLOT [INFO] Rendered 3 figure(s)" in log
+    assert "genuine warning" in log
+    assert "verbose detail" not in log and "\x1b" not in log
+    assert any("verbose detail" in item for item in messages)
+    logger.remove(host)

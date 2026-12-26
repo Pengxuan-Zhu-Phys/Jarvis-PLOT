@@ -286,7 +286,7 @@ def test_summary_cache_distinguishes_column_plans_and_ignores_old_summaries(tmp_
         cache.close()
 
 
-def test_dataset_emit_summary_uses_warning_level(monkeypatch):
+def test_dataset_emit_summary_uses_info_level():
     ds = DataSet()
     ds.logger = _logger()
     ds.name = "sample"
@@ -295,11 +295,11 @@ def test_dataset_emit_summary_uses_warning_level(monkeypatch):
     calls = []
 
     class L:
-        def warning(self, msg):
+        def info(self, msg):
             calls.append(str(msg))
 
-        def info(self, *args, **kwargs):
-            raise AssertionError("info should not be used for summary emission")
+        def warning(self, *args, **kwargs):
+            raise AssertionError("routine summary must not be a warning")
 
     ds.logger = L()
     ds._emit_summary_text("summary!")
@@ -445,3 +445,19 @@ def test_keep_and_drop_columns_are_explicit_transform_steps():
     data_loader_runtime.apply_dataset_transform(ds, stage="csv")
 
     assert list(ds.data.columns) == ["__jp_row_idx__", "x"]
+
+
+def test_multifile_csv_reports_all_shards_at_info(tmp_path):
+    paths = [tmp_path / f"samples.{n}.csv" for n in range(3)]
+    for n, path in enumerate(paths):
+        path.write_text(f"x,y\n{n},0\n")
+    ds = DataSet()
+    ds.logger = _logger()
+    messages = []
+    ds.logger.warning = lambda msg: pytest.fail(msg)
+    ds.logger.info = messages.append
+    ds.setinfo({"name": "samples", "type": "csv", "path": list(map(str, paths))}, str(tmp_path))
+    ds.set_required_columns({"x"})
+    assert ds.load()["x"].tolist() == [0, 1, 2]
+    assert any("3 CSV shards" in line and str(paths[-1]) in line for line in messages)
+    assert any("reading 1 of 2 columns" in line for line in messages)

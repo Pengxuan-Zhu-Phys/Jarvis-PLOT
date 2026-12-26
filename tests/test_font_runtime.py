@@ -351,3 +351,20 @@ def test_logo_style_font_and_face_reach_rendered_artist():
     assert caption.get_fontfamily() == ['DejaVu Sans'] and caption.get_fontweight() == 'normal'
     assert title.get_fontproperties().get_file() and caption.get_fontproperties().get_file()
     plt.close(figure.fig)
+
+
+def test_embedded_font_messages_use_renderer_logger(monkeypatch, tmp_path):
+    import logging
+    from unittest.mock import Mock
+    from jarvisplot.flowchart import FlowchartRenderer
+    from jarvisplot.forest_text import _ttc_metadata_logs
+
+    def render(self, target):
+        with _ttc_metadata_logs('example.ttc'):
+            logging.getLogger('fontTools.ttLib.tables._p_o_s_t').warning('1 extra bytes in post.stringData array')
+
+    monkeypatch.setattr(FlowchartRenderer, "_render", render)
+    logger = Mock()
+    FlowchartRenderer({}, {}, logger=logger).render(tmp_path / "example.png")
+    logger.debug.assert_called_once()
+    logger.warning.assert_not_called()
