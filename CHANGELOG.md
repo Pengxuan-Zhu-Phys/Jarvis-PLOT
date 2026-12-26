@@ -6,10 +6,19 @@ the [online documentation](https://pengxuan-zhu-phys.github.io/Jarvis-Docs/jarvi
 
 ## Unreleased
 
-- Report all CSV shards in dataset summaries. Keep normal load and render
-  messages at INFO and route flowchart font details to the host logger.
-  Embedded scans can request a compact summary without terminal escapes
-  in redirected output.
+### Data and diagnostics
+
+- When a dataset spans several CSV files, the load summary now lists the
+  file count and the first and last paths. Previously it showed only the
+  first file.
+- Successful loads and renders now log at INFO. Detailed figure setup and
+  font diagnostics appear at DEBUG. Redirected console output omits terminal
+  color codes.
+- Embedded applications can set `plotter.compact_console = True` before
+  calling `plotter.init()`. The console then summarizes CSV loads and the
+  number of figures rendered. Warnings and errors remain visible.
+- JarvisPLOT preserves logging sinks added by the host application and
+  routes flowchart font diagnostics through the renderer's logger.
 
 ## 2.2.2 — 2026-12-20
 
