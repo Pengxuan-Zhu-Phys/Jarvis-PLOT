@@ -4,8 +4,7 @@ Release history of the `JarvisPLOT` distribution (import package `jarvisplot`,
 CLI `jplot`). User guides and reference documentation are available in
 the [online documentation](https://pengxuan-zhu-phys.github.io/Jarvis-Docs/jarvisplot/jarvisplot/).
 
-## Unreleased
-
+## 2.2.3 — 2026-12-27
 ### Data and diagnostics
 
 - When a dataset spans several CSV files, the load summary now lists the
